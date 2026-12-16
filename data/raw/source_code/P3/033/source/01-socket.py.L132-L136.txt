@@ -1,5 +1,0 @@
-    def schedule_ping(self):
-        # only schedule a new ping if the previous ping wait cycle completed
-        if self.last_ping:
-            self.last_ping = None
-            self.server.start_background_task(self._send_ping)

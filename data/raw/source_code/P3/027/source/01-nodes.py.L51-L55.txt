@@ -1,5 +1,0 @@
-    def __init__(self, *args, **kwargs):
-        core = kwargs.pop("box_settings", kwargs.pop("core", None))
-        super().__init__(*args, **kwargs)
-        self.__meta__ = NodeMetadata(core=core)
-        convert_containers(self, self.items(), core)

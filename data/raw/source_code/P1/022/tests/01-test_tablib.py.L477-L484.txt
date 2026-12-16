@@ -1,8 +1,0 @@
-    def test_transpose_multiple_headers(self):
-
-        data = tablib.Dataset()
-        data.headers = ("first_name", "last_name", "age")
-        data.append(('John', 'Adams', 90))
-        data.append(('George', 'Washington', 67))
-        data.append(('John', 'Tyler', 71))
-        self.assertEqual(data.transpose().transpose().dict, data.dict)

@@ -1,6 +1,0 @@
-    async def _check(self):
-        if self._file._rolled:
-            return
-        max_size = self._file._max_size
-        if max_size and self._file.tell() > max_size:
-            await self.rollover()

@@ -1,3 +1,0 @@
-def mdTrim(string: str) -> str:
-    """Strip leading and trailing whitespace, using the CommonMark set."""
-    return string.strip(MD_TRIM_CHARS)

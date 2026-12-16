@@ -1,5 +1,0 @@
-@parsers
-def test_descendants_find_order(parse):
-    results = parse("$..a").find(DATA)
-
-    assert [result.value for result in results] == [1, 2, 3, 5, 6]

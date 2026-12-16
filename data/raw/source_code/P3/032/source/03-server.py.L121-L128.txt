@@ -1,8 +1,0 @@
-    def save_session(self, sid, session):
-        """Store the user session for a client.
-
-        :param sid: The session id of the client.
-        :param session: The session dictionary.
-        """
-        socket = self._get_socket(sid)
-        socket.session = session

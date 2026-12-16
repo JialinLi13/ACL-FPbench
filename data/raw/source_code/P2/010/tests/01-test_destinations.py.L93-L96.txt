@@ -1,4 +1,0 @@
-    def test_write_record_duplicate(self, destination):
-        destination.write_file("data", "my_data.bin", io.BytesIO(b"my data"), False)
-        with pytest.raises(FileExistsError):
-            destination.write_file("data", "my_data.bin", io.BytesIO(b"my data"), False)

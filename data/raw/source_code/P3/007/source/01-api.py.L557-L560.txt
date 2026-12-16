@@ -1,4 +1,0 @@
-    def __call__(self) -> datetime.datetime:
-        return_time = self.time_to_freeze
-        self.tick()
-        return return_time

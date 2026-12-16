@@ -1,8 +1,0 @@
-def _find_typo(dictionary: Iterable[str], expected: str) -> None:
-    for obj in dictionary:
-        if difflib.SequenceMatcher(None, expected, obj).ratio() >= 0.8:
-            warnings.warn(
-                f'Found {obj!r} in pyproject.toml, did you mean {expected!r}?',
-                TypoWarning,
-                stacklevel=2,
-            )

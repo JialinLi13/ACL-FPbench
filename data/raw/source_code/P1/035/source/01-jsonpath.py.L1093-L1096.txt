@@ -1,4 +1,0 @@
-    def update(self, data: typing.Any, val: typing.Any) -> typing.Any:
-        if not isinstance(data, list):
-            return data
-        return self._update_base(data, val, create=False)

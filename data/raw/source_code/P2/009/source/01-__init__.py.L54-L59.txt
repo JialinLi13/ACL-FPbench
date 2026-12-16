@@ -1,6 +1,0 @@
-    def __call__(
-        self, func: Callable[[Unpack[_Ts]], Awaitable[_T]]
-    ) -> Callable[[Unpack[_Ts]], Awaitable[_T]]:
-        """Decorator to add a function to this Signal."""
-        self.append(func)
-        return func

@@ -1,4 +1,0 @@
-    def clear_content(self):
-        """Remove all child elements, except the `<w:pPr>` element if present."""
-        for child in self.xpath("./*[not(self::w:pPr)]"):
-            self.remove(child)

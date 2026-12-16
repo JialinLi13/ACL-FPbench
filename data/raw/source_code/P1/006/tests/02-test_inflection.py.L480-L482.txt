@@ -1,3 +1,0 @@
-@pytest.mark.parametrize(("string", "tableized"), STRING_TO_TABLEIZE)
-def test_tableize(string: str, tableized: str) -> None:
-    assert inflection.tableize(string) == tableized

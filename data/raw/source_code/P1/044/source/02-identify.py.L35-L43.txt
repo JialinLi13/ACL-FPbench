@@ -1,9 +1,0 @@
-    def statement(self) -> str:
-        import_cmd = "cimport" if self.cimport else "import"
-        if self.attribute:
-            import_string = f"from {self.module} {import_cmd} {self.attribute}"
-        else:
-            import_string = f"{import_cmd} {self.module}"
-        if self.alias:
-            import_string += f" as {self.alias}"
-        return import_string

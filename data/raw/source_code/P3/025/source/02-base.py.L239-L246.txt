@@ -1,8 +1,0 @@
-    def set_cached(self, key, value):
-        # NOTE: remove support for this marker in a breaking change
-        _is_lazy = hasattr(value, "_dynaconf_lazy_format")
-        if not self.cache_enabled:
-            return
-        fresh_vars = self.config.fresh_vars
-        if key not in fresh_vars and not _is_lazy:
-            self._cache[key] = value

@@ -1,6 +1,0 @@
-def test_deepcopy_of_frozen_box_is_frozen_all_the_way_down():
-    frozen = Box({"sub": {"k": 1}}, frozen_box=True)
-    out = copy.deepcopy(frozen)
-    with pytest.raises(BoxError):
-        out.sub.k = 2
-    assert hash(out) == hash(frozen)

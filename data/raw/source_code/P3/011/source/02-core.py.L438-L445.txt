@@ -1,8 +1,0 @@
-    def _process(self, event_data):
-        self.machine.callbacks(self.machine.prepare_event, event_data)
-        _LOGGER.debug("%sExecuted machine preparation callbacks before conditions.", self.machine.name)
-        for trans in self.transitions[event_data.state.name]:
-            event_data.transition = trans
-            if trans.execute(event_data):
-                event_data.result = True
-                break

@@ -1,3 +1,0 @@
-    def __post_init__(self, encoding: str) -> None:
-        encoder_class = codecs.getincrementalencoder(encoding)
-        self._encoder = encoder_class(errors=self.errors)

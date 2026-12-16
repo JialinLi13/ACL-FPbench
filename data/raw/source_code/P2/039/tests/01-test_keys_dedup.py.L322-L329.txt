@@ -1,8 +1,0 @@
-def test_merge_keeps_present_keys(
-    any_multidict_class: _MD_Classes, any_multidict_class_name: str
-) -> None:
-    d = any_multidict_class([("a", "1"), ("b", "2")])
-    d.merge(any_multidict_class([("a", "x"), ("b", "y"), ("c", "3")]))
-    assert list(d.items()) == [("a", "1"), ("b", "2"), ("c", "3")]
-    d.merge({"A": "z"})
-    assert len(d) == (3 if any_multidict_class_name == "CIMultiDict" else 4)

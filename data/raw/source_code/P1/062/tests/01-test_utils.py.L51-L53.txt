@@ -1,3 +1,0 @@
-def test_unescape_all_decimal_entity() -> None:
-    assert unescapeAll("&#35;") == "#"
-    assert unescapeAll("&#x23;") == "#"

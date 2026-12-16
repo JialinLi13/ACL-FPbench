@@ -1,6 +1,0 @@
-    def test_append(self):
-        merged1 = self.seg3.append(self.seg1, crossfade=100)
-        merged2 = self.seg3.append(self.seg2, crossfade=100)
-
-        self.assertEqual(len(merged1), len(self.seg1) + len(self.seg3) - 100)
-        self.assertEqual(len(merged2), len(self.seg2) + len(self.seg3) - 100)

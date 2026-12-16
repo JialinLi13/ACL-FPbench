@@ -1,7 +1,0 @@
-    @override
-    def __call__(self, retry_state: "RetryCallState") -> float:
-        # Positional, like `BaseRetrying._run_wait`: a `WaitBaseT` callable is
-        # only guaranteed to take the state positionally, so passing it by
-        # keyword crashed on any callable whose parameter is not named
-        # `retry_state`.
-        return float(sum(x(retry_state) for x in self.wait_funcs))

@@ -1,9 +1,0 @@
-    def __copy__(self) -> Table:
-        return type(self)(
-            self._value.copy(),
-            self._trivia.copy(),
-            self._is_aot_element,
-            self._is_super_table,
-            self.name,
-            self.display_name,
-        )

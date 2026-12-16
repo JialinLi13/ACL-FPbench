@@ -1,5 +1,0 @@
-    def __add__(self, arg):
-        if isinstance(arg, AudioSegment):
-            return self.append(arg, crossfade=0)
-        else:
-            return self.apply_gain(arg)

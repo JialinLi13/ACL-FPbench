@@ -1,9 +1,0 @@
-    def test_overlay(self):
-        seg_mult = self.seg1[:5000] * self.seg2[:3000]
-        seg_over = self.seg1[:5000].overlay(self.seg2[:3000], loop=True)
-
-        self.assertEqual(len(seg_mult), len(seg_over))
-        self.assertTrue(seg_mult._data == seg_over._data)
-
-        self.assertEqual(len(seg_mult), 5000)
-        self.assertEqual(len(seg_over), 5000)

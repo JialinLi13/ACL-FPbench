@@ -1,5 +1,0 @@
-    def reset(self) -> None:
-        """Resets registry (including type), calls, passthru_prefixes to default values."""
-        self._registry = FirstMatchRegistry()
-        self._calls.reset()
-        self.passthru_prefixes = ()

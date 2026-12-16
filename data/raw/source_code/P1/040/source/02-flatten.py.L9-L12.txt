@@ -1,4 +1,0 @@
-def _flatten_key(base_key: str | None, key: str, separator: str) -> str:
-    if base_key is not None and separator:
-        return f"{base_key}{separator}{key}"
-    return key

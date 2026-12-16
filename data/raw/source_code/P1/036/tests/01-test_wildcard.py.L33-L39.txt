@@ -1,7 +1,0 @@
-@parsers
-def test_wildcard_selects_array_elements(parse):
-    found = [
-        (str(match.full_path), match.value) for match in parse("$[*]").find([1, 2, 3])
-    ]
-
-    assert found == [("[0]", 1), ("[1]", 2), ("[2]", 3)]

@@ -1,7 +1,0 @@
-    @cached_property
-    def raw_suffixes(self) -> tuple[str, ...]:
-        name = self.raw_name
-        if name.endswith("."):
-            return ()
-        name = name.lstrip(".")
-        return tuple("." + suffix for suffix in name.split(".")[1:])

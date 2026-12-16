@@ -1,5 +1,0 @@
-    def visit_subexpression(self, node, value):
-        result = value
-        for node in node['children']:
-            result = self.visit(node, result)
-        return result

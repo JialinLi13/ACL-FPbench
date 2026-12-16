@@ -1,4 +1,0 @@
-    def _drop_definition(self):
-        """Remove header definition associated with this section."""
-        rId = self._sectPr.remove_headerReference(self._hdrftr_index)
-        self._document_part.drop_header_part(rId)

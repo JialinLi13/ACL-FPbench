@@ -1,3 +1,0 @@
-    def close(self) -> None:
-        """Close the file."""
-        self.close_fd(self.filedes)

@@ -1,8 +1,0 @@
-    def count(self, cond: QueryLike) -> int:
-        """
-        Count the documents matching a query.
-
-        :param cond: the condition use
-        """
-
-        return len(self.search(cond))

@@ -1,6 +1,0 @@
-def flatten(nested_list):
-    if not isinstance(nested_list, list):
-        return [nested_list]
-    if not nested_list:
-        return nested_list
-    return flatten(nested_list[0]) + flatten(nested_list[1:])

@@ -1,4 +1,0 @@
-    def cancel(self) -> None:
-        if self.later_call is not None:
-            self.later_call.cancel()
-            self.later_call = None

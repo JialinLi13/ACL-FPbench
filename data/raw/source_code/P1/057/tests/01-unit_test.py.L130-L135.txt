@@ -1,6 +1,0 @@
-    def test_dumping_with_custom_delimiters(self):
-        "dump with custom delimiters"
-        post = frontmatter.load("tests/yaml/hello-world.txt")
-        dump = frontmatter.dumps(post, start_delimiter="+++", end_delimiter="+++")
-
-        self.assertTrue("+++" in dump)

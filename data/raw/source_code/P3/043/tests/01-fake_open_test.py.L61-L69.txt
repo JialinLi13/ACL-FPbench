@@ -1,9 +1,0 @@
-    def test_delete_on_close(self):
-        self.skip_real_fs()
-        file_dir = "boo"
-        file_path = "boo!far"
-        self.os.mkdir(file_dir)
-        self.open = fake_filesystem.FakeFileOpen(self.filesystem, delete_on_close=True)
-        with self.open(file_path, "w", encoding="utf8"):
-            self.assertTrue(self.filesystem.exists(file_path))
-        self.assertFalse(self.filesystem.exists(file_path))

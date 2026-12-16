@@ -1,5 +1,0 @@
-    def _send_ping(self):
-        self.server.sleep(self.server.ping_interval)
-        if not self.closing and not self.closed:
-            self.last_ping = time.time()
-            self.send(packet.Packet(packet.PING))

@@ -1,3 +1,0 @@
-    @override
-    def __call__(self, retry_state: "RetryCallState") -> float:
-        return self.wait_fixed

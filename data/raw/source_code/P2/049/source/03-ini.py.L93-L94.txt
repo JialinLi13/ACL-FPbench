@@ -1,2 +1,0 @@
-    def __bool__(self) -> bool:
-        return bool(self.has_config_file) and bool(self.has_virtualenv_section)

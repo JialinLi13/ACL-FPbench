@@ -1,2 +1,0 @@
-def _get_default_test_loop_scope(config: Config) -> Any:
-    return config.getini("asyncio_default_test_loop_scope")

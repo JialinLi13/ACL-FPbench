@@ -1,8 +1,0 @@
-    @property
-    def build_system_requires(self) -> set[str]:
-        """
-        The dependencies defined in the ``pyproject.toml``'s
-        ``build-system.requires`` field or the default build dependencies
-        if ``pyproject.toml`` is missing or ``build-system`` is undefined.
-        """
-        return set(self._build_system['requires'])

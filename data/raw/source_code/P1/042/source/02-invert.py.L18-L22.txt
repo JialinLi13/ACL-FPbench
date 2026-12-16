@@ -1,5 +1,0 @@
-def _invert_list(
-    d: MutableMapping[Any, Any], key: _K, value: Sequence[Any], flat: bool
-) -> None:
-    for value_item in value:
-        _invert_item(d, key, value_item, flat)

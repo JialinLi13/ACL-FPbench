@@ -1,3 +1,0 @@
-def test_origin_with_no_auth() -> None:
-    url = URL("http://example.com:8888/path/to?a=1&b=2")
-    assert URL("http://example.com:8888") == url.origin()

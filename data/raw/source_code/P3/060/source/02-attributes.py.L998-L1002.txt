@@ -1,5 +1,0 @@
-    def _is_attribute_container(self):
-        # Determine if this instance is being used as an AttributeContainer or an Attribute.
-        # AttributeContainer instances have an internal `attribute_values` dictionary that is removed
-        # by the `_make_attribute` call during initialization of the containing class.
-        return 'attribute_values' in self.__dict__

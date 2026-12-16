@@ -1,2 +1,0 @@
-    FM_BOUNDARY = re.compile(r"^-{3,}\s*$", re.MULTILINE)
-    START_DELIMITER = END_DELIMITER = "---"

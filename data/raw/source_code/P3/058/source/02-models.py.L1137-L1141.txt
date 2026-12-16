@@ -1,5 +1,0 @@
-    def deserialize(self, attribute_values: Dict[str, Dict[str, Any]]) -> None:
-        """
-        Deserializes a model from botocore's DynamoDB client.
-        """
-        return self._container_deserialize(attribute_values=attribute_values)

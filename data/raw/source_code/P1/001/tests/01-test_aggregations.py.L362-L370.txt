@@ -1,9 +1,0 @@
-    def test_mean_with_nulls(self):
-        warnings.simplefilter('ignore')
-
-        try:
-            Mean('one').validate(self.table)
-        finally:
-            warnings.resetwarnings()
-
-        self.assertAlmostEqual(Mean('one').run(self.table), Decimal('2.16666666'))

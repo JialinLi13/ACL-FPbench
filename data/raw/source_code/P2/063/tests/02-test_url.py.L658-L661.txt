@@ -1,4 +1,0 @@
-def test_explicit_zero_port() -> None:
-    url = URL("http://example.com:0")
-    assert url.explicit_port == 0
-    assert url.port == 0

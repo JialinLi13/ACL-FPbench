@@ -1,8 +1,0 @@
-    def origin(self) -> "URL":
-        """Return an URL with scheme, host and port parts only.
-
-        user, password, path, query and fragment are removed.
-
-        """
-        # TODO: add a keyword-only option for keeping user/pass maybe?
-        return self._origin

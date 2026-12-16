@@ -1,6 +1,0 @@
-    @memoize
-    def values_without_nulls_sorted(self):
-        """
-        Get the values in this column with any null values removed and sorted.
-        """
-        return sorted(self.values_without_nulls(), key=null_handler)

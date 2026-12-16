@@ -1,8 +1,0 @@
-STRING_TO_PARAMETERIZED_AND_NORMALIZED: TestParameters = (
-    (u"Malmö", "malmo"),
-    (u"Garçons", "garcons"),
-    (u"Ops\331", "opsu"),
-    (u"Ærøskøbing", "rskbing"),
-    (u"Aßlar", "alar"),
-    (u"Japanese: 日本語", "japanese"),
-)

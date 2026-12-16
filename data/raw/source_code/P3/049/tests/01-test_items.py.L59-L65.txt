@@ -1,7 +1,0 @@
-def test_array_sort_with_key_preserves_formatting() -> None:
-    document = parse('values = [\n  "bb", # first\n  "a", # second\n  "ccc",\n]\n')
-    document["values"].sort(key=len)
-    assert document.as_string() == (
-        'values = [\n  "a", # first\n  "bb", # second\n  "ccc",\n]\n'
-    )
-    assert document["values"] == ["a", "bb", "ccc"]

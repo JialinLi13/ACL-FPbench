@@ -1,6 +1,0 @@
-@pytest.mark.parametrize(
-    ("some_string", "parameterized_string"),
-    STRING_TO_PARAMETERIZED_AND_NORMALIZED
-)
-def test_parameterize_and_normalize(some_string: str, parameterized_string: str) -> None:
-    assert parameterized_string == inflection.parameterize(some_string)

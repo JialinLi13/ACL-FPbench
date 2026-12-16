@@ -1,3 +1,0 @@
-def test_suffixes_with_dot_name() -> None:
-    url = URL("http://example.com/doc.")
-    assert () == url.raw_suffixes

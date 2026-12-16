@@ -1,9 +1,0 @@
-    def test_write_record_duplicate_with_overwrite_existing(
-        self, destination_overwrite_existing
-    ):
-        destination_overwrite_existing.write_file(
-            "data", "my_data.bin", io.BytesIO(b"my data"), False
-        )
-        destination_overwrite_existing.write_file(
-            "data", "my_data.bin", io.BytesIO(b"my data"), False
-        )

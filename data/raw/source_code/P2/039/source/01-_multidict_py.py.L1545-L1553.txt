@@ -1,9 +1,0 @@
-    @_locked_pair_always
-    def merge(self, arg: MDArg[_V] | _SENTINEL = sentinel, /, **kwargs: _V) -> None:
-        """Merge into the dictionary, adding non-existing keys."""
-        it = self._parse_args(arg, kwargs)
-        reserve = self._reserve_batch(cast(int, next(it)))
-        try:
-            self._merge_items(cast(Iterator[_Entry[_V]], it), reserve)
-        finally:
-            self._incr_version()

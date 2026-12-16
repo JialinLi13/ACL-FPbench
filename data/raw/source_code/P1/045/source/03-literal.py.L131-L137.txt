@@ -1,7 +1,0 @@
-def _repr_element(value: object) -> str:
-    """Render a single sorted element: strings via black's quote rule, everything else
-    via repr() (so ints and other literals in ``# isort: list`` etc. keep working).
-    """
-    if isinstance(value, str):
-        return _black_quote(value)
-    return repr(value)

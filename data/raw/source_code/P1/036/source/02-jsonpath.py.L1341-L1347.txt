@@ -1,7 +1,0 @@
-def _find_array_elements(datum: DatumInContext) -> list[DatumInContext]:
-    """Find every element of the array in `datum`."""
-
-    return [
-        DatumInContext(child, path=Index(i), context=datum)
-        for i, child in enumerate(datum.value)
-    ]

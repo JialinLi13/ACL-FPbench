@@ -1,8 +1,0 @@
-    def _add_child(
-        self,
-        tokens: Sequence[Token],
-    ) -> None:
-        """Make a child node for `self`."""
-        child = type(self)(tokens, create_root=False)
-        child.parent = self
-        self.children.append(child)

@@ -1,5 +1,0 @@
-def _equals(x, y):
-    if _is_special_number_case(x, y):
-        return False
-    else:
-        return x == y

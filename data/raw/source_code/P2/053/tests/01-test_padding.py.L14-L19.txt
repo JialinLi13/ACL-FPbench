@@ -1,6 +1,0 @@
-def test_indent():
-    indent_result = Padding.indent("test", 4)
-    assert indent_result.top == 0
-    assert indent_result.right == 0
-    assert indent_result.bottom == 0
-    assert indent_result.left == 4

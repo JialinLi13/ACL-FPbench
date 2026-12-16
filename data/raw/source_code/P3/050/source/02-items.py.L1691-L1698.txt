@@ -1,8 +1,0 @@
-    def _reindex(self) -> None:
-        self._index_map.clear()
-        index = 0
-        for i, v in enumerate(self._value):
-            if v.value is None or isinstance(v.value, Null):
-                continue
-            self._index_map[index] = i
-            index += 1

@@ -1,7 +1,0 @@
-def test_table_copy() -> None:
-    table = item({"foo": "bar"})
-    table_copy = table.copy()
-    assert isinstance(table_copy, Table)
-    table["foo"] = "baz"
-    assert table_copy["foo"] == "bar"
-    assert table_copy.as_string() == 'foo = "bar"\n'

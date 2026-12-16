@@ -1,3 +1,0 @@
-    @cached_property
-    def suffixes(self) -> tuple[str, ...]:
-        return tuple(UNQUOTER(suffix) for suffix in self.raw_suffixes)

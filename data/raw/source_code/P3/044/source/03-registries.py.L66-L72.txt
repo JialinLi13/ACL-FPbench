@@ -1,7 +1,0 @@
-    def replace(self, response: "BaseResponse") -> "BaseResponse":
-        try:
-            index = self.registered.index(response)
-        except ValueError:
-            raise ValueError(f"Response is not registered for URL {response.url}")
-        self.registered[index] = response
-        return response

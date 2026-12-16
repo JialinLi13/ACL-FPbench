@@ -1,9 +1,0 @@
-def test_script_generate_space_in_executable():
-    script = Script("foo", "foo.bar", "baz.qux", section="console")
-    name, data = script.generate("/path to my/python", kind="posix")
-
-    assert name == "foo"
-    assert data.startswith(b"#!/bin/sh\n")
-    assert b" '/path to my/python'" in data
-    assert b"\nfrom foo.bar import baz\n" in data
-    assert b"baz.qux()" in data

@@ -1,5 +1,0 @@
-    def _add_definition(self):
-        """Return newly-added header part."""
-        header_part, rId = self._document_part.add_header_part()
-        self._sectPr.add_headerReference(self._hdrftr_index, rId)
-        return header_part

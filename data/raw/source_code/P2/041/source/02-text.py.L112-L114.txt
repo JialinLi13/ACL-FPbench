@@ -1,3 +1,0 @@
-    async def send(self, item: str) -> None:
-        encoded = self._encoder.encode(item)
-        await self.transport_stream.send(encoded)

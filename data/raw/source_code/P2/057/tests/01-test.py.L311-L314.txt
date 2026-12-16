@@ -1,4 +1,0 @@
-    def test_too_long_crossfade(self):
-        s1 = self.seg1[:1000]
-        s2 = self.seg2[:500]
-        self.assertRaises(ValueError, lambda: s1.append(s2, crossfade=len(s1) + 10))

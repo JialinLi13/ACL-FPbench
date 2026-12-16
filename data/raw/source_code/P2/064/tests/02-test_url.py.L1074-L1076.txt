@@ -1,3 +1,0 @@
-def test_suffixes_multi_dot() -> None:
-    url = URL("http://example.com/doc.tar.gz")
-    assert (".tar", ".gz") == url.raw_suffixes

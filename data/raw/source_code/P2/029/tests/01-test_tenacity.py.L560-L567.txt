@@ -1,8 +1,0 @@
-    def test_wait_combine_passes_state_positionally(self) -> None:
-        # A WaitBaseT callable only promises to take the state positionally;
-        # its parameter name is its own business.
-        combined = tenacity.wait_combine(
-            tenacity.wait_fixed(1),
-            lambda rs: 2.0,
-        )
-        self.assertEqual(combined(make_retry_state(1, 5)), 3.0)

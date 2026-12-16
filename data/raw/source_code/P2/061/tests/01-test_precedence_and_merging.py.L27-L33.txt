@@ -1,7 +1,0 @@
-def test_precedence_init_over_env(tmp_path: Path, env):
-    class Settings(BaseSettings):
-        foo: str
-
-    env.set('FOO', 'from-env')
-    s = Settings(foo='from-init')
-    assert s.foo == 'from-init'

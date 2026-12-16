@@ -1,3 +1,0 @@
-    def _put_internal(self, item: T) -> None:
-        self._put(item)
-        self._unfinished_tasks += 1

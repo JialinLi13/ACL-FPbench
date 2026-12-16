@@ -1,3 +1,0 @@
-def test_get_mimetype():
-    assert get_mimetype("application/json") == "application/json"
-    assert get_mimetype("application/json;charset=utf8") == "application/json"

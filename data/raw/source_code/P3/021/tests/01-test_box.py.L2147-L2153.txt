@@ -1,7 +1,0 @@
-def test_popitem_frozen_and_alias_cleanup():
-    with pytest.raises(BoxError):
-        Box(a=1, frozen_box=True).popitem()
-    bx = Box({"a b": 1, "c": 2})
-    assert bx.popitem() == ("c", 2)
-    assert not hasattr(bx, "c")
-    assert bx.a_b == 1

@@ -1,6 +1,0 @@
-def test_align_column_multiline():
-    "Internal: _align_column(..., is_multiline=True)"
-    column = ["1", "123", "12345\n6"]
-    output = T._align_column(column, "center", is_multiline=True)
-    expected = ["  1  ", " 123 ", "12345" + "\n" + "  6  "]
-    assert_equal(expected, output)

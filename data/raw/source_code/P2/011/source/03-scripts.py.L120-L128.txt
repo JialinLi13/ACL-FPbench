@@ -1,9 +1,0 @@
-    @staticmethod
-    def _is_executable_simple(executable: bytes) -> bool:
-        if b" " in executable:
-            return False
-        shebang_length = len(executable) + 3  # Prefix #! and newline after.
-        # According to distlib, Darwin can handle up to 512 characters. But I want
-        # to avoid platform sniffing to make this as platform-agnostic as possible.
-        # The "complex" script isn't that bad anyway.
-        return shebang_length <= 127

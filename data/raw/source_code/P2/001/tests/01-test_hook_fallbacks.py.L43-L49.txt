@@ -1,7 +1,0 @@
-def test_prepare_metadata_for_build_wheel():
-    hooks = get_hooks("pkg2")
-    with TemporaryDirectory() as metadatadir:
-        with modified_env({"PYTHONPATH": BUILDSYS_PKGS}):
-            hooks.prepare_metadata_for_build_wheel(metadatadir, {})
-
-        assert_isfile(pjoin(metadatadir, "pkg2-0.5.dist-info", "METADATA"))

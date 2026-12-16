@@ -1,6 +1,0 @@
-    def _load(self) -> None:
-        if self.config_file is None:
-            msg = "cannot load a config file without a path"
-            raise RuntimeError(msg)
-        with self.config_file.open("rt", encoding="utf-8-sig") as file_handler:
-            self.config_parser.read_file(file_handler)

@@ -1,3 +1,0 @@
-def test_ini_that_fails_to_parse_is_ignored(invalid_ini: Path) -> None:
-    config: Final[IniConfig] = IniConfig(env={"VIRTUALENV_CONFIG_FILE": str(invalid_ini)})
-    assert (bool(config), config.has_virtualenv_section) == (False, False)

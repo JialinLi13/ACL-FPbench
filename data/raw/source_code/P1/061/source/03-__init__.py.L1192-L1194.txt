@@ -1,3 +1,0 @@
-def _align_column_multiline_width(multiline_s, line_width_fn=len):
-    """Visible width of a potentially multiline content."""
-    return list(map(line_width_fn, re.split("[\r\n]", multiline_s)))

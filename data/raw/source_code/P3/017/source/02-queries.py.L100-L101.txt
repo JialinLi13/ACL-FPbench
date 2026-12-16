@@ -1,2 +1,0 @@
-    def is_cacheable(self) -> bool:
-        return self._hash is not None

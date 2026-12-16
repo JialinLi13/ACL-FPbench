@@ -1,4 +1,0 @@
-    def run(self, table):
-        percentiles = self._percentiles.run(table)
-
-        return percentiles[50]

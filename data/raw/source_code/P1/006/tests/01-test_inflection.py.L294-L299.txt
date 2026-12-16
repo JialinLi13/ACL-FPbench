@@ -1,6 +1,0 @@
-STRING_TO_TABLEIZE: TestParameters = (
-    ("person", "people"),
-    ("Country", "countries"),
-    ("ChildToy", "child_toys"),
-    ("_RecipeIngredient", "_recipe_ingredients"),
-)

@@ -1,8 +1,0 @@
-def _flat_list(nested_list):
-    ret = []
-    for item in nested_list:
-        if isinstance(item, list):
-            ret.extend(item)
-        else:
-            ret.append(item)
-    return ret

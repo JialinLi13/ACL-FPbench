@@ -1,3 +1,0 @@
-def test_suffixes_non_ascii() -> None:
-    url = URL("http://example.com/шлях.суфікс")
-    assert url.suffixes == (".суфікс",)

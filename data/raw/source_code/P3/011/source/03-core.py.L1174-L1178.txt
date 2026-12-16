@@ -1,5 +1,0 @@
-    def callbacks(self, funcs, event_data):
-        """Triggers a list of callbacks"""
-        for func in funcs:
-            self.callback(func, event_data)
-            _LOGGER.info("%sExecuted callback '%s'", self.name, func)

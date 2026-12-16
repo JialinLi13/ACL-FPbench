@@ -1,3 +1,0 @@
-    def set_response_callback(self, command: str, callback: Callable) -> None:
-        """Set a custom Response Callback"""
-        self.response_callbacks[command] = callback
