@@ -1,0 +1,2 @@
+def get_mimetype(content_type: str) -> str:
+    return content_type.split(";")[0].strip()

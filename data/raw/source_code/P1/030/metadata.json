@@ -1,0 +1,74 @@
+{
+  "id": "P1-030",
+  "repository": "marshmallow-code/webargs",
+  "repository_id": 16899445,
+  "commit": "40fc5f2754983c021d99a1da667a32115ba05423",
+  "committed_at": "2026-12-14T10:59:10-06:00",
+  "documentation": "https://github.com/marshmallow-code/webargs/blob/40fc5f2754983c021d99a1da667a32115ba05423/README.rst",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-multidictproxy.py.L32-L39.txt",
+      "upstream_path": "src/webargs/multidictproxy.py",
+      "lines": [
+        32,
+        39
+      ],
+      "symbol": "MultiDictProxy._is_multiple",
+      "url": "https://github.com/marshmallow-code/webargs/blob/40fc5f2754983c021d99a1da667a32115ba05423/src/webargs/multidictproxy.py#L32-L39",
+      "upstream_blob": "de9b82bb1ad07fcda0c14c8a07480ed6cc871023",
+      "sha256": "1f890a1a802f88478ced88e0e4875bca416dd9a026b8a11b9e207665c55c4eaa"
+    },
+    {
+      "file": "source/02-multidictproxy.py.L41-L47.txt",
+      "upstream_path": "src/webargs/multidictproxy.py",
+      "lines": [
+        41,
+        47
+      ],
+      "symbol": "MultiDictProxy._collect_multiple_keys",
+      "url": "https://github.com/marshmallow-code/webargs/blob/40fc5f2754983c021d99a1da667a32115ba05423/src/webargs/multidictproxy.py#L41-L47",
+      "upstream_blob": "de9b82bb1ad07fcda0c14c8a07480ed6cc871023",
+      "sha256": "eaaa3ed559394e641482e7c17ef4396be2d4ae8863580b3b4c5d5deee8138c76"
+    },
+    {
+      "file": "source/03-multidictproxy.py.L49-L61.txt",
+      "upstream_path": "src/webargs/multidictproxy.py",
+      "lines": [
+        49,
+        61
+      ],
+      "symbol": "MultiDictProxy.__getitem__",
+      "url": "https://github.com/marshmallow-code/webargs/blob/40fc5f2754983c021d99a1da667a32115ba05423/src/webargs/multidictproxy.py#L49-L61",
+      "upstream_blob": "de9b82bb1ad07fcda0c14c8a07480ed6cc871023",
+      "sha256": "70a485bea434428f8d6730d8ce2e3f41827cbb55e63ea5f705fffdc61d25fd16"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_core.py.L588-L606.txt",
+      "upstream_path": "tests/test_core.py",
+      "lines": [
+        588,
+        606
+      ],
+      "symbol": "test_multidict_proxy",
+      "url": "https://github.com/marshmallow-code/webargs/blob/40fc5f2754983c021d99a1da667a32115ba05423/tests/test_core.py#L588-L606",
+      "upstream_blob": "c0fd1c062b251c7b20413673ec09dceea8af7070",
+      "sha256": "ce958e8d0158a08be83a022140fa3ddf9f6f55de824108dc1655aaf677188761"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/marshmallow-code/webargs/blob/40fc5f2754983c021d99a1da667a32115ba05423/LICENSE",
+      "sha256": "906b5d9051e426144cb173ad911667b8ebd05a9c584c2c26c135b32a3ed12001"
+    },
+    {
+      "file": "NOTICE",
+      "url": "https://github.com/marshmallow-code/webargs/blob/40fc5f2754983c021d99a1da667a32115ba05423/NOTICE",
+      "sha256": "4a1265dbb898700f455e745f2a89ce4003ffede297198d8f5ea13a040de6f2fa"
+    }
+  ]
+}

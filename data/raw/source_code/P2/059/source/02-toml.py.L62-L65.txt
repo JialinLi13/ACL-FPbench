@@ -1,0 +1,4 @@
+    @classmethod
+    def _any_file_exists(cls, paths: ConfigFileSourceType | None) -> bool:
+        """Check if any of the given file paths would be read by `_read_files`."""
+        return bool(cls._existing_files(paths))

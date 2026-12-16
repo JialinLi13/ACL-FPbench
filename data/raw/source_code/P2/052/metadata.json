@@ -1,0 +1,93 @@
+{
+  "id": "P2-052",
+  "repository": "Textualize/rich",
+  "repository_id": 220809393,
+  "commit": "7d1483398facc2a90e7dd247cf5a355980fb2d97",
+  "committed_at": "2026-12-14T10:37:02Z",
+  "documentation": "https://github.com/Textualize/rich/blob/7d1483398facc2a90e7dd247cf5a355980fb2d97/README.md",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-measure.py.L59-L76.txt",
+      "upstream_path": "rich/measure.py",
+      "lines": [
+        59,
+        76
+      ],
+      "symbol": "Measurement.clamp",
+      "url": "https://github.com/Textualize/rich/blob/7d1483398facc2a90e7dd247cf5a355980fb2d97/rich/measure.py#L59-L76",
+      "upstream_blob": "1f90d9ccd130adc7c34a84618050763cb577dba8",
+      "sha256": "8c73a2e56abab509af97d6120a2be171cb108991dc7786f38dd9a38b140e2926"
+    },
+    {
+      "file": "source/02-measure.py.L46-L57.txt",
+      "upstream_path": "rich/measure.py",
+      "lines": [
+        46,
+        57
+      ],
+      "symbol": "Measurement.with_minimum",
+      "url": "https://github.com/Textualize/rich/blob/7d1483398facc2a90e7dd247cf5a355980fb2d97/rich/measure.py#L46-L57",
+      "upstream_blob": "1f90d9ccd130adc7c34a84618050763cb577dba8",
+      "sha256": "53c3b5ea4a3ff986f9f4d8986ea60ab995bbc116be30de05cc51814114a6c372"
+    },
+    {
+      "file": "source/03-measure.py.L34-L44.txt",
+      "upstream_path": "rich/measure.py",
+      "lines": [
+        34,
+        44
+      ],
+      "symbol": "Measurement.with_maximum",
+      "url": "https://github.com/Textualize/rich/blob/7d1483398facc2a90e7dd247cf5a355980fb2d97/rich/measure.py#L34-L44",
+      "upstream_blob": "1f90d9ccd130adc7c34a84618050763cb577dba8",
+      "sha256": "00c1927f9110ba16fde9a29e12f424838061706c9e56d30ae099a4af52118784"
+    },
+    {
+      "file": "source/04-table.py.L310-L341.txt",
+      "upstream_path": "rich/table.py",
+      "lines": [
+        310,
+        341
+      ],
+      "symbol": "Table.__rich_measure__",
+      "url": "https://github.com/Textualize/rich/blob/7d1483398facc2a90e7dd247cf5a355980fb2d97/rich/table.py#L310-L341",
+      "upstream_blob": "696bfcdd3cf4c0fc836f45fa064bf6aeafe36c88",
+      "sha256": "3506620ef8d0325bcc64adeebbca899ae05c97dc5720eaa95d8303c2fb807eb1"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_measure.py.L30-L36.txt",
+      "upstream_path": "tests/test_measure.py",
+      "lines": [
+        30,
+        36
+      ],
+      "symbol": "test_clamp",
+      "url": "https://github.com/Textualize/rich/blob/7d1483398facc2a90e7dd247cf5a355980fb2d97/tests/test_measure.py#L30-L36",
+      "upstream_blob": "6155922da120790d7be4d8dcf69e6643bc9677ef",
+      "sha256": "0cbc76cad32240e90e7817eb85ffe82ccd8fc3118fec4e7cac1b0002d2643738"
+    },
+    {
+      "file": "tests/02-test_table.py.L128-L140.txt",
+      "upstream_path": "tests/test_table.py",
+      "lines": [
+        128,
+        140
+      ],
+      "symbol": "test_min_width",
+      "url": "https://github.com/Textualize/rich/blob/7d1483398facc2a90e7dd247cf5a355980fb2d97/tests/test_table.py#L128-L140",
+      "upstream_blob": "f358162ef13843dac293ff20408a1de451819cc2",
+      "sha256": "100b7e263dcec6af05398b4ced79013b4a3bf2835a5cbffa8d7cb15ba97f1b35"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/Textualize/rich/blob/7d1483398facc2a90e7dd247cf5a355980fb2d97/LICENSE",
+      "sha256": "deed7c17a4318158190a3ea239cc879a5a50271cebb98ae7025f48fbe58dca15"
+    }
+  ]
+}

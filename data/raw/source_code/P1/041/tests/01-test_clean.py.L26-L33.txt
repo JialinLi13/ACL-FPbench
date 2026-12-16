@@ -1,0 +1,8 @@
+    def test_clean_nested_tuple_options(self) -> None:
+        data = {"items": (None, "", (" ", None))}
+        _clean(data, strings=False)
+        self.assertEqual(data, {"items": ("", (" ",))})
+
+        data = {"items": (None, "", (" ", None))}
+        _clean(data, collections=False)
+        self.assertEqual(data, {"items": (None, "", (" ", None))})

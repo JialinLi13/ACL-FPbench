@@ -1,0 +1,10 @@
+async def test_receive_exactly_incomplete() -> None:
+    send_stream, receive_stream = create_memory_object_stream[bytes](1)
+    buffered_stream = BufferedByteReceiveStream(receive_stream)
+    await send_stream.send(b"abcd")
+    await send_stream.aclose()
+    with pytest.raises(IncompleteRead):
+        await buffered_stream.receive_exactly(8)
+
+    send_stream.close()
+    receive_stream.close()

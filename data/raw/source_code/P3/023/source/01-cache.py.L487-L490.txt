@@ -1,0 +1,4 @@
+    def evict_next(self) -> CacheKey:
+        self._assert_cache()
+        popped_entry = self._cache.collection.popitem(last=False)
+        return popped_entry[0]

@@ -1,0 +1,57 @@
+{
+  "id": "P2-013",
+  "repository": "pypa/wheel",
+  "repository_id": 98346885,
+  "commit": "f5ccd6db79dd9f1de9497ddb72bc022583a5c51c",
+  "committed_at": "2026-12-01T23:07:46+02:00",
+  "documentation": "https://github.com/pypa/wheel/blob/f5ccd6db79dd9f1de9497ddb72bc022583a5c51c/README.rst",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-convert.py.L67-L99.txt",
+      "upstream_path": "src/wheel/_commands/convert.py",
+      "lines": [
+        67,
+        99
+      ],
+      "symbol": "convert_pkg_info",
+      "url": "https://github.com/pypa/wheel/blob/f5ccd6db79dd9f1de9497ddb72bc022583a5c51c/src/wheel/_commands/convert.py#L67-L99",
+      "upstream_blob": "b793a7e6efac7ee8206dcfbb1997fe41dff791b0",
+      "sha256": "7ad0c0ca79395078bd5157815f1cfb164788a07062156ac8b151b64b21068111"
+    },
+    {
+      "file": "source/02-convert.py.L102-L112.txt",
+      "upstream_path": "src/wheel/_commands/convert.py",
+      "lines": [
+        102,
+        112
+      ],
+      "symbol": "_compatible_metadata_version",
+      "url": "https://github.com/pypa/wheel/blob/f5ccd6db79dd9f1de9497ddb72bc022583a5c51c/src/wheel/_commands/convert.py#L102-L112",
+      "upstream_blob": "b793a7e6efac7ee8206dcfbb1997fe41dff791b0",
+      "sha256": "517fc9f3497d3f25fda730c7a1ec2ad5150ea1cc11e838cd6605a23577b23a31"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_convert.py.L294-L303.txt",
+      "upstream_path": "tests/commands/test_convert.py",
+      "lines": [
+        294,
+        303
+      ],
+      "symbol": "test_convert_pkg_info_uses_lowest_compatible_metadata_version",
+      "url": "https://github.com/pypa/wheel/blob/f5ccd6db79dd9f1de9497ddb72bc022583a5c51c/tests/commands/test_convert.py#L294-L303",
+      "upstream_blob": "4306c9aee63dd9a5275f554a8e5c4f40aa2e74f8",
+      "sha256": "e066677095c790f09f56f0e7d80d969afc8e5dd50e18e9f4bdea7286ff9f3610"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE.txt",
+      "url": "https://github.com/pypa/wheel/blob/f5ccd6db79dd9f1de9497ddb72bc022583a5c51c/LICENSE.txt",
+      "sha256": "30c23618679108f3e8ea1d2a658c7ca417bdfc891c98ef1a89fa4ff0c9828654"
+    }
+  ]
+}

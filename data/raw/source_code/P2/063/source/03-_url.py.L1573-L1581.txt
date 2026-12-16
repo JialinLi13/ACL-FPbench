@@ -1,0 +1,9 @@
+    def _cache_netloc(self) -> None:
+        """Cache the netloc parts of the URL."""
+        c = self._cache
+        if self._mode is _WHATWG:
+            split_loc = split_netloc(self._netloc)
+        else:
+            # An empty username is "" in RFC 3986 mode, see split_netloc_rfc().
+            split_loc = split_netloc_rfc(self._netloc)
+        c["raw_user"], c["raw_password"], c["raw_host"], c["explicit_port"] = split_loc

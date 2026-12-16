@@ -1,0 +1,6 @@
+def test_joinpath_path_starting_from_slash_is_forbidden() -> None:
+    url = URL("http://example.com/path/")
+    with pytest.raises(
+        ValueError, match="Appending path .* starting from slash is forbidden"
+    ):
+        assert url.joinpath("/to/others")

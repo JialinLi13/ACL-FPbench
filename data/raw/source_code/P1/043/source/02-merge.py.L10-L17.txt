@@ -1,0 +1,8 @@
+def _merge_dict(
+    d: MutableMapping[_K, _V],
+    other: Mapping[_K, _V],
+    overwrite: bool = True,
+    concat: bool = False,
+) -> None:
+    for key, value in other.items():
+        _merge_item(d, key, value, overwrite=overwrite, concat=concat)

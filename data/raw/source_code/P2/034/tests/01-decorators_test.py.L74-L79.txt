@@ -1,0 +1,6 @@
+  @decorators.SetParseFns(mode=str, count=int)
+  def example6(self, **kwargs):
+    return (
+        kwargs.get('mode', 'default'),
+        kwargs.get('count', 0),
+    )

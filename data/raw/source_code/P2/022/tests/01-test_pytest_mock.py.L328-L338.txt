@@ -1,0 +1,11 @@
+    def test_non_callable_mock(self, mocker: MockerFixture) -> None:
+        """``resetall`` must honour its arguments for non-callable mocks too (#389)."""
+        mocked_object = mocker.create_autospec(AutospecTarget, instance=True)
+        assert not isinstance(mocked_object, mocker.Mock)
+        mocked_object.run.return_value = "mocked"
+        mocked_object.run.side_effect = ValueError
+
+        mocker.resetall(return_value=True, side_effect=True)
+
+        assert mocked_object.run.return_value != "mocked"
+        assert mocked_object.run.side_effect is None

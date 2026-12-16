@@ -1,0 +1,18 @@
+    @staticmethod
+    def get_field_datum(
+        datum: DatumInContext, field: str, create: bool
+    ) -> DatumInContext | None:
+        if field == auto_id_field:
+            return AutoIdForDatum(datum)
+        try:
+            field_value = datum.value.get(field, NOT_SET)
+            if field_value is NOT_SET:
+                if create:
+                    datum.value[field] = field_value = {}
+                else:
+                    return None
+            return DatumInContext(
+                field_value, path=Fields._compliant_constructor(field), context=datum
+            )
+        except (TypeError, AttributeError):
+            return None

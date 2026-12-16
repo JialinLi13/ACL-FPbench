@@ -1,0 +1,9 @@
+    def _comment_reindex(self, mapping):
+        store = self.__dict__.get("_box_comments")
+        if store:
+            moved = {}
+            for index, comment in store.items():
+                new_index = mapping(index)
+                if new_index is not None:
+                    moved[new_index] = comment
+            self.__dict__["_box_comments"] = moved

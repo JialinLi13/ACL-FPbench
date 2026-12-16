@@ -1,0 +1,57 @@
+{
+  "id": "P2-044",
+  "repository": "pytest-dev/pytest-xdist",
+  "repository_id": 41756998,
+  "commit": "d2351ac6c35110b275b4459d4109e36d27929d45",
+  "committed_at": "2026-12-15T15:28:29-05:00",
+  "documentation": "https://github.com/pytest-dev/pytest-xdist/blob/d2351ac6c35110b275b4459d4109e36d27929d45/README.rst",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-remote.py.L265-L278.txt",
+      "upstream_path": "src/xdist/remote.py",
+      "lines": [
+        265,
+        278
+      ],
+      "symbol": "WorkerInteractor.pytest_collection_finish",
+      "url": "https://github.com/pytest-dev/pytest-xdist/blob/d2351ac6c35110b275b4459d4109e36d27929d45/src/xdist/remote.py#L265-L278",
+      "upstream_blob": "f7cabcf725c279b9c8281e6464e1c36d76821657",
+      "sha256": "cc14a5e92857b6358aefd1f92096b45a6d54a47e7749a09ec29fd938b2304920"
+    },
+    {
+      "file": "source/02-remote.py.L251-L263.txt",
+      "upstream_path": "src/xdist/remote.py",
+      "lines": [
+        251,
+        263
+      ],
+      "symbol": "WorkerInteractor._group_name",
+      "url": "https://github.com/pytest-dev/pytest-xdist/blob/d2351ac6c35110b275b4459d4109e36d27929d45/src/xdist/remote.py#L251-L263",
+      "upstream_blob": "f7cabcf725c279b9c8281e6464e1c36d76821657",
+      "sha256": "e91559068ec3808297f33ca37b88ad770ea7a7f97640336f2080526798ee2aca"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_remote.py.L170-L192.txt",
+      "upstream_path": "testing/test_remote.py",
+      "lines": [
+        170,
+        192
+      ],
+      "symbol": "TestWorkerInteractor.test_loadgroup_collects_group_names_separately",
+      "url": "https://github.com/pytest-dev/pytest-xdist/blob/d2351ac6c35110b275b4459d4109e36d27929d45/testing/test_remote.py#L170-L192",
+      "upstream_blob": "e4a6fb87292360f9af302d81d79d2f078f466c0f",
+      "sha256": "5fb785113d48b2a853599c4bd0876518d39dd5a4a697832248c76aea09ffdfa6"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/pytest-dev/pytest-xdist/blob/d2351ac6c35110b275b4459d4109e36d27929d45/LICENSE",
+      "sha256": "36c15bf831b218a24d122e3b30256b3e1ca285716c24937fe6d8475074ee9032"
+    }
+  ]
+}

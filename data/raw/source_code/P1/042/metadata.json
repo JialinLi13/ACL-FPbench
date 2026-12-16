@@ -1,0 +1,69 @@
+{
+  "id": "P1-042",
+  "repository": "fabiocaccamo/python-benedict",
+  "repository_id": 187202744,
+  "commit": "0c7c8a450a05a75975e09c101ac8680ae52c836c",
+  "committed_at": "2026-11-28T02:17:19-08:00",
+  "documentation": "https://github.com/fabiocaccamo/python-benedict/blob/0c7c8a450a05a75975e09c101ac8680ae52c836c/README.md",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-invert.py.L25-L36.txt",
+      "upstream_path": "benedict/core/invert.py",
+      "lines": [
+        25,
+        36
+      ],
+      "symbol": "invert",
+      "url": "https://github.com/fabiocaccamo/python-benedict/blob/0c7c8a450a05a75975e09c101ac8680ae52c836c/benedict/core/invert.py#L25-L36",
+      "upstream_blob": "72169593893354bf68c02cd86e76f2c5a46e2a24",
+      "sha256": "a149282fd326853dd73f379b3fd7da9d34ead3e499f126e083a798ac6489b803"
+    },
+    {
+      "file": "source/02-invert.py.L18-L22.txt",
+      "upstream_path": "benedict/core/invert.py",
+      "lines": [
+        18,
+        22
+      ],
+      "symbol": "_invert_list",
+      "url": "https://github.com/fabiocaccamo/python-benedict/blob/0c7c8a450a05a75975e09c101ac8680ae52c836c/benedict/core/invert.py#L18-L22",
+      "upstream_blob": "72169593893354bf68c02cd86e76f2c5a46e2a24",
+      "sha256": "5b2fcfbe170408e824e6ece34307a8e733aae5022382434e654cb5d80719d5ee"
+    },
+    {
+      "file": "source/03-invert.py.L11-L15.txt",
+      "upstream_path": "benedict/core/invert.py",
+      "lines": [
+        11,
+        15
+      ],
+      "symbol": "_invert_item",
+      "url": "https://github.com/fabiocaccamo/python-benedict/blob/0c7c8a450a05a75975e09c101ac8680ae52c836c/benedict/core/invert.py#L11-L15",
+      "upstream_blob": "72169593893354bf68c02cd86e76f2c5a46e2a24",
+      "sha256": "09f440cdf4724320c329bde24d76fd14d2442dc250f19cdfd88f9e2011ed6ee8"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_invert.py.L62-L97.txt",
+      "upstream_path": "tests/core/test_invert.py",
+      "lines": [
+        62,
+        97
+      ],
+      "symbol": "invert_test_case.test_invert_with_list_values",
+      "url": "https://github.com/fabiocaccamo/python-benedict/blob/0c7c8a450a05a75975e09c101ac8680ae52c836c/tests/core/test_invert.py#L62-L97",
+      "upstream_blob": "37ecffba7b91e2987499017f61d6268034708315",
+      "sha256": "591ea7f65563e42dc702ad8a9bf1ddafedcbd43c8431b19ff5e3c8cbaaa9e62e"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE.txt",
+      "url": "https://github.com/fabiocaccamo/python-benedict/blob/0c7c8a450a05a75975e09c101ac8680ae52c836c/LICENSE.txt",
+      "sha256": "5a77d45ffc75469bf4ab822ec539288f61a1d3a26b7d25fe60714f8ef3035051"
+    }
+  ]
+}

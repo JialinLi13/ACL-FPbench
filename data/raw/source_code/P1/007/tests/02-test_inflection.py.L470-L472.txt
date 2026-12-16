@@ -1,0 +1,3 @@
+@pytest.mark.parametrize(("number", "ordinalized"), ORDINAL_NUMBERS)
+def test_ordinalize(number: str, ordinalized: str) -> None:
+    assert ordinalized == inflection.ordinalize(int(number))

@@ -1,0 +1,20 @@
+    def disconnect(self, sid=None):
+        """Disconnect a client.
+
+        :param sid: The session id of the client to close. If this parameter
+                    is not given, then all clients are closed.
+        """
+        if sid is not None:
+            try:
+                socket = self._get_socket(sid)
+            except KeyError:  # pragma: no cover
+                # the socket was already closed or gone
+                pass
+            else:
+                socket.close(reason=self.reason.SERVER_DISCONNECT)
+                if sid in self.sockets:  # pragma: no cover
+                    del self.sockets[sid]
+        else:
+            for client in self.sockets.copy().values():
+                client.close(reason=self.reason.SERVER_DISCONNECT)
+            self.sockets = {}

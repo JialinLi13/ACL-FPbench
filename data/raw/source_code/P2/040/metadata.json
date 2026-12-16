@@ -1,0 +1,69 @@
+{
+  "id": "P2-040",
+  "repository": "agronholm/anyio",
+  "repository_id": 145337588,
+  "commit": "ab0a88f80c7cb4c0e55b7c30ecb8f998b16f3f75",
+  "committed_at": "2026-12-07T19:30:15+02:00",
+  "documentation": "https://github.com/agronholm/anyio/blob/ab0a88f80c7cb4c0e55b7c30ecb8f998b16f3f75/README.rst",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-buffered.py.L94-L123.txt",
+      "upstream_path": "src/anyio/streams/buffered.py",
+      "lines": [
+        94,
+        123
+      ],
+      "symbol": "BufferedByteReceiveStream.receive_exactly",
+      "url": "https://github.com/agronholm/anyio/blob/ab0a88f80c7cb4c0e55b7c30ecb8f998b16f3f75/src/anyio/streams/buffered.py#L94-L123",
+      "upstream_blob": "afc25e35135d01e81a5e40d7e5cb2d3b4c42e4b7",
+      "sha256": "e2db74040a20574762fa78b42f008455140de9e46193daef4f30db3da9d10b89"
+    },
+    {
+      "file": "source/02-memory.py.L116-L143.txt",
+      "upstream_path": "src/anyio/streams/memory.py",
+      "lines": [
+        116,
+        143
+      ],
+      "symbol": "MemoryObjectReceiveStream.receive",
+      "url": "https://github.com/agronholm/anyio/blob/ab0a88f80c7cb4c0e55b7c30ecb8f998b16f3f75/src/anyio/streams/memory.py#L116-L143",
+      "upstream_blob": "213e4411416f81466d961630da24b8a5b0ea3115",
+      "sha256": "6f8b76ec9ea8e73f2a6631810ec9c3654b921cd690d74b297fe6852ae259b73f"
+    },
+    {
+      "file": "source/03-memory.py.L88-L114.txt",
+      "upstream_path": "src/anyio/streams/memory.py",
+      "lines": [
+        88,
+        114
+      ],
+      "symbol": "MemoryObjectReceiveStream.receive_nowait",
+      "url": "https://github.com/agronholm/anyio/blob/ab0a88f80c7cb4c0e55b7c30ecb8f998b16f3f75/src/anyio/streams/memory.py#L88-L114",
+      "upstream_blob": "213e4411416f81466d961630da24b8a5b0ea3115",
+      "sha256": "187aab302394d04906f90fb876473ffa27caca34d2a9f84403131b3f8772c76d"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_buffered.py.L50-L59.txt",
+      "upstream_path": "tests/streams/test_buffered.py",
+      "lines": [
+        50,
+        59
+      ],
+      "symbol": "test_receive_exactly_incomplete",
+      "url": "https://github.com/agronholm/anyio/blob/ab0a88f80c7cb4c0e55b7c30ecb8f998b16f3f75/tests/streams/test_buffered.py#L50-L59",
+      "upstream_blob": "0b9721eadb3b36776af2adda5644254e49e63aff",
+      "sha256": "5c81e1f3bbbd95e9732d97c3992b4afca94e59248933f344c44fce0f2312b433"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/agronholm/anyio/blob/ab0a88f80c7cb4c0e55b7c30ecb8f998b16f3f75/LICENSE",
+      "sha256": "5361ac9dc58f2ef5fd2e9b09c68297c17f04950909bbc8023bdb82eacf22c2b0"
+    }
+  ]
+}

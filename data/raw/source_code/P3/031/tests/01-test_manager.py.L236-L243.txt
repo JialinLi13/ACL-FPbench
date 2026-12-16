@@ -1,0 +1,8 @@
+    def test_close_room(self):
+        sid1 = self.bm.connect('123', '/foo')
+        self.bm.connect('456', '/foo')
+        self.bm.connect('789', '/foo')
+        self.bm.enter_room(sid1, '/foo', 'bar')
+        self.bm.enter_room(sid1, '/foo', 'bar')
+        self.bm.close_room('bar', '/foo')
+        assert 'bar' not in self.bm.rooms['/foo']

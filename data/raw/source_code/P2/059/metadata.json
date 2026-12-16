@@ -1,0 +1,69 @@
+{
+  "id": "P2-059",
+  "repository": "pydantic/pydantic-settings",
+  "repository_id": 533720106,
+  "commit": "d70bba160dd4e50da9267c92c7a28d84ba78e2dd",
+  "committed_at": "2026-12-11T17:31:13+01:00",
+  "documentation": "https://github.com/pydantic/pydantic-settings/blob/d70bba160dd4e50da9267c92c7a28d84ba78e2dd/README.md",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-toml.py.L37-L55.txt",
+      "upstream_path": "pydantic_settings/sources/providers/toml.py",
+      "lines": [
+        37,
+        55
+      ],
+      "symbol": "TomlConfigSettingsSource.__init__",
+      "url": "https://github.com/pydantic/pydantic-settings/blob/d70bba160dd4e50da9267c92c7a28d84ba78e2dd/pydantic_settings/sources/providers/toml.py#L37-L55",
+      "upstream_blob": "1e3f53c5ff462f116de304f59bd09cfb96c42f63",
+      "sha256": "d237258c671eee726d48a655ebbed1fb8a10f4fcbe569e556494353b1a4cd413"
+    },
+    {
+      "file": "source/02-toml.py.L62-L65.txt",
+      "upstream_path": "pydantic_settings/sources/providers/toml.py",
+      "lines": [
+        62,
+        65
+      ],
+      "symbol": "TomlConfigSettingsSource._any_file_exists",
+      "url": "https://github.com/pydantic/pydantic-settings/blob/d70bba160dd4e50da9267c92c7a28d84ba78e2dd/pydantic_settings/sources/providers/toml.py#L62-L65",
+      "upstream_blob": "1e3f53c5ff462f116de304f59bd09cfb96c42f63",
+      "sha256": "51d4030121b27dee1e3e05125e1da4141dba0f754bc020d282da4dfa522d41db"
+    },
+    {
+      "file": "source/03-base.py.L224-L238.txt",
+      "upstream_path": "pydantic_settings/sources/base.py",
+      "lines": [
+        224,
+        238
+      ],
+      "symbol": "ConfigFileSourceMixin._existing_files",
+      "url": "https://github.com/pydantic/pydantic-settings/blob/d70bba160dd4e50da9267c92c7a28d84ba78e2dd/pydantic_settings/sources/base.py#L224-L238",
+      "upstream_blob": "821aea81db498e3ae78ad37d927106fb8cd49a8c",
+      "sha256": "9211349b502f1781c5654569bc72a11396b6b6e411e78ca30b76a7bdaef329cd"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_source_toml.py.L52-L66.txt",
+      "upstream_path": "tests/test_source_toml.py",
+      "lines": [
+        52,
+        66
+      ],
+      "symbol": "test_toml_table_header_ignores_directories",
+      "url": "https://github.com/pydantic/pydantic-settings/blob/d70bba160dd4e50da9267c92c7a28d84ba78e2dd/tests/test_source_toml.py#L52-L66",
+      "upstream_blob": "7e85f44cae0720f2d43b1cda28aa5803196d72eb",
+      "sha256": "e88963fdb7e1afd8ff782cc3a0ce8ac8884fba74880818ea763c5e8f0896724d"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/pydantic/pydantic-settings/blob/d70bba160dd4e50da9267c92c7a28d84ba78e2dd/LICENSE",
+      "sha256": "eb355a753e020346d33d83bf9769135b89fc610568ac531a01c295bcee7fd998"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+    def is_pre_connected(self, sid, namespace):
+        if namespace not in self.pending_connect or \
+                sid not in self.pending_connect[namespace]:
+            return False
+        try:
+            return self.rooms[namespace][None][sid] is not None
+        except KeyError:  # pragma: no cover
+            pass
+        return False  # pragma: no cover

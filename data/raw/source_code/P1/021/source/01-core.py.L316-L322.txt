@@ -1,0 +1,7 @@
+    def _set_headers(self, collection):
+        """Validating headers setter."""
+        self._validate(collection)
+        if collection:
+            self.__headers = list(collection)
+        else:
+            self.__headers = None

@@ -1,0 +1,57 @@
+{
+  "id": "P1-020",
+  "repository": "python-humanize/humanize",
+  "repository_id": 466683324,
+  "commit": "14c36545fde4ae3798ea1a54010d14672e149f4c",
+  "committed_at": "2026-12-13T20:21:32Z",
+  "documentation": "https://github.com/python-humanize/humanize/blob/14c36545fde4ae3798ea1a54010d14672e149f4c/README.md",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-number.py.L539-L614.txt",
+      "upstream_path": "src/humanize/number.py",
+      "lines": [
+        539,
+        614
+      ],
+      "symbol": "metric",
+      "url": "https://github.com/python-humanize/humanize/blob/14c36545fde4ae3798ea1a54010d14672e149f4c/src/humanize/number.py#L539-L614",
+      "upstream_blob": "e5a2612d9fc5908323cd7b8449c6187d5e01c834",
+      "sha256": "50a843a5b2876b6bfbdbb40454e86105e2d598ea3df0bd6d1f1fb9fae0f70f1a"
+    },
+    {
+      "file": "source/02-number.py.L414-L458.txt",
+      "upstream_path": "src/humanize/number.py",
+      "lines": [
+        414,
+        458
+      ],
+      "symbol": "scientific",
+      "url": "https://github.com/python-humanize/humanize/blob/14c36545fde4ae3798ea1a54010d14672e149f4c/src/humanize/number.py#L414-L458",
+      "upstream_blob": "e5a2612d9fc5908323cd7b8449c6187d5e01c834",
+      "sha256": "3085e63e03c2ec78a55cf059813099c6740bcafe405963682d9c17deaa809f32"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_number.py.L300-L379.txt",
+      "upstream_path": "tests/test_number.py",
+      "lines": [
+        300,
+        379
+      ],
+      "symbol": "test_metric",
+      "url": "https://github.com/python-humanize/humanize/blob/14c36545fde4ae3798ea1a54010d14672e149f4c/tests/test_number.py#L300-L379",
+      "upstream_blob": "5fb12fa6b905ecb6d45a0f4af78b25b1d2f04a42",
+      "sha256": "1ed51785863dbb7914381ab343265a6624874fe0dad756e649b2aadfe33d906d"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENCE",
+      "url": "https://github.com/python-humanize/humanize/blob/14c36545fde4ae3798ea1a54010d14672e149f4c/LICENCE",
+      "sha256": "8ba6c18112a431400ad3c743f70670079b302545d98884fc2f28a91c383a0380"
+    }
+  ]
+}

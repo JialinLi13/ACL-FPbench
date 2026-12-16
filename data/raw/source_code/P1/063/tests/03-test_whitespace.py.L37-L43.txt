@@ -1,0 +1,7 @@
+def test_reference_label_still_collapses_real_whitespace():
+    """Control: labels differing only in real whitespace still match."""
+    md = MarkdownIt("js-default")
+    assert (
+        md.render("[a b]\n\n[a\tb]: http://example.com")
+        == '<p><a href="http://example.com">a b</a></p>\n'
+    )

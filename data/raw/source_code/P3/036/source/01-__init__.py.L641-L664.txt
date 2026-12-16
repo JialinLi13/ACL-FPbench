@@ -1,0 +1,24 @@
+    def task_done(self) -> None:
+        """Indicate that a formerly enqueued task is complete.
+
+        Used by queue consumers. For each get() used to fetch a task,
+        a subsequent call to task_done() tells the queue that the processing
+        on the task is complete.
+
+        If a join() is currently blocking, it will resume when all items have
+        been processed (meaning that a task_done() call was received for every
+        item that had been put() into the queue).
+
+        Raises ValueError if called more times than there were items placed in
+        the queue.
+        """
+        parent = self._parent
+        with parent._sync_tasks_done:
+            if parent._unfinished_tasks <= 0:
+                raise ValueError("task_done() called too many times")
+            parent._unfinished_tasks -= 1
+            if parent._unfinished_tasks == 0:
+                if parent._async_tasks_done_waiting:
+                    parent._notify_async(parent._async_tasks_done.notify_all)
+                if parent._sync_tasks_done_waiting:
+                    parent._sync_tasks_done.notify_all()

@@ -1,0 +1,5 @@
+def test_ini_that_fails_to_parse_is_reported(invalid_ini: Path) -> None:
+    config: Final[IniConfig] = IniConfig(env={"VIRTUALENV_CONFIG_FILE": str(invalid_ini)})
+    assert config.epilog == (
+        f"\nconfig file {invalid_ini.resolve()} failed to parse (changed via env var VIRTUALENV_CONFIG_FILE)"
+    )

@@ -1,0 +1,28 @@
+    def _update_base(
+        self, data: typing.Any, val: typing.Any, create: bool
+    ) -> typing.Any:
+        if create:
+            if data == {}:
+                data = _create_list_key(data)
+            self._pad_value(data)
+        if callable(val):
+            for index in self.indices:
+                if not -len(data) <= index < len(data):
+                    continue
+                val_result = val(data[index], data, index)
+                if val_result is not None:
+                    data[index] = val_result
+        else:
+            for index in self.indices:
+                if -len(data) <= index < len(data):
+                    try:
+                        if isinstance(val, list):
+                            # allows somelist[5,1,2] = [
+                            #   some_value, another_value, third_value
+                            # ]
+                            data[index] = val.pop(0)
+                        else:
+                            data[index] = val
+                    except Exception as e:
+                        raise e
+        return data

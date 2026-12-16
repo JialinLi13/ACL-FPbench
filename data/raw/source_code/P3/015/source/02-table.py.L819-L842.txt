@@ -1,0 +1,24 @@
+    def _read_table(self) -> dict[str, Mapping]:
+        """
+        Read the table data from the underlying storage.
+
+        Documents and doc_ids are NOT yet transformed, as
+        we may not want to convert *all* documents when returning
+        only one document for example.
+        """
+
+        # Retrieve the tables from the storage
+        tables = self._storage.read()
+
+        if tables is None:
+            # The database is empty
+            return {}
+
+        # Retrieve the current table's data
+        try:
+            table = tables[self.name]
+        except KeyError:
+            # The table does not exist yet, so it is empty
+            return {}
+
+        return table

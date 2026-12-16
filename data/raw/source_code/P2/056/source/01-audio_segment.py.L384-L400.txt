@@ -1,0 +1,17 @@
+    def __mul__(self, arg):
+        """
+        If the argument is an AudioSegment, overlay the multiplied audio
+        segment.
+
+        If it's a number, just use the string multiply operation to repeat the
+        audio.
+
+        The following would return an AudioSegment that contains the
+        audio of audio_seg eight times
+
+        `audio_seg * 8`
+        """
+        if isinstance(arg, AudioSegment):
+            return self.overlay(arg, position=0, loop=True)
+        else:
+            return self._spawn(data=self._data * arg)

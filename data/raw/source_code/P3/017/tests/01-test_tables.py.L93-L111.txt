@@ -1,0 +1,19 @@
+def test_query_cache_with_mutable_callable(db):
+    table = db.table('table')
+    table.insert({'val': 5})
+
+    mutable = 5
+    increase = lambda x: x + mutable
+
+    assert where('val').is_cacheable()
+    assert not where('val').map(increase).is_cacheable()
+    assert not (where('val').map(increase) == 10).is_cacheable()
+
+    search = where('val').map(increase) == 10
+    assert table.count(search) == 1
+
+    # now `increase` would yield 15, not 10
+    mutable = 10
+
+    assert table.count(search) == 0
+    assert len(table._query_cache) == 0

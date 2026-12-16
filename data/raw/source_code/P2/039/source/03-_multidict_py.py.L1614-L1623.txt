@@ -1,0 +1,10 @@
+    def _add_with_hash(self, entry: _Entry[_V], absent: bool = False) -> None:
+        if self._keys.usable <= 0:
+            self._resize((self._used * 3 | _HtKeys.MINSIZE - 1).bit_length())
+        keys = self._keys
+        slot = keys.find_empty_slot(entry.hash, absent)
+        keys.entries.append(entry)
+        keys.indices[slot] = len(keys.entries) - 1
+        self._incr_version()
+        self._used += 1
+        keys.usable -= 1

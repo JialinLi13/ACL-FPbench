@@ -1,0 +1,8 @@
+    def cache_clear(self) -> None:
+        self.__hits = 0
+        self.__misses = 0
+
+        for c in self.__cache.values():
+            if c.later_call:
+                c.later_call.cancel()
+        self.__cache.clear()

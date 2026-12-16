@@ -1,0 +1,81 @@
+{
+  "id": "P1-061",
+  "repository": "astanin/python-tabulate",
+  "repository_id": 205875548,
+  "commit": "268615a5c27dc40e5c22454c07b44d5c50410da0",
+  "committed_at": "2026-03-11T09:42:59+01:00",
+  "documentation": "https://github.com/astanin/python-tabulate/blob/268615a5c27dc40e5c22454c07b44d5c50410da0/README.md",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-__init__.py.L1207-L1252.txt",
+      "upstream_path": "tabulate/__init__.py",
+      "lines": [
+        1207,
+        1252
+      ],
+      "symbol": "_align_column",
+      "url": "https://github.com/astanin/python-tabulate/blob/268615a5c27dc40e5c22454c07b44d5c50410da0/tabulate/__init__.py#L1207-L1252",
+      "upstream_blob": "12a295071a0e00e73da556ace6384a9fa2dbce4f",
+      "sha256": "336926d4ea583925bb682cd24e18b615eadc9063699b805b9b22e73b7627ef91"
+    },
+    {
+      "file": "source/02-__init__.py.L1176-L1189.txt",
+      "upstream_path": "tabulate/__init__.py",
+      "lines": [
+        1176,
+        1189
+      ],
+      "symbol": "_align_column_choose_width_fn",
+      "url": "https://github.com/astanin/python-tabulate/blob/268615a5c27dc40e5c22454c07b44d5c50410da0/tabulate/__init__.py#L1176-L1189",
+      "upstream_blob": "12a295071a0e00e73da556ace6384a9fa2dbce4f",
+      "sha256": "1f9cd5ee724575d95f874ac568de756c5a90c38bbccef79b0aa7edae8cf8e837"
+    },
+    {
+      "file": "source/03-__init__.py.L1192-L1194.txt",
+      "upstream_path": "tabulate/__init__.py",
+      "lines": [
+        1192,
+        1194
+      ],
+      "symbol": "_align_column_multiline_width",
+      "url": "https://github.com/astanin/python-tabulate/blob/268615a5c27dc40e5c22454c07b44d5c50410da0/tabulate/__init__.py#L1192-L1194",
+      "upstream_blob": "12a295071a0e00e73da556ace6384a9fa2dbce4f",
+      "sha256": "453f275f1563fda07d958125f6a4581d4b0f6819ffdf18ec9a237147fb630072"
+    },
+    {
+      "file": "source/04-__init__.py.L1197-L1204.txt",
+      "upstream_path": "tabulate/__init__.py",
+      "lines": [
+        1197,
+        1204
+      ],
+      "symbol": "_flat_list",
+      "url": "https://github.com/astanin/python-tabulate/blob/268615a5c27dc40e5c22454c07b44d5c50410da0/tabulate/__init__.py#L1197-L1204",
+      "upstream_blob": "12a295071a0e00e73da556ace6384a9fa2dbce4f",
+      "sha256": "0de0c7a5801f8e367a0a26e5f6cdf123328741f98b855586aa9b279c893ddec8"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_internal.py.L69-L74.txt",
+      "upstream_path": "test/test_internal.py",
+      "lines": [
+        69,
+        74
+      ],
+      "symbol": "test_align_column_multiline",
+      "url": "https://github.com/astanin/python-tabulate/blob/268615a5c27dc40e5c22454c07b44d5c50410da0/test/test_internal.py#L69-L74",
+      "upstream_blob": "49ae0ba6ee4e3dee76d60bc44bcbcb130b7e2df6",
+      "sha256": "e96b6d89556e4657751cb0b22ce4379db2b8a9633fb1f555f19fcf00419a2eb7"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/astanin/python-tabulate/blob/268615a5c27dc40e5c22454c07b44d5c50410da0/LICENSE",
+      "sha256": "cdfab50d37d8ead06468fb76a3abafcd05c16749ec8a18eebfa50fd48c7cb2d2"
+    }
+  ]
+}

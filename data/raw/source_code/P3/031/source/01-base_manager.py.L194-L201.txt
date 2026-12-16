@@ -1,0 +1,8 @@
+    def basic_close_room(self, room, namespace):
+        if self.is_sid_room(namespace, room):
+            raise ValueError('cannot close a sid room')
+        try:
+            for sid, _ in self.get_participants(namespace, room):
+                self.basic_leave_room(sid, namespace, room)
+        except KeyError:  # pragma: no cover
+            pass

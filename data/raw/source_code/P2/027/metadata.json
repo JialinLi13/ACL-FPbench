@@ -1,0 +1,69 @@
+{
+  "id": "P2-027",
+  "repository": "pytest-dev/pluggy",
+  "repository_id": 34739117,
+  "commit": "b282bc0d92e1eb51838d2e1d6d78609fc40ba598",
+  "committed_at": "2026-12-15T08:25:49+01:00",
+  "documentation": "https://github.com/pytest-dev/pluggy/blob/b282bc0d92e1eb51838d2e1d6d78609fc40ba598/README.rst",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-_caller.py.L181-L199.txt",
+      "upstream_path": "src/pluggy/_caller.py",
+      "lines": [
+        181,
+        199
+      ],
+      "symbol": "HookCaller.__call__",
+      "url": "https://github.com/pytest-dev/pluggy/blob/b282bc0d92e1eb51838d2e1d6d78609fc40ba598/src/pluggy/_caller.py#L181-L199",
+      "upstream_blob": "52b023162bd0c5b8f75363c58ed1596eeb7f9d42",
+      "sha256": "f7617ac45b0715820644cb0307b448fbb6e959d9c4857ea4d5cffef6682d7206"
+    },
+    {
+      "file": "source/02-_caller.py.L159-L179.txt",
+      "upstream_path": "src/pluggy/_caller.py",
+      "lines": [
+        159,
+        179
+      ],
+      "symbol": "HookCaller._verify_all_args_are_provided",
+      "url": "https://github.com/pytest-dev/pluggy/blob/b282bc0d92e1eb51838d2e1d6d78609fc40ba598/src/pluggy/_caller.py#L159-L179",
+      "upstream_blob": "52b023162bd0c5b8f75363c58ed1596eeb7f9d42",
+      "sha256": "39dd2d6ab6b29a70099ce15bc3bdad211802743017c9ef904132f7eac1971f68"
+    },
+    {
+      "file": "source/03-_execution.py.L89-L197.txt",
+      "upstream_path": "src/pluggy/_execution.py",
+      "lines": [
+        89,
+        197
+      ],
+      "symbol": "_multicall",
+      "url": "https://github.com/pytest-dev/pluggy/blob/b282bc0d92e1eb51838d2e1d6d78609fc40ba598/src/pluggy/_execution.py#L89-L197",
+      "upstream_blob": "0e62b4d3f231a2e8bb837f0ea9d03fb5ce6cfa47",
+      "sha256": "230eb7b5a096ffc08cbc3addfb6239fb0c5ee680a8b15be42cbb580a895e1569"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_pluginmanager.py.L742-L760.txt",
+      "upstream_path": "testing/test_pluginmanager.py",
+      "lines": [
+        742,
+        760
+      ],
+      "symbol": "test_call_with_too_few_args",
+      "url": "https://github.com/pytest-dev/pluggy/blob/b282bc0d92e1eb51838d2e1d6d78609fc40ba598/testing/test_pluginmanager.py#L742-L760",
+      "upstream_blob": "8cb3f94213f64b21a3151be36c64b0bb37b73464",
+      "sha256": "89e5ade779cac9e7f666e95bc4a0607bc5c080eec211862582a26184066392f4"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/pytest-dev/pluggy/blob/b282bc0d92e1eb51838d2e1d6d78609fc40ba598/LICENSE",
+      "sha256": "d6b65e6c213a5d0b577911d34d6e5949b9f59d76c238c5071a2f3fc16cfb2606"
+    }
+  ]
+}

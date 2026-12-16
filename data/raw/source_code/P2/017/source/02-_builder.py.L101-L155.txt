@@ -1,0 +1,55 @@
+def _parse_build_system_table(pyproject_toml: Mapping[str, TOMLValue]) -> BuildSystemTable:
+    # If pyproject.toml is missing (per PEP 517) or [build-system] is missing
+    # (per PEP 518), use default values
+    if 'build-system' not in pyproject_toml:
+        _find_typo(pyproject_toml, 'build-system')
+        # Return a fresh copy so callers mutating the result (e.g. the ``requires``
+        # list) cannot corrupt the shared default for later builders.
+        return {**_DEFAULT_BACKEND, 'requires': list(_DEFAULT_BACKEND['requires'])}
+
+    build_system = pyproject_toml['build-system']
+    if not isinstance(build_system, dict):
+        msg = '`build-system` must be a table'
+        raise BuildSystemTableValidationError(msg)
+
+    # If [build-system] is present, it must have a ``requires`` field (per PEP 518)
+    if 'requires' not in build_system:
+        _find_typo(build_system, 'requires')
+        msg = '`requires` is a required property'
+        raise BuildSystemTableValidationError(msg)
+    requires = build_system['requires']
+    if not _is_list_of_str(requires):
+        msg = '`requires` must be an array of strings'
+        raise BuildSystemTableValidationError(msg)
+
+    table: BuildSystemTable = {
+        'requires': requires,
+        'build-backend': _DEFAULT_BACKEND['build-backend'],
+    }
+
+    match build_system:
+        case {'build-backend': str() as backend}:
+            table['build-backend'] = backend
+        case {'build-backend': _}:
+            msg = '`build-backend` must be a string'
+            raise BuildSystemTableValidationError(msg)
+        case _:
+            # If ``build-backend`` is missing, inject the legacy setuptools backend
+            # but leave ``requires`` intact to emulate pip
+            _find_typo(build_system, 'build-backend')
+
+    match build_system:
+        case {'backend-path': backend_path} if _is_list_of_str(backend_path):
+            table['backend-path'] = backend_path
+        case {'backend-path': _}:
+            msg = '`backend-path` must be an array of strings'
+            raise BuildSystemTableValidationError(msg)
+        case _:
+            pass
+
+    unknown_props = sorted(build_system.keys() - {'requires', 'build-backend', 'backend-path'})
+    if unknown_props:
+        msg = f'Unknown properties: {", ".join(map(repr, unknown_props))}'
+        raise BuildSystemTableValidationError(msg)
+
+    return table

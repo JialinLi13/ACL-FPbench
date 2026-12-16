@@ -1,0 +1,57 @@
+{
+  "id": "P2-016",
+  "repository": "pypa/wheel",
+  "repository_id": 98346885,
+  "commit": "f5ccd6db79dd9f1de9497ddb72bc022583a5c51c",
+  "committed_at": "2026-12-01T23:07:46+02:00",
+  "documentation": "https://github.com/pypa/wheel/blob/f5ccd6db79dd9f1de9497ddb72bc022583a5c51c/README.rst",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-tags.py.L50-L165.txt",
+      "upstream_path": "src/wheel/_commands/tags.py",
+      "lines": [
+        50,
+        165
+      ],
+      "symbol": "tags",
+      "url": "https://github.com/pypa/wheel/blob/f5ccd6db79dd9f1de9497ddb72bc022583a5c51c/src/wheel/_commands/tags.py#L50-L165",
+      "upstream_blob": "76e798b37e0298faa8b67ea02eb858fd05463374",
+      "sha256": "89444b5fa6abe51495c425c17fa1a390ef930188efdaf18b2e0be8c4e1625c39"
+    },
+    {
+      "file": "source/02-tags.py.L16-L27.txt",
+      "upstream_path": "src/wheel/_commands/tags.py",
+      "lines": [
+        16,
+        27
+      ],
+      "symbol": "_compute_tags",
+      "url": "https://github.com/pypa/wheel/blob/f5ccd6db79dd9f1de9497ddb72bc022583a5c51c/src/wheel/_commands/tags.py#L16-L27",
+      "upstream_blob": "76e798b37e0298faa8b67ea02eb858fd05463374",
+      "sha256": "0cb8e6a489f10b8d9b4accea0cb912c6d065d1e3e259fc4d528609b0d21e04bd"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_tags.py.L36-L56.txt",
+      "upstream_path": "tests/commands/test_tags.py",
+      "lines": [
+        36,
+        56
+      ],
+      "symbol": "test_python_tags",
+      "url": "https://github.com/pypa/wheel/blob/f5ccd6db79dd9f1de9497ddb72bc022583a5c51c/tests/commands/test_tags.py#L36-L56",
+      "upstream_blob": "a735a489589fb97ec33b072f7cbe5008ca0e4b0f",
+      "sha256": "efaa5cc1a694d0a49118397d20f4c556de91681c15bad7fa449a085189ef017f"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE.txt",
+      "url": "https://github.com/pypa/wheel/blob/f5ccd6db79dd9f1de9497ddb72bc022583a5c51c/LICENSE.txt",
+      "sha256": "30c23618679108f3e8ea1d2a658c7ca417bdfc891c98ef1a89fa4ff0c9828654"
+    }
+  ]
+}

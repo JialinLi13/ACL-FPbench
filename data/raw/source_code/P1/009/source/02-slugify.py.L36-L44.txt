@@ -1,0 +1,9 @@
+def _numeric_reference(match: re.Match[str], base: int) -> str:
+    """Leave invalid references for ordinary filtering, independently of neighbors."""
+    try:
+        value = int(match.group(1), base)
+        if 0xD800 <= value <= 0xDFFF:
+            return match.group(0)
+        return chr(value)
+    except (ValueError, OverflowError):
+        return match.group(0)

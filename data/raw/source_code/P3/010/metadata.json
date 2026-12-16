@@ -1,0 +1,57 @@
+{
+  "id": "P3-010",
+  "repository": "pytransitions/transitions",
+  "repository_id": 25131903,
+  "commit": "bd42b38f3627e6bca7274fb4d9af2e105f75da7c",
+  "committed_at": "2025-09-09T18:42:34+02:00",
+  "documentation": "https://github.com/pytransitions/transitions/blob/bd42b38f3627e6bca7274fb4d9af2e105f75da7c/README.md",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-core.py.L639-L650.txt",
+      "upstream_path": "transitions/core.py",
+      "lines": [
+        639,
+        650
+      ],
+      "symbol": "Machine.remove_model",
+      "url": "https://github.com/pytransitions/transitions/blob/bd42b38f3627e6bca7274fb4d9af2e105f75da7c/transitions/core.py#L639-L650",
+      "upstream_blob": "3d469ac522cdfec097c2b34a5fbfa61e229cd41e",
+      "sha256": "9c3e8b5513a969f9a3677e65238fdc4786ed8a3ad611f1d79d60e4bdb183426b"
+    },
+    {
+      "file": "source/02-core.py.L1236-L1260.txt",
+      "upstream_path": "transitions/core.py",
+      "lines": [
+        1236,
+        1260
+      ],
+      "symbol": "Machine._process",
+      "url": "https://github.com/pytransitions/transitions/blob/bd42b38f3627e6bca7274fb4d9af2e105f75da7c/transitions/core.py#L1236-L1260",
+      "upstream_blob": "3d469ac522cdfec097c2b34a5fbfa61e229cd41e",
+      "sha256": "3770446a0eec0643f913b096d86bacedc3aa02635cf2d0e711b59192395a1f33"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_core.py.L645-L683.txt",
+      "upstream_path": "tests/test_core.py",
+      "lines": [
+        645,
+        683
+      ],
+      "symbol": "TestTransitions.test_queued_remove",
+      "url": "https://github.com/pytransitions/transitions/blob/bd42b38f3627e6bca7274fb4d9af2e105f75da7c/tests/test_core.py#L645-L683",
+      "upstream_blob": "c9a12136baae021e368f9ec331c5e063ce5cd5c4",
+      "sha256": "0e4f0d77a83be03ff9f5573945a1eae9ec6d2715c7baac65aaf33857ca40d9fc"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/pytransitions/transitions/blob/bd42b38f3627e6bca7274fb4d9af2e105f75da7c/LICENSE",
+      "sha256": "fd7115fc5517d1d2d042a80a33d92033532236830a9c25866112299fe33c036b"
+    }
+  ]
+}

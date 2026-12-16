@@ -1,0 +1,2 @@
+    def split_values(self, value: str | bytes | list[str]) -> list[str]:
+        return [item for a_value in super().split_values(value) for item in a_value.split(os.pathsep) if item]

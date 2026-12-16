@@ -1,0 +1,69 @@
+{
+  "id": "P1-019",
+  "repository": "python-humanize/humanize",
+  "repository_id": 466683324,
+  "commit": "14c36545fde4ae3798ea1a54010d14672e149f4c",
+  "committed_at": "2026-12-13T20:21:32Z",
+  "documentation": "https://github.com/python-humanize/humanize/blob/14c36545fde4ae3798ea1a54010d14672e149f4c/README.md",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-number.py.L144-L204.txt",
+      "upstream_path": "src/humanize/number.py",
+      "lines": [
+        144,
+        204
+      ],
+      "symbol": "intcomma",
+      "url": "https://github.com/python-humanize/humanize/blob/14c36545fde4ae3798ea1a54010d14672e149f4c/src/humanize/number.py#L144-L204",
+      "upstream_blob": "e5a2612d9fc5908323cd7b8449c6187d5e01c834",
+      "sha256": "027b54c403b9bcbfe03e808cabf74ce314fe905fb95d4820cea79e3f38d99479"
+    },
+    {
+      "file": "source/02-i18n.py.L198-L204.txt",
+      "upstream_path": "src/humanize/i18n.py",
+      "lines": [
+        198,
+        204
+      ],
+      "symbol": "thousands_separator",
+      "url": "https://github.com/python-humanize/humanize/blob/14c36545fde4ae3798ea1a54010d14672e149f4c/src/humanize/i18n.py#L198-L204",
+      "upstream_blob": "8422e9d60e0d2dbd7becb67c240f1de9b3f8f9ed",
+      "sha256": "010fc561ea91b5e75447c03fbf87d1bc72e40711b04028986147e69957cf4186"
+    },
+    {
+      "file": "source/03-i18n.py.L207-L213.txt",
+      "upstream_path": "src/humanize/i18n.py",
+      "lines": [
+        207,
+        213
+      ],
+      "symbol": "decimal_separator",
+      "url": "https://github.com/python-humanize/humanize/blob/14c36545fde4ae3798ea1a54010d14672e149f4c/src/humanize/i18n.py#L207-L213",
+      "upstream_blob": "8422e9d60e0d2dbd7becb67c240f1de9b3f8f9ed",
+      "sha256": "bb048936dcd3c8cf14ce7041a8a1916030573ed171d255d6bf0c0a38cb2ec512"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_i18n.py.L135-L168.txt",
+      "upstream_path": "tests/test_i18n.py",
+      "lines": [
+        135,
+        168
+      ],
+      "symbol": "test_intcomma",
+      "url": "https://github.com/python-humanize/humanize/blob/14c36545fde4ae3798ea1a54010d14672e149f4c/tests/test_i18n.py#L135-L168",
+      "upstream_blob": "aa9655e68bc590ef4658dcc8f78ad0fcc4943ea3",
+      "sha256": "b461e084a41185ebc55a62ce8270c17b595838854eddb3d7e22118aae0be7770"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENCE",
+      "url": "https://github.com/python-humanize/humanize/blob/14c36545fde4ae3798ea1a54010d14672e149f4c/LICENCE",
+      "sha256": "8ba6c18112a431400ad3c743f70670079b302545d98884fc2f28a91c383a0380"
+    }
+  ]
+}

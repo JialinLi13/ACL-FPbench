@@ -1,0 +1,72 @@
+{
+  "id": "P3-021",
+  "repository": "cdgriffith/Box",
+  "repository_id": 84624509,
+  "commit": "faddb385a3303812674b0cdf75f40ac1ed4eda17",
+  "committed_at": "2026-12-03T23:09:49-06:00",
+  "documentation": "https://github.com/cdgriffith/Box/blob/faddb385a3303812674b0cdf75f40ac1ed4eda17/README.rst",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-box.py.L1102-L1109.txt",
+      "upstream_path": "box/box.py",
+      "lines": [
+        1102,
+        1109
+      ],
+      "symbol": "Box.popitem",
+      "url": "https://github.com/cdgriffith/Box/blob/faddb385a3303812674b0cdf75f40ac1ed4eda17/box/box.py#L1102-L1109",
+      "upstream_blob": "4f0ced7831ed35953ade82ba23ba61534150f1d4",
+      "sha256": "6e5832910d48ef5fc025773e23008e177ac319ed23eb6c37c4ffa021069a5228",
+      "upstream_notice_lines": [
+        "# Copyright (c) 2017-2026 - Chris Griffith - MIT License"
+      ]
+    },
+    {
+      "file": "source/02-box.py.L1071-L1093.txt",
+      "upstream_path": "box/box.py",
+      "lines": [
+        1071,
+        1093
+      ],
+      "symbol": "Box.pop",
+      "url": "https://github.com/cdgriffith/Box/blob/faddb385a3303812674b0cdf75f40ac1ed4eda17/box/box.py#L1071-L1093",
+      "upstream_blob": "4f0ced7831ed35953ade82ba23ba61534150f1d4",
+      "sha256": "663c622211eb4c3b9673f68856db8061dab82f1188298fbc4f181fd3c2700ab7"
+    },
+    {
+      "file": "source/03-box.py.L1011-L1039.txt",
+      "upstream_path": "box/box.py",
+      "lines": [
+        1011,
+        1039
+      ],
+      "symbol": "Box.__delitem__",
+      "url": "https://github.com/cdgriffith/Box/blob/faddb385a3303812674b0cdf75f40ac1ed4eda17/box/box.py#L1011-L1039",
+      "upstream_blob": "4f0ced7831ed35953ade82ba23ba61534150f1d4",
+      "sha256": "88509728354f76c827014c151c0fc276804616420cfc1718d90ddc1fbf23a5db"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_box.py.L2147-L2153.txt",
+      "upstream_path": "test/test_box.py",
+      "lines": [
+        2147,
+        2153
+      ],
+      "symbol": "test_popitem_frozen_and_alias_cleanup",
+      "url": "https://github.com/cdgriffith/Box/blob/faddb385a3303812674b0cdf75f40ac1ed4eda17/test/test_box.py#L2147-L2153",
+      "upstream_blob": "b8d5c899262cc3155102232ffa6527811c2b0e96",
+      "sha256": "c0b11ccb0c663006498f26c6f1f444a8cec8c25c20673eb279db732a454c58ce"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/cdgriffith/Box/blob/faddb385a3303812674b0cdf75f40ac1ed4eda17/LICENSE",
+      "sha256": "542d08d55cd7e491d4533db39fb888903655d266f49928b81acd3e46b6bec89c"
+    }
+  ]
+}

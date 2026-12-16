@@ -1,0 +1,9 @@
+    def _find_base(self, datum: typing.Any, create: bool) -> list[DatumInContext]:
+        datum = DatumInContext.wrap(datum)
+        if self._is_wildcard_on_array(datum.value):
+            return _find_array_elements(datum)
+        field_data = [
+            self.get_field_datum(datum, field, create)
+            for field in self.reified_fields(datum)
+        ]
+        return [fd for fd in field_data if fd is not None]

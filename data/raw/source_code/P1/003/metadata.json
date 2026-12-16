@@ -1,0 +1,69 @@
+{
+  "id": "P1-003",
+  "repository": "wireservice/agate",
+  "repository_id": 19147961,
+  "commit": "2717a5c6de4cfe7ff7fba344bc0ad2bc462c451f",
+  "committed_at": "2026-11-08T23:53:04-05:00",
+  "documentation": "https://github.com/wireservice/agate/blob/2717a5c6de4cfe7ff7fba344bc0ad2bc462c451f/README.rst",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-rank.py.L33-L66.txt",
+      "upstream_path": "agate/computations/rank.py",
+      "lines": [
+        33,
+        66
+      ],
+      "symbol": "Rank.run",
+      "url": "https://github.com/wireservice/agate/blob/2717a5c6de4cfe7ff7fba344bc0ad2bc462c451f/agate/computations/rank.py#L33-L66",
+      "upstream_blob": "51d925f82230f9644d71e74a2da391cc3aa1b6db",
+      "sha256": "8fae32f711fc19a6020d5c484b6f9b780b53ac007d8ef74a52e97a21287eede6"
+    },
+    {
+      "file": "source/02-columns.py.L126-L131.txt",
+      "upstream_path": "agate/columns.py",
+      "lines": [
+        126,
+        131
+      ],
+      "symbol": "Column.values_without_nulls_sorted",
+      "url": "https://github.com/wireservice/agate/blob/2717a5c6de4cfe7ff7fba344bc0ad2bc462c451f/agate/columns.py#L126-L131",
+      "upstream_blob": "7aa8e3654aafe30e670dc71cc6126c88eccc7eb4",
+      "sha256": "cc8363006905e4d006142bcedf96b9a32d2f4148b50ff6948c95a25d518a86fb"
+    },
+    {
+      "file": "source/03-columns.py.L112-L117.txt",
+      "upstream_path": "agate/columns.py",
+      "lines": [
+        112,
+        117
+      ],
+      "symbol": "Column.values_without_nulls",
+      "url": "https://github.com/wireservice/agate/blob/2717a5c6de4cfe7ff7fba344bc0ad2bc462c451f/agate/columns.py#L112-L117",
+      "upstream_blob": "7aa8e3654aafe30e670dc71cc6126c88eccc7eb4",
+      "sha256": "e37f5473d64cab2da0ed5f3689aa3c8da8f4fe16c71f2da9c33afd35a223d76f"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_computations.py.L308-L315.txt",
+      "upstream_path": "tests/test_computations.py",
+      "lines": [
+        308,
+        315
+      ],
+      "symbol": "TestTableComputation.test_rank_number_reverse_nulls_ranked_last",
+      "url": "https://github.com/wireservice/agate/blob/2717a5c6de4cfe7ff7fba344bc0ad2bc462c451f/tests/test_computations.py#L308-L315",
+      "upstream_blob": "fd9e4ead589880187062facd6c88c1c4956d69ec",
+      "sha256": "b61b53c33b6166ae7b1157c332994bb5497f7700724e51233a36c5224534235c"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "COPYING",
+      "url": "https://github.com/wireservice/agate/blob/2717a5c6de4cfe7ff7fba344bc0ad2bc462c451f/COPYING",
+      "sha256": "6e77598cff42e03907e1e7b16c8a996fcb5150a17c56ecd2b00caaa45589fa9c"
+    }
+  ]
+}

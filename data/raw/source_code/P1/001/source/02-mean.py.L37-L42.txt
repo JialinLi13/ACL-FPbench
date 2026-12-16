@@ -1,0 +1,6 @@
+    def run(self, table):
+        column = table.columns[self._column_name]
+        data = column.values_without_nulls()
+        if data:
+            sum_total = self._sum.run(table)
+            return sum_total / len(data)

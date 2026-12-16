@@ -1,0 +1,62 @@
+{
+  "id": "P3-040",
+  "repository": "Tinche/aiofiles",
+  "repository_id": 33088125,
+  "commit": "9d1acc1ebd5dc80bbf76f533d29c2f27f0fb54ff",
+  "committed_at": "2026-10-21T09:16:40+02:00",
+  "documentation": "https://github.com/Tinche/aiofiles/blob/9d1acc1ebd5dc80bbf76f533d29c2f27f0fb54ff/README.md",
+  "license": "Apache-2.0",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-__init__.py.L385-L387.txt",
+      "upstream_path": "src/aiofiles/tempfile/__init__.py",
+      "lines": [
+        385,
+        387
+      ],
+      "symbol": "AiofilesContextManagerTempDir.__aenter__",
+      "url": "https://github.com/Tinche/aiofiles/blob/9d1acc1ebd5dc80bbf76f533d29c2f27f0fb54ff/src/aiofiles/tempfile/__init__.py#L385-L387",
+      "upstream_blob": "a690c6268862a83d7c75f5d9c9b04e60a11dd51e",
+      "sha256": "0e0d04abb68ca78aa2aa5559c14a67b9b4a1857de4817d2cfcd325b30e5347b1"
+    },
+    {
+      "file": "source/02-base.py.L75-L79.txt",
+      "upstream_path": "src/aiofiles/base.py",
+      "lines": [
+        75,
+        79
+      ],
+      "symbol": "AiofilesContextManager.__aexit__",
+      "url": "https://github.com/Tinche/aiofiles/blob/9d1acc1ebd5dc80bbf76f533d29c2f27f0fb54ff/src/aiofiles/base.py#L75-L79",
+      "upstream_blob": "53614c34a2ce58157b1110644eaf8ee31bededa2",
+      "sha256": "401fea415aa51088f6e0e7abc625257536b29b71dcfc0dd68f2b0d42a44094ee"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_tempfile.py.L144-L157.txt",
+      "upstream_path": "tests/test_tempfile.py",
+      "lines": [
+        144,
+        157
+      ],
+      "symbol": "test_temporary_directory",
+      "url": "https://github.com/Tinche/aiofiles/blob/9d1acc1ebd5dc80bbf76f533d29c2f27f0fb54ff/tests/test_tempfile.py#L144-L157",
+      "upstream_blob": "d8f8be384f7001f05ea2cb2880c35560ef1c611c",
+      "sha256": "01900883c5859b96e14d560382427de4c6733a322115c8820ef295e788e13531"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/Tinche/aiofiles/blob/9d1acc1ebd5dc80bbf76f533d29c2f27f0fb54ff/LICENSE",
+      "sha256": "cb5e8e7e5f4a3988e1063c142c60dc2df75605f4c46515e776e3aca6df976e14"
+    },
+    {
+      "file": "NOTICE",
+      "url": "https://github.com/Tinche/aiofiles/blob/9d1acc1ebd5dc80bbf76f533d29c2f27f0fb54ff/NOTICE",
+      "sha256": "104c58d1d450bd6474c09d8b64bc0182733a60ac3d8c253e334cde8294520ff1"
+    }
+  ]
+}

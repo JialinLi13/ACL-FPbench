@@ -1,0 +1,7 @@
+def _lookup_python_type(field: DjangoField) -> Any:
+    "Raises KeyError when the field is not registered"
+    if FIELD_CLASS_TYPES:
+        for klass in type(field).__mro__:
+            if klass in FIELD_CLASS_TYPES:
+                return FIELD_CLASS_TYPES[klass]
+    return TYPES[field.get_internal_type()]

@@ -1,0 +1,69 @@
+{
+  "id": "P3-047",
+  "repository": "vitalik/django-ninja",
+  "repository_id": 265194554,
+  "commit": "b0f2287986aca39cd9d8cd8b568381d3f883d11f",
+  "committed_at": "2026-12-12T22:56:44+02:00",
+  "documentation": "https://github.com/vitalik/django-ninja/blob/b0f2287986aca39cd9d8cd8b568381d3f883d11f/README.md",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-fields.py.L97-L113.txt",
+      "upstream_path": "ninja/orm/fields.py",
+      "lines": [
+        97,
+        113
+      ],
+      "symbol": "register_field",
+      "url": "https://github.com/vitalik/django-ninja/blob/b0f2287986aca39cd9d8cd8b568381d3f883d11f/ninja/orm/fields.py#L97-L113",
+      "upstream_blob": "6e00ad6407efcfe4bb78e0621f59f07db15765eb",
+      "sha256": "79793eaf3a5985769eeb3f6bc5dd6d51b8f8f6d0315b832009bac2843456ec5b"
+    },
+    {
+      "file": "source/02-fields.py.L116-L122.txt",
+      "upstream_path": "ninja/orm/fields.py",
+      "lines": [
+        116,
+        122
+      ],
+      "symbol": "_lookup_python_type",
+      "url": "https://github.com/vitalik/django-ninja/blob/b0f2287986aca39cd9d8cd8b568381d3f883d11f/ninja/orm/fields.py#L116-L122",
+      "upstream_blob": "6e00ad6407efcfe4bb78e0621f59f07db15765eb",
+      "sha256": "21a05d8d472520b1035989ce929996810e0ca070736a40685f22277d20a213a7"
+    },
+    {
+      "file": "source/03-fields.py.L186-L281.txt",
+      "upstream_path": "ninja/orm/fields.py",
+      "lines": [
+        186,
+        281
+      ],
+      "symbol": "get_schema_field",
+      "url": "https://github.com/vitalik/django-ninja/blob/b0f2287986aca39cd9d8cd8b568381d3f883d11f/ninja/orm/fields.py#L186-L281",
+      "upstream_blob": "6e00ad6407efcfe4bb78e0621f59f07db15765eb",
+      "sha256": "2a25589b799aca85e1220ddfbd0fea593d7853b12ceb0d90dc94ed4ee5ddda74"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_orm_register_field.py.L160-L167.txt",
+      "upstream_path": "tests/test_orm_register_field.py",
+      "lines": [
+        160,
+        167
+      ],
+      "symbol": "test_class_registration_wins_over_internal_type",
+      "url": "https://github.com/vitalik/django-ninja/blob/b0f2287986aca39cd9d8cd8b568381d3f883d11f/tests/test_orm_register_field.py#L160-L167",
+      "upstream_blob": "f4106057f7ba2f3c49a5e63943772b81e7ef67c0",
+      "sha256": "84bcac2366c67a264082ab03797825221b31d4552b98707ddc886324c9237cee"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/vitalik/django-ninja/blob/b0f2287986aca39cd9d8cd8b568381d3f883d11f/LICENSE",
+      "sha256": "9954b5d977b5b91eac7581ec1ab7c1a708d035e866da584f72fd37734135dbe9"
+    }
+  ]
+}

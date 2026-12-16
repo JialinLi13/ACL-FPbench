@@ -1,0 +1,38 @@
+    @pytest.mark.asyncio
+    async def test_task_done(self):
+        loop = asyncio.get_running_loop()
+        _q = self.q_class()
+        q = _q.async_q
+        for i in range(100):
+            q.put_nowait(i)
+
+        accumulator = 0
+
+        # Two workers get items from the queue and call task_done after each.
+        # Join the queue and assert all items have been processed.
+        running = True
+
+        async def worker():
+            nonlocal accumulator
+
+            while running:
+                item = await q.get()
+                accumulator += item
+                q.task_done()
+
+        async def test():
+            tasks = [loop.create_task(worker()) for index in range(2)]
+
+            await q.join()
+            return tasks
+
+        tasks = await test()
+        assert sum(range(100)) == accumulator
+
+        # close running generators
+        running = False
+        for _ in range(len(tasks)):
+            q.put_nowait(0)
+        await asyncio.wait(tasks)
+
+        await close(_q)

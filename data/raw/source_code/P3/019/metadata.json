@@ -1,0 +1,69 @@
+{
+  "id": "P3-019",
+  "repository": "cdgriffith/Box",
+  "repository_id": 84624509,
+  "commit": "faddb385a3303812674b0cdf75f40ac1ed4eda17",
+  "committed_at": "2026-12-03T23:09:49-06:00",
+  "documentation": "https://github.com/cdgriffith/Box/blob/faddb385a3303812674b0cdf75f40ac1ed4eda17/README.rst",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-config_box.py.L173-L192.txt",
+      "upstream_path": "box/config_box.py",
+      "lines": [
+        173,
+        192
+      ],
+      "symbol": "ConfigBox.__setitem__",
+      "url": "https://github.com/cdgriffith/Box/blob/faddb385a3303812674b0cdf75f40ac1ed4eda17/box/config_box.py#L173-L192",
+      "upstream_blob": "e867f891c52f072e3891bad4a340f3075abab191",
+      "sha256": "ac648620442445d508e2a72f5d31cf45d5555994c9046ea5b8403e099c5f46e5"
+    },
+    {
+      "file": "source/02-config_box.py.L114-L158.txt",
+      "upstream_path": "box/config_box.py",
+      "lines": [
+        114,
+        158
+      ],
+      "symbol": "ConfigBox._ci_take_over",
+      "url": "https://github.com/cdgriffith/Box/blob/faddb385a3303812674b0cdf75f40ac1ed4eda17/box/config_box.py#L114-L158",
+      "upstream_blob": "e867f891c52f072e3891bad4a340f3075abab191",
+      "sha256": "6a5ace486d322574646d052a00f3fbac93f1add00d3dbbf3ba59e30a71c4a984"
+    },
+    {
+      "file": "source/03-config_box.py.L201-L227.txt",
+      "upstream_path": "box/config_box.py",
+      "lines": [
+        201,
+        227
+      ],
+      "symbol": "ConfigBox.update",
+      "url": "https://github.com/cdgriffith/Box/blob/faddb385a3303812674b0cdf75f40ac1ed4eda17/box/config_box.py#L201-L227",
+      "upstream_blob": "e867f891c52f072e3891bad4a340f3075abab191",
+      "sha256": "c72fcc64baed688222dc023d8348fabe97cca0fc68e5ea83c8953acd4b99170a"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_config_box_case.py.L143-L158.txt",
+      "upstream_path": "test/test_config_box_case.py",
+      "lines": [
+        143,
+        158
+      ],
+      "symbol": "TestConfigBoxCaseInsensitive.test_rejected_recast_keeps_existing_value",
+      "url": "https://github.com/cdgriffith/Box/blob/faddb385a3303812674b0cdf75f40ac1ed4eda17/test/test_config_box_case.py#L143-L158",
+      "upstream_blob": "b7a4294314fe4e95724dac4a14e6b81d034a675b",
+      "sha256": "e9e9e96eebf0847d28636814e8040259d719b7436e0e08b5b8d5d3029b513808"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/cdgriffith/Box/blob/faddb385a3303812674b0cdf75f40ac1ed4eda17/LICENSE",
+      "sha256": "542d08d55cd7e491d4533db39fb888903655d266f49928b81acd3e46b6bec89c"
+    }
+  ]
+}

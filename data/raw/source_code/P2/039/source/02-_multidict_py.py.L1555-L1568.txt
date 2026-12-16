@@ -1,0 +1,14 @@
+    def _merge_items(self, items: Iterator[_Entry[_V]], reserve: int) -> None:
+        # See update()
+        added: dict[int, _Entry[_V]] = {}
+        for entry in items:
+            identity = entry.identity
+            for slot, idx, e in self._keys.iter_hash(entry.hash):
+                if e.identity == identity and id(e) not in added:
+                    break
+            else:
+                if reserve:
+                    self._reserve(reserve)
+                    reserve = 0
+                self._add_with_hash(entry)
+                added[id(entry)] = entry

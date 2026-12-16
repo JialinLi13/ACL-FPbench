@@ -1,0 +1,72 @@
+{
+  "id": "P1-048",
+  "repository": "pyparsing/pyparsing",
+  "repository_id": 91262163,
+  "commit": "6154477d81df3b978ca97fc812f3b96b4b0dba2e",
+  "committed_at": "2026-12-15T07:06:09-06:00",
+  "documentation": "https://github.com/pyparsing/pyparsing/blob/6154477d81df3b978ca97fc812f3b96b4b0dba2e/README.rst",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-results.py.L613-L650.txt",
+      "upstream_path": "pyparsing/results.py",
+      "lines": [
+        613,
+        650
+      ],
+      "symbol": "ParseResults.as_list",
+      "url": "https://github.com/pyparsing/pyparsing/blob/6154477d81df3b978ca97fc812f3b96b4b0dba2e/pyparsing/results.py#L613-L650",
+      "upstream_blob": "ac313d449968104d7b4197a8a3b9b29c5e35c934",
+      "sha256": "3e654f05ed1c16656efbc20b745d4b7415d5398777d15d9f4e03eb68ac0778bf"
+    },
+    {
+      "file": "source/02-util.py.L330-L342.txt",
+      "upstream_path": "pyparsing/util.py",
+      "lines": [
+        330,
+        342
+      ],
+      "symbol": "_flatten",
+      "url": "https://github.com/pyparsing/pyparsing/blob/6154477d81df3b978ca97fc812f3b96b4b0dba2e/pyparsing/util.py#L330-L342",
+      "upstream_blob": "565ff7f6146ebf817edc9a2834ee6c173961ef1d",
+      "sha256": "adcc13b64881894061a1d4a0056f35d3c971f3b56837980b54cf41387f198e0c"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_unit.py.L61-L66.txt",
+      "upstream_path": "tests/test_unit.py",
+      "lines": [
+        61,
+        66
+      ],
+      "symbol": "flatten",
+      "url": "https://github.com/pyparsing/pyparsing/blob/6154477d81df3b978ca97fc812f3b96b4b0dba2e/tests/test_unit.py#L61-L66",
+      "upstream_blob": "3dcd2dd328bf55e015dd3bbdb265da6c01164ef1",
+      "sha256": "2a978c0a3dd4fd6f37245a70ae8618b400c5cac43fcbe5a0219e9daca04fed97",
+      "upstream_notice_lines": [
+        "# Copyright 2002-2021, Paul McGuire"
+      ]
+    },
+    {
+      "file": "tests/02-test_unit.py.L4359-L4388.txt",
+      "upstream_path": "tests/test_unit.py",
+      "lines": [
+        4359,
+        4388
+      ],
+      "symbol": "Test02_WithoutPackrat.testParseResultsWithAsListWithAndWithoutFlattening",
+      "url": "https://github.com/pyparsing/pyparsing/blob/6154477d81df3b978ca97fc812f3b96b4b0dba2e/tests/test_unit.py#L4359-L4388",
+      "upstream_blob": "3dcd2dd328bf55e015dd3bbdb265da6c01164ef1",
+      "sha256": "345140a06daab33ea717a06a3e7a2257f6ae7b6b56f060ec7715ed371c03ae05"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/pyparsing/pyparsing/blob/6154477d81df3b978ca97fc812f3b96b4b0dba2e/LICENSE",
+      "sha256": "a5425f9dc14ac74d4c5f0b679e941f2442e32cca7452a4418d5b1a49893ebe4e"
+    }
+  ]
+}

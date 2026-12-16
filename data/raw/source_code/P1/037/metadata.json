@@ -1,0 +1,69 @@
+{
+  "id": "P1-037",
+  "repository": "jquast/wcwidth",
+  "repository_id": 18464187,
+  "commit": "e7bee81ff11c35fd1bf03de8dbd048a24f7b7f63",
+  "committed_at": "2026-12-03T10:30:30-05:00",
+  "documentation": "https://github.com/jquast/wcwidth/blob/e7bee81ff11c35fd1bf03de8dbd048a24f7b7f63/docs/intro.rst",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-grapheme.py.L245-L312.txt",
+      "upstream_path": "wcwidth/grapheme.py",
+      "lines": [
+        245,
+        312
+      ],
+      "symbol": "_iter_graphemes_python",
+      "url": "https://github.com/jquast/wcwidth/blob/e7bee81ff11c35fd1bf03de8dbd048a24f7b7f63/wcwidth/grapheme.py#L245-L312",
+      "upstream_blob": "db6d9b914b7ccec6c2bf04d9d3716d3233e30145",
+      "sha256": "a02797014bfa25bacd98d41a699c6b2d950ef3b24dc4191205355138acfb5908"
+    },
+    {
+      "file": "source/02-grapheme.py.L187-L242.txt",
+      "upstream_path": "wcwidth/grapheme.py",
+      "lines": [
+        187,
+        242
+      ],
+      "symbol": "_should_break",
+      "url": "https://github.com/jquast/wcwidth/blob/e7bee81ff11c35fd1bf03de8dbd048a24f7b7f63/wcwidth/grapheme.py#L187-L242",
+      "upstream_blob": "db6d9b914b7ccec6c2bf04d9d3716d3233e30145",
+      "sha256": "7df77b5920e706a80c1a3b60d512d89db056718a2f45af10896f1f3b10aa2bba"
+    },
+    {
+      "file": "source/03-grapheme.py.L105-L108.txt",
+      "upstream_path": "wcwidth/grapheme.py",
+      "lines": [
+        105,
+        108
+      ],
+      "symbol": "_is_extended_pictographic",
+      "url": "https://github.com/jquast/wcwidth/blob/e7bee81ff11c35fd1bf03de8dbd048a24f7b7f63/wcwidth/grapheme.py#L105-L108",
+      "upstream_blob": "db6d9b914b7ccec6c2bf04d9d3716d3233e30145",
+      "sha256": "f60b8ab26acf91827b13cb9c73a4df4ed2e217d9e34e1beb431fe5e79a3091d2"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_grapheme.py.L194-L211.txt",
+      "upstream_path": "tests/test_grapheme.py",
+      "lines": [
+        194,
+        211
+      ],
+      "symbol": "test_gb11_emoji_zwj_lookback",
+      "url": "https://github.com/jquast/wcwidth/blob/e7bee81ff11c35fd1bf03de8dbd048a24f7b7f63/tests/test_grapheme.py#L194-L211",
+      "upstream_blob": "99b334dded66f059ae5fae41b7af981172b271b5",
+      "sha256": "efffc4abb623f2a34f07c90c405a502a3c0ba4538c32fdf56539649cb4b03745"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/jquast/wcwidth/blob/e7bee81ff11c35fd1bf03de8dbd048a24f7b7f63/LICENSE",
+      "sha256": "70b98a95a2144eb70af8017fa8c6d95ce247e40867436e8bc649e137fe13d21a"
+    }
+  ]
+}

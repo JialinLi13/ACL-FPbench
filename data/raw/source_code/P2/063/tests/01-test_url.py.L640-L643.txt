@@ -1,0 +1,4 @@
+def test_port_for_implicit_port() -> None:
+    url = URL("http://example.com")
+    assert 80 == url.port
+    assert url.explicit_port == SplitResult(*url._val).port

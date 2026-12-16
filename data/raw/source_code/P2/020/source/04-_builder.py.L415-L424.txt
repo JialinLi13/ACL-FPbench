@@ -1,0 +1,10 @@
+    @contextlib.contextmanager
+    def _handle_backend(self, hook: str) -> Generator[None]:
+        try:
+            yield
+        except pyproject_hooks.BackendUnavailable as exception:
+            raise BuildBackendException(exception, f"Backend '{self._backend}' is not available.") from None
+        except subprocess.CalledProcessError as exception:
+            raise BuildBackendException(exception, f'Backend subprocess exited when trying to invoke {hook}') from None
+        except Exception as exception:
+            raise BuildBackendException(exception) from None

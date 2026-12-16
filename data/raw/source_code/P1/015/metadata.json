@@ -1,0 +1,81 @@
+{
+  "id": "P1-015",
+  "repository": "dpath-maintainers/dpath-python",
+  "repository_id": 9924374,
+  "commit": "15759d96a006fef5278de731cd263b4d839094c3",
+  "committed_at": "2026-10-15T00:57:59+03:00",
+  "documentation": "https://github.com/dpath-maintainers/dpath-python/blob/15759d96a006fef5278de731cd263b4d839094c3/README.rst",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-__init__.py.L209-L248.txt",
+      "upstream_path": "dpath/__init__.py",
+      "lines": [
+        209,
+        248
+      ],
+      "symbol": "search",
+      "url": "https://github.com/dpath-maintainers/dpath-python/blob/15759d96a006fef5278de731cd263b4d839094c3/dpath/__init__.py#L209-L248",
+      "upstream_blob": "2bc9942ba0d06f7490fc4f650d723932a39d659a",
+      "sha256": "c66b8d906b86c8c8709c36776e546891b3f12a34a193a83841f6a977c652a080"
+    },
+    {
+      "file": "source/02-segments.py.L10-L32.txt",
+      "upstream_path": "dpath/segments.py",
+      "lines": [
+        10,
+        32
+      ],
+      "symbol": "make_walkable",
+      "url": "https://github.com/dpath-maintainers/dpath-python/blob/15759d96a006fef5278de731cd263b4d839094c3/dpath/segments.py#L10-L32",
+      "upstream_blob": "f1443f00767fce506a958a4dd22f8bc503de189f",
+      "sha256": "77e54649461ea97b6c5dea1c5ec8b63cd08bb5036aca9ccb9138266a13453ede"
+    },
+    {
+      "file": "source/03-segments.py.L172-L257.txt",
+      "upstream_path": "dpath/segments.py",
+      "lines": [
+        172,
+        257
+      ],
+      "symbol": "match",
+      "url": "https://github.com/dpath-maintainers/dpath-python/blob/15759d96a006fef5278de731cd263b4d839094c3/dpath/segments.py#L172-L257",
+      "upstream_blob": "f1443f00767fce506a958a4dd22f8bc503de189f",
+      "sha256": "424462b563d65e9ff7a6d76f656691330748a4772fd32e8721889b1ff9168e55"
+    },
+    {
+      "file": "source/04-types.py.L20-L25.txt",
+      "upstream_path": "dpath/types.py",
+      "lines": [
+        20,
+        25
+      ],
+      "symbol": "ListIndex.__eq__",
+      "url": "https://github.com/dpath-maintainers/dpath-python/blob/15759d96a006fef5278de731cd263b4d839094c3/dpath/types.py#L20-L25",
+      "upstream_blob": "4f10162fef6c35bb05a94339ab7ce2b6cecebdca",
+      "sha256": "7fb1d8d9aa7eea1471c2cb106e4cdc6d8bc524f23629388fed310e66b39ca0a4"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_search.py.L241-L245.txt",
+      "upstream_path": "tests/test_search.py",
+      "lines": [
+        241,
+        245
+      ],
+      "symbol": "test_search_negative_index",
+      "url": "https://github.com/dpath-maintainers/dpath-python/blob/15759d96a006fef5278de731cd263b4d839094c3/tests/test_search.py#L241-L245",
+      "upstream_blob": "7219d2bd05135af3a97ba2d0b3801123e54b4838",
+      "sha256": "e43988551603c7e12cee2edab649b3c5552393e5caa337163688cf474396bee4"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE.txt",
+      "url": "https://github.com/dpath-maintainers/dpath-python/blob/15759d96a006fef5278de731cd263b4d839094c3/LICENSE.txt",
+      "sha256": "4d6b11df1207688d33c321cefa268a868bf94760f3806b08c514f5f4b68d4211"
+    }
+  ]
+}

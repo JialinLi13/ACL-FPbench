@@ -1,0 +1,4 @@
+def test_origin_not_absolute_url() -> None:
+    url = URL("/path/to?a=1&b=2")
+    with pytest.raises(ValueError):
+        url.origin()

@@ -1,0 +1,2 @@
+def _is_separating_line_value(value):
+    return type(value) is str and value.strip() == SEPARATING_LINE

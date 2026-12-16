@@ -1,0 +1,69 @@
+{
+  "id": "P2-002",
+  "repository": "pypa/pyproject-hooks",
+  "repository_id": 97123531,
+  "commit": "184c9f56a87ede1276a5b33f5024204adb792cd2",
+  "committed_at": "2026-09-16T09:49:00+01:00",
+  "documentation": "https://github.com/pypa/pyproject-hooks/blob/184c9f56a87ede1276a5b33f5024204adb792cd2/README.rst",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-_impl.py.L380-L396.txt",
+      "upstream_path": "src/pyproject_hooks/_impl.py",
+      "lines": [
+        380,
+        396
+      ],
+      "symbol": "BuildBackendHookCaller.build_sdist",
+      "url": "https://github.com/pypa/pyproject-hooks/blob/184c9f56a87ede1276a5b33f5024204adb792cd2/src/pyproject_hooks/_impl.py#L380-L396",
+      "upstream_blob": "03e8d8acd1832851c60cd38059eeaf2a502e16bf",
+      "sha256": "6d34ad2a12170331737b584c73bb21a3ce886e495b20f6892272dae55b20b53d"
+    },
+    {
+      "file": "source/02-_impl.py.L398-L439.txt",
+      "upstream_path": "src/pyproject_hooks/_impl.py",
+      "lines": [
+        398,
+        439
+      ],
+      "symbol": "BuildBackendHookCaller._call_hook",
+      "url": "https://github.com/pypa/pyproject-hooks/blob/184c9f56a87ede1276a5b33f5024204adb792cd2/src/pyproject_hooks/_impl.py#L398-L439",
+      "upstream_blob": "03e8d8acd1832851c60cd38059eeaf2a502e16bf",
+      "sha256": "a5693602b7b76cbaa663c214765ce7c091d0adea1496b00e01c1fd92305b04d2"
+    },
+    {
+      "file": "source/03-_in_process.py.L337-L343.txt",
+      "upstream_path": "src/pyproject_hooks/_in_process/_in_process.py",
+      "lines": [
+        337,
+        343
+      ],
+      "symbol": "build_sdist",
+      "url": "https://github.com/pypa/pyproject-hooks/blob/184c9f56a87ede1276a5b33f5024204adb792cd2/src/pyproject_hooks/_in_process/_in_process.py#L337-L343",
+      "upstream_blob": "22d558825c8e67800d16fd09c762ef0f79187098",
+      "sha256": "80f024125cb01f5895f57cc88c29965039eb2dd6654bc7c44bb6db8458048f69"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_call_hooks.py.L146-L151.txt",
+      "upstream_path": "tests/test_call_hooks.py",
+      "lines": [
+        146,
+        151
+      ],
+      "symbol": "test_build_sdist_unsupported",
+      "url": "https://github.com/pypa/pyproject-hooks/blob/184c9f56a87ede1276a5b33f5024204adb792cd2/tests/test_call_hooks.py#L146-L151",
+      "upstream_blob": "8d6acd89e3cb9276cb3436ae310b1a1dbf91b689",
+      "sha256": "0898b06c59733e1af6f27b1fb87a5b4f4ccd9c4ef32bbab2de3d7034ed615603"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/pypa/pyproject-hooks/blob/184c9f56a87ede1276a5b33f5024204adb792cd2/LICENSE",
+      "sha256": "1b22b049b5267d6dfc23a67bf4a84d8ec04b9fdfb1a51d360e42b4342c8b4154"
+    }
+  ]
+}

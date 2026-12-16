@@ -1,0 +1,2 @@
+def _clean_str(s: str, strings: bool, collections: bool) -> str | None:
+    return s if s and s.strip() else None

@@ -1,0 +1,8 @@
+MD_TRIM_CHARS = "".join(
+    chr(code)
+    for code in sorted(MD_WHITESPACE | set(range(0x2000, 0x200B)) | {0x2028, 0x2029})
+)
+
+
+#: A run of one or more characters from :data:`MD_TRIM_CHARS`.
+MD_TRIM_RE = re.compile("[" + re.escape(MD_TRIM_CHARS) + "]+")

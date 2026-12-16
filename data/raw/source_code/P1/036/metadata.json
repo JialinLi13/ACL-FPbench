@@ -1,0 +1,57 @@
+{
+  "id": "P1-036",
+  "repository": "jsonpath-ng/jsonpath-ng",
+  "repository_id": 84568162,
+  "commit": "799b30e7b3cc03b6a0bffa109f55803fc0fc27e2",
+  "committed_at": "2026-12-14T12:30:36-06:00",
+  "documentation": "https://github.com/jsonpath-ng/jsonpath-ng/blob/799b30e7b3cc03b6a0bffa109f55803fc0fc27e2/README.rst",
+  "license": "Apache-2.0",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-jsonpath.py.L995-L1013.txt",
+      "upstream_path": "src/jsonpath_ng/jsonpath.py",
+      "lines": [
+        995,
+        1013
+      ],
+      "symbol": "Wildcard.find",
+      "url": "https://github.com/jsonpath-ng/jsonpath-ng/blob/799b30e7b3cc03b6a0bffa109f55803fc0fc27e2/src/jsonpath_ng/jsonpath.py#L995-L1013",
+      "upstream_blob": "a09476fb7be6d195607bd60e046e7d4570a57a4e",
+      "sha256": "bd625b96171dfb61a99fdbbe80f2448472eac8ebf1e0c0d874cc0d23f8407101"
+    },
+    {
+      "file": "source/02-jsonpath.py.L1341-L1347.txt",
+      "upstream_path": "src/jsonpath_ng/jsonpath.py",
+      "lines": [
+        1341,
+        1347
+      ],
+      "symbol": "_find_array_elements",
+      "url": "https://github.com/jsonpath-ng/jsonpath-ng/blob/799b30e7b3cc03b6a0bffa109f55803fc0fc27e2/src/jsonpath_ng/jsonpath.py#L1341-L1347",
+      "upstream_blob": "a09476fb7be6d195607bd60e046e7d4570a57a4e",
+      "sha256": "a262310d1f7cbc73426a4152e3aea19bfbeac743a3595f1dd418c18fa53f6e34"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_wildcard.py.L33-L39.txt",
+      "upstream_path": "tests/jsonpath/wildcard/test_wildcard.py",
+      "lines": [
+        33,
+        39
+      ],
+      "symbol": "test_wildcard_selects_array_elements",
+      "url": "https://github.com/jsonpath-ng/jsonpath-ng/blob/799b30e7b3cc03b6a0bffa109f55803fc0fc27e2/tests/jsonpath/wildcard/test_wildcard.py#L33-L39",
+      "upstream_blob": "e2af236068888b1b5d7c701833a2572d0568e134",
+      "sha256": "56ed06300651353ec6029e22ee796548e9fbdcd8529da53e9d94f727f1b7cf08"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/jsonpath-ng/jsonpath-ng/blob/799b30e7b3cc03b6a0bffa109f55803fc0fc27e2/LICENSE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    }
+  ]
+}

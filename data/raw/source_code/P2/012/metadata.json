@@ -1,0 +1,69 @@
+{
+  "id": "P2-012",
+  "repository": "pypa/installer",
+  "repository_id": 254940622,
+  "commit": "d8b9c446604811a3e3e3b2eec6d0223f51cd867a",
+  "committed_at": "2026-11-10T09:39:31Z",
+  "documentation": "https://github.com/pypa/installer/blob/d8b9c446604811a3e3e3b2eec6d0223f51cd867a/README.md",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-utils.py.L204-L224.txt",
+      "upstream_path": "src/installer/utils.py",
+      "lines": [
+        204,
+        224
+      ],
+      "symbol": "construct_record_file",
+      "url": "https://github.com/pypa/installer/blob/d8b9c446604811a3e3e3b2eec6d0223f51cd867a/src/installer/utils.py#L204-L224",
+      "upstream_blob": "d7cc6704883a8fb50efeaa91c8d5db5b349f77a6",
+      "sha256": "143afdcd4311921cab2630f3ea51f8da053b289440cb624ea978eed9489eb0e6"
+    },
+    {
+      "file": "source/02-records.py.L96-L116.txt",
+      "upstream_path": "src/installer/records.py",
+      "lines": [
+        96,
+        116
+      ],
+      "symbol": "RecordEntry.to_row",
+      "url": "https://github.com/pypa/installer/blob/d8b9c446604811a3e3e3b2eec6d0223f51cd867a/src/installer/records.py#L96-L116",
+      "upstream_blob": "9bb45c756fb9e6203c5b56deb3a0d8f2f6614e3d",
+      "sha256": "a53fe2516d733ba63da30810b88a6cd7ffee2b61ea204f644f7c39ac21d640b1"
+    },
+    {
+      "file": "source/03-records.py.L47-L48.txt",
+      "upstream_path": "src/installer/records.py",
+      "lines": [
+        47,
+        48
+      ],
+      "symbol": "Hash.__str__",
+      "url": "https://github.com/pypa/installer/blob/d8b9c446604811a3e3e3b2eec6d0223f51cd867a/src/installer/records.py#L47-L48",
+      "upstream_blob": "9bb45c756fb9e6203c5b56deb3a0d8f2f6614e3d",
+      "sha256": "8cc4c82f86d2ba30cfe23c9ba35ab44747e075521080ca0c83b8d50bd8ae6267"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_utils.py.L195-L212.txt",
+      "upstream_path": "tests/test_utils.py",
+      "lines": [
+        195,
+        212
+      ],
+      "symbol": "TestConstructRecord.test_construct",
+      "url": "https://github.com/pypa/installer/blob/d8b9c446604811a3e3e3b2eec6d0223f51cd867a/tests/test_utils.py#L195-L212",
+      "upstream_blob": "22c262db7b786d73915781c414a613da0265604b",
+      "sha256": "0e6d5062554b1153a6e8263ffe65a46b3983fd5db55269b1b0f0141fa21b06db"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/pypa/installer/blob/d8b9c446604811a3e3e3b2eec6d0223f51cd867a/LICENSE",
+      "sha256": "37b8b9f2569892fa54406383d431169dbb2115980d78b7efba6eeae5664c484f"
+    }
+  ]
+}

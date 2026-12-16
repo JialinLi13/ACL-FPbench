@@ -1,0 +1,69 @@
+{
+  "id": "P3-014",
+  "repository": "msiemens/tinydb",
+  "repository_id": 11380094,
+  "commit": "a8307cbd5281b6662de56a709473ba3bb7842dbc",
+  "committed_at": "2026-12-06T17:18:44+01:00",
+  "documentation": "https://github.com/msiemens/tinydb/blob/a8307cbd5281b6662de56a709473ba3bb7842dbc/README.rst",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-table.py.L180-L234.txt",
+      "upstream_path": "tinydb/table.py",
+      "lines": [
+        180,
+        234
+      ],
+      "symbol": "Table.insert_multiple",
+      "url": "https://github.com/msiemens/tinydb/blob/a8307cbd5281b6662de56a709473ba3bb7842dbc/tinydb/table.py#L180-L234",
+      "upstream_blob": "83169b13e65439b6239e8ba66de7d617f1e788bb",
+      "sha256": "88300c7fd5c5638fbfc8e8a018082a2dad4dbef868cd33676b175c7ddb556936"
+    },
+    {
+      "file": "source/02-table.py.L844-L904.txt",
+      "upstream_path": "tinydb/table.py",
+      "lines": [
+        844,
+        904
+      ],
+      "symbol": "Table._update_table",
+      "url": "https://github.com/msiemens/tinydb/blob/a8307cbd5281b6662de56a709473ba3bb7842dbc/tinydb/table.py#L844-L904",
+      "upstream_blob": "83169b13e65439b6239e8ba66de7d617f1e788bb",
+      "sha256": "0d20d0a3a380c0d5ecba3b3cc59a2960f1a33863db38ff5aab3ee03acbf4120e"
+    },
+    {
+      "file": "source/03-table.py.L784-L817.txt",
+      "upstream_path": "tinydb/table.py",
+      "lines": [
+        784,
+        817
+      ],
+      "symbol": "Table._get_next_id",
+      "url": "https://github.com/msiemens/tinydb/blob/a8307cbd5281b6662de56a709473ba3bb7842dbc/tinydb/table.py#L784-L817",
+      "upstream_blob": "83169b13e65439b6239e8ba66de7d617f1e788bb",
+      "sha256": "261a7b28dab880e0586cde57dabccfa2c23856edc674cfde3592ebde4c165a51"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_tinydb.py.L125-L142.txt",
+      "upstream_path": "tests/test_tinydb.py",
+      "lines": [
+        125,
+        142
+      ],
+      "symbol": "test_insert_multiple_failure_rolls_back_id_counter",
+      "url": "https://github.com/msiemens/tinydb/blob/a8307cbd5281b6662de56a709473ba3bb7842dbc/tests/test_tinydb.py#L125-L142",
+      "upstream_blob": "d5fea18bad85a4c52a189f87f7a782b164a83d78",
+      "sha256": "d31b04eef5b8497594bffd3d6bc2b656072af912165b2b21607876a85ca1f560"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/msiemens/tinydb/blob/a8307cbd5281b6662de56a709473ba3bb7842dbc/LICENSE",
+      "sha256": "b0e2a2d39271e3d96b717d7be8235ac413d74797bf7f742f0801cfaad6c8c912"
+    }
+  ]
+}

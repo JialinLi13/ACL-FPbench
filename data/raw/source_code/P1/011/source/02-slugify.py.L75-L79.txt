@@ -1,0 +1,5 @@
+def _is_combining_mark(char: str) -> bool:
+    # Variation selectors are Mn but select emoji/glyph styles, not spelling.
+    if '\ufe00' <= char <= '\ufe0f' or '\U000e0100' <= char <= '\U000e01ef':
+        return False
+    return unicodedata.category(char) in COMBINING_MARK_CATEGORIES

@@ -1,0 +1,6 @@
+    def test_joiners_are_kept_only_inside_words(self):
+        self.assertEqual(modern('ශ්\u200dරී ලංකාව'), 'ශ්\u200dරී-ලංකාව')  # Sinhala ZWJ
+        self.assertEqual(modern('می\u200cخواهم'), 'می\u200cخواهم')  # Persian ZWNJ
+        for text in ('\u200dabc', 'abc\u200d', 'a \u200d b', 'a\u200d\u200db', 'a\u200d-b'):
+            with self.subTest(text=repr(text)):
+                self.assertNotIn('\u200d', modern(text))

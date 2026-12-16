@@ -1,0 +1,11 @@
+    def test_machine_finalize_exception(self):
+
+        def finalize_callback(event):
+            self.assertIsInstance(event.error, ZeroDivisionError)
+
+        m = self.stuff.machine_cls(states=['A', 'B'], send_event=True, initial='A',
+                                   before_state_change=partial(self.stuff.this_raises, ZeroDivisionError),
+                                   finalize_event=finalize_callback)
+
+        with self.assertRaises(ZeroDivisionError):
+            m.to_B()

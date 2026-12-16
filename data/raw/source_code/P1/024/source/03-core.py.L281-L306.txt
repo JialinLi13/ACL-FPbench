@@ -1,0 +1,26 @@
+    def _package(self, dicts=True):
+        """Packages Dataset into lists of dictionaries for transmission."""
+        # TODO: Dicts default to false?
+
+        _data = list(self._data)
+
+        def format_row(row):
+            # Execute formatters
+            if self._formatters:
+                row = row.copy()  # To not mutate internal data structure
+                for col, callback in self._formatters:
+                    if col is None:
+                        # Apply formatter to all cells
+                        row = [callback(cell) for cell in row]
+                    else:
+                        row[col] = callback(row[col])
+            return list(row)
+
+        if self.headers:
+            if dicts:
+                data = [dict(list(zip(self.headers, format_row(row)))) for row in _data]
+            else:
+                data = [list(self.headers)] + [format_row(row) for row in _data]
+        else:
+            data = [format_row(row) for row in _data]
+        return data

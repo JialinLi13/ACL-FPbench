@@ -1,0 +1,14 @@
+    def test_reraise_by_default(self) -> None:
+        calls = []
+
+        @retry(
+            wait=tenacity.wait_fixed(0.1),
+            stop=tenacity.stop_after_attempt(2),
+            reraise=True,
+        )
+        def _reraised_by_default() -> None:
+            calls.append("x")
+            raise KeyError("Bad key")
+
+        self.assertRaises(KeyError, _reraised_by_default)
+        self.assertEqual(2, len(calls))

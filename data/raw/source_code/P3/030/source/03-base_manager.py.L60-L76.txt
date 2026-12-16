@@ -1,0 +1,17 @@
+    def pre_connect(self, eio_sid, namespace):
+        """Register a client connection to a namespace.
+
+        The client is initially marked as pre-connected and later updated to
+        fully connected once it passes authentication in the connect handler.
+        """
+        sid = self.server.eio.generate_id()
+        try:
+            self.basic_enter_room(sid, namespace, None, eio_sid=eio_sid)
+        except ValueDuplicationError:
+            # already connected
+            return None
+        self.basic_enter_room(sid, namespace, sid, eio_sid=eio_sid)
+        if namespace not in self.pending_connect:  # pragma: no branch
+            self.pending_connect[namespace] = []
+        self.pending_connect[namespace].append(sid)
+        return sid

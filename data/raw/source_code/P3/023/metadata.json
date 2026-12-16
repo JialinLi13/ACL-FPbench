@@ -1,0 +1,69 @@
+{
+  "id": "P3-023",
+  "repository": "redis/redis-py",
+  "repository_id": 363150,
+  "commit": "f91284b348b8e86c48a5ad563fd3b8f75f65ada5",
+  "committed_at": "2026-12-15T17:26:57+02:00",
+  "documentation": "https://github.com/redis/redis-py/blob/f91284b348b8e86c48a5ad563fd3b8f75f65ada5/README.md",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-cache.py.L487-L490.txt",
+      "upstream_path": "redis/cache.py",
+      "lines": [
+        487,
+        490
+      ],
+      "symbol": "LRUPolicy.evict_next",
+      "url": "https://github.com/redis/redis-py/blob/f91284b348b8e86c48a5ad563fd3b8f75f65ada5/redis/cache.py#L487-L490",
+      "upstream_blob": "2e899b9cdd107ec9fe39e55a221312e36a24688c",
+      "sha256": "01ee5dc5d5a0cf57e4961eaa368a7b8f0df7b8ecf271dea40b1d3deb72067d85"
+    },
+    {
+      "file": "source/02-cache.py.L273-L277.txt",
+      "upstream_path": "redis/cache.py",
+      "lines": [
+        273,
+        277
+      ],
+      "symbol": "_IndexedCacheEntries.popitem",
+      "url": "https://github.com/redis/redis-py/blob/f91284b348b8e86c48a5ad563fd3b8f75f65ada5/redis/cache.py#L273-L277",
+      "upstream_blob": "2e899b9cdd107ec9fe39e55a221312e36a24688c",
+      "sha256": "d36cba37cc634fb6ab946117f67366f1661dfe24f06517b332211f12d5f696f9"
+    },
+    {
+      "file": "source/03-cache.py.L298-L312.txt",
+      "upstream_path": "redis/cache.py",
+      "lines": [
+        298,
+        312
+      ],
+      "symbol": "_IndexedCacheEntries._unindex",
+      "url": "https://github.com/redis/redis-py/blob/f91284b348b8e86c48a5ad563fd3b8f75f65ada5/redis/cache.py#L298-L312",
+      "upstream_blob": "2e899b9cdd107ec9fe39e55a221312e36a24688c",
+      "sha256": "e4d24bac01a81eef08b4a34a095e8db361a97c55e436142728c26a3c0fb754a2"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_cache.py.L2994-L3009.txt",
+      "upstream_path": "tests/test_cache.py",
+      "lines": [
+        2994,
+        3009
+      ],
+      "symbol": "TestCacheReverseIndex.test_the_index_survives_an_eviction",
+      "url": "https://github.com/redis/redis-py/blob/f91284b348b8e86c48a5ad563fd3b8f75f65ada5/tests/test_cache.py#L2994-L3009",
+      "upstream_blob": "0e7ba488c94db62bbd5c5bdf0a4c9c5b18f3f81e",
+      "sha256": "fda7d1e91bbbec15efb65a78b9dad4231eb1e8b87bf301a0b853612f85204310"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/redis/redis-py/blob/f91284b348b8e86c48a5ad563fd3b8f75f65ada5/LICENSE",
+      "sha256": "a57b250a5bf03d7afe55b74063313f2adb7b00d546c0ab149a89398333fe3cc8"
+    }
+  ]
+}

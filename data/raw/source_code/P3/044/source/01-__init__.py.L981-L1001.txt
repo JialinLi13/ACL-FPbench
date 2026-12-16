@@ -1,0 +1,21 @@
+    def upsert(
+        self,
+        method_or_response: "_HTTPMethodOrResponse" = None,
+        url: "Optional[_URLPatternType]" = None,
+        body: "_Body" = "",
+        *args: Any,
+        **kwargs: Any,
+    ) -> BaseResponse:
+        """
+        Replaces a response previously added using ``add()``, or adds the response
+        if no response exists.  Responses are matched using ``method``and ``url``.
+        The first matching response is replaced.
+
+        >>> import responses
+        >>> responses.add(responses.GET, 'http://example.org', json={'data': 1})
+        >>> responses.upsert(responses.GET, 'http://example.org', json={'data': 2})
+        """
+        try:
+            return self.replace(method_or_response, url, body, *args, **kwargs)
+        except ValueError:
+            return self.add(method_or_response, url, body, *args, **kwargs)

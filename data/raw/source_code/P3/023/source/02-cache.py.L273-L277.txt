@@ -1,0 +1,5 @@
+    def popitem(self, last: bool = True):
+        with self._lock:
+            key, value = super().popitem(last=last)
+            self._unindex(key)
+            return key, value

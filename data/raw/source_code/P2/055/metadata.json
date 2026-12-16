@@ -1,0 +1,81 @@
+{
+  "id": "P2-055",
+  "repository": "jiaaro/pydub",
+  "repository_id": 1692604,
+  "commit": "505ea50a17ce31e548137ea3b3dab425a3de05b5",
+  "committed_at": "2026-12-09T16:31:20-06:00",
+  "documentation": "https://github.com/jiaaro/pydub/blob/505ea50a17ce31e548137ea3b3dab425a3de05b5/README.markdown",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-audio_segment.py.L362-L366.txt",
+      "upstream_path": "pydub/audio_segment.py",
+      "lines": [
+        362,
+        366
+      ],
+      "symbol": "AudioSegment.__add__",
+      "url": "https://github.com/jiaaro/pydub/blob/505ea50a17ce31e548137ea3b3dab425a3de05b5/pydub/audio_segment.py#L362-L366",
+      "upstream_blob": "3b9e2881230f861d29d8b904f9941388f29bca3b",
+      "sha256": "a3a09523aafefa0f8d6bdee455815a12abd35b7a43e910cab7b17fd34ad8ff12"
+    },
+    {
+      "file": "source/02-audio_segment.py.L377-L382.txt",
+      "upstream_path": "pydub/audio_segment.py",
+      "lines": [
+        377,
+        382
+      ],
+      "symbol": "AudioSegment.__sub__",
+      "url": "https://github.com/jiaaro/pydub/blob/505ea50a17ce31e548137ea3b3dab425a3de05b5/pydub/audio_segment.py#L377-L382",
+      "upstream_blob": "3b9e2881230f861d29d8b904f9941388f29bca3b",
+      "sha256": "56df5e0b09a3ab2f7dc51da84cc3394332a4d6d98f8b0cc5f7b8703ae5f50e01"
+    },
+    {
+      "file": "source/03-audio_segment.py.L1171-L1173.txt",
+      "upstream_path": "pydub/audio_segment.py",
+      "lines": [
+        1171,
+        1173
+      ],
+      "symbol": "AudioSegment.apply_gain",
+      "url": "https://github.com/jiaaro/pydub/blob/505ea50a17ce31e548137ea3b3dab425a3de05b5/pydub/audio_segment.py#L1171-L1173",
+      "upstream_blob": "3b9e2881230f861d29d8b904f9941388f29bca3b",
+      "sha256": "dd9cc8ac4bb333dd4616f8e059462636fee3fa5ed2b6f0f83151ceaf6fd7ef49"
+    },
+    {
+      "file": "source/04-utils.py.L79-L88.txt",
+      "upstream_path": "pydub/utils.py",
+      "lines": [
+        79,
+        88
+      ],
+      "symbol": "db_to_float",
+      "url": "https://github.com/jiaaro/pydub/blob/505ea50a17ce31e548137ea3b3dab425a3de05b5/pydub/utils.py#L79-L88",
+      "upstream_blob": "ab8eb11034d0d9a3af755a0f65bb53c1654200b4",
+      "sha256": "15bce7b112783b9addf39007a6ae736ac2c3af45d56858bb2e4bb0ea7d37901b"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test.py.L330-L339.txt",
+      "upstream_path": "test/test.py",
+      "lines": [
+        330,
+        339
+      ],
+      "symbol": "AudioSegmentTests.test_volume_with_add_sub",
+      "url": "https://github.com/jiaaro/pydub/blob/505ea50a17ce31e548137ea3b3dab425a3de05b5/test/test.py#L330-L339",
+      "upstream_blob": "2da3d0faae46d03e28d179a711a85276ed68edf2",
+      "sha256": "91b4f27e70a9926b33d51c7d6ad40ed047c04c065bfc082b7d21180c78c5feee"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/jiaaro/pydub/blob/505ea50a17ce31e548137ea3b3dab425a3de05b5/LICENSE",
+      "sha256": "ae856536224cc7a389e968771fc5f259814bdd0da63539cf72282adbaef6897a"
+    }
+  ]
+}

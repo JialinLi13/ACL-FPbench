@@ -1,0 +1,57 @@
+{
+  "id": "P1-038",
+  "repository": "jquast/wcwidth",
+  "repository_id": 18464187,
+  "commit": "e7bee81ff11c35fd1bf03de8dbd048a24f7b7f63",
+  "committed_at": "2026-12-03T10:30:30-05:00",
+  "documentation": "https://github.com/jquast/wcwidth/blob/e7bee81ff11c35fd1bf03de8dbd048a24f7b7f63/docs/intro.rst",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-grapheme.py.L398-L436.txt",
+      "upstream_path": "wcwidth/grapheme.py",
+      "lines": [
+        398,
+        436
+      ],
+      "symbol": "iter_graphemes_reverse",
+      "url": "https://github.com/jquast/wcwidth/blob/e7bee81ff11c35fd1bf03de8dbd048a24f7b7f63/wcwidth/grapheme.py#L398-L436",
+      "upstream_blob": "db6d9b914b7ccec6c2bf04d9d3716d3233e30145",
+      "sha256": "549cf741b82f88fd8dfaaf4a0f9fe3ee68124b9c854146c9fd67d19fb230320c"
+    },
+    {
+      "file": "source/02-grapheme.py.L315-L373.txt",
+      "upstream_path": "wcwidth/grapheme.py",
+      "lines": [
+        315,
+        373
+      ],
+      "symbol": "_find_cluster_start",
+      "url": "https://github.com/jquast/wcwidth/blob/e7bee81ff11c35fd1bf03de8dbd048a24f7b7f63/wcwidth/grapheme.py#L315-L373",
+      "upstream_blob": "db6d9b914b7ccec6c2bf04d9d3716d3233e30145",
+      "sha256": "29bb87180088be57e2ded38f9d5943ed33d86c5b1ba0dafe2696dcf70214096d"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_grapheme.py.L394-L403.txt",
+      "upstream_path": "tests/test_grapheme.py",
+      "lines": [
+        394,
+        403
+      ],
+      "symbol": "test_reverse_prepend_ascii_with_extenders",
+      "url": "https://github.com/jquast/wcwidth/blob/e7bee81ff11c35fd1bf03de8dbd048a24f7b7f63/tests/test_grapheme.py#L394-L403",
+      "upstream_blob": "99b334dded66f059ae5fae41b7af981172b271b5",
+      "sha256": "5a6ed620af509bd70fa8c7bba633f2cddedf2089131f7fafd9bef545f3645f40"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/jquast/wcwidth/blob/e7bee81ff11c35fd1bf03de8dbd048a24f7b7f63/LICENSE",
+      "sha256": "70b98a95a2144eb70af8017fa8c6d95ce247e40867436e8bc649e137fe13d21a"
+    }
+  ]
+}

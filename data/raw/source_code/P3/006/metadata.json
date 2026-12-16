@@ -1,0 +1,69 @@
+{
+  "id": "P3-006",
+  "repository": "dgilland/cacheout",
+  "repository_id": 117295087,
+  "commit": "b5cd36680ae95a5ce0ce7c836b445b5feb855f96",
+  "committed_at": "2026-12-13T21:49:38-05:00",
+  "documentation": "https://github.com/dgilland/cacheout/blob/b5cd36680ae95a5ce0ce7c836b445b5feb855f96/README.rst",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-cache.py.L444-L466.txt",
+      "upstream_path": "src/cacheout/cache.py",
+      "lines": [
+        444,
+        466
+      ],
+      "symbol": "Cache._set",
+      "url": "https://github.com/dgilland/cacheout/blob/b5cd36680ae95a5ce0ce7c836b445b5feb855f96/src/cacheout/cache.py#L444-L466",
+      "upstream_blob": "5b93b8d0d49298413ba958a36f672bb3a60cab05",
+      "sha256": "a82759f6bf9f0896a629f7654c19c7f9136e2799dba3867970b24b81e02b1ffc"
+    },
+    {
+      "file": "source/02-cache.py.L657-L687.txt",
+      "upstream_path": "src/cacheout/cache.py",
+      "lines": [
+        657,
+        687
+      ],
+      "symbol": "Cache.evict",
+      "url": "https://github.com/dgilland/cacheout/blob/b5cd36680ae95a5ce0ce7c836b445b5feb855f96/src/cacheout/cache.py#L657-L687",
+      "upstream_blob": "5b93b8d0d49298413ba958a36f672bb3a60cab05",
+      "sha256": "40f6e08726f7529b911a1ed9f38c4faa4af3044ad7a945a3e97281ae7a76ebb0"
+    },
+    {
+      "file": "source/03-cache.py.L702-L722.txt",
+      "upstream_path": "src/cacheout/cache.py",
+      "lines": [
+        702,
+        722
+      ],
+      "symbol": "Cache._popitem",
+      "url": "https://github.com/dgilland/cacheout/blob/b5cd36680ae95a5ce0ce7c836b445b5feb855f96/src/cacheout/cache.py#L702-L722",
+      "upstream_blob": "5b93b8d0d49298413ba958a36f672bb3a60cab05",
+      "sha256": "d5d812144ba2786a4627afbd89e256a833cde0c95fef782eb4cdc055fea458ce"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_cache.py.L423-L439.txt",
+      "upstream_path": "tests/test_cache.py",
+      "lines": [
+        423,
+        439
+      ],
+      "symbol": "test_cache_evict",
+      "url": "https://github.com/dgilland/cacheout/blob/b5cd36680ae95a5ce0ce7c836b445b5feb855f96/tests/test_cache.py#L423-L439",
+      "upstream_blob": "bba422578cebf5e06a1880206ec8f9acc5c50be0",
+      "sha256": "84b7b153aded072f9267334a8b469ab46f08b16ed34148f2fa1d0c52c68f8c8e"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE.rst",
+      "url": "https://github.com/dgilland/cacheout/blob/b5cd36680ae95a5ce0ce7c836b445b5feb855f96/LICENSE.rst",
+      "sha256": "1bba57c33cce44a00d2edf0794e14bd0c6dc1569a4e78d834c8f4103b8e9623f"
+    }
+  ]
+}

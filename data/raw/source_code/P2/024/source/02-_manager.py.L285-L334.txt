@@ -1,0 +1,50 @@
+    def unregister(
+        self, plugin: _Plugin | None = None, name: str | None = None
+    ) -> Any | None:
+        """Unregister a plugin and all of its hook implementations.
+
+        The plugin can be specified either by the plugin object or the plugin
+        name. If both are specified, they must agree.
+
+        Returns the unregistered plugin, or ``None`` if not found.
+
+        :raises TypeError:
+            If neither ``plugin`` nor ``name`` is given.
+        :raises ValueError:
+            If ``plugin`` is given but is not registered.
+        """
+        if name is None:
+            if plugin is None:
+                raise TypeError("one of name or plugin needs to be specified")
+            name = self.get_name(plugin)
+            if name is None:
+                raise ValueError("plugin is not registered")
+
+        if plugin is None:
+            plugin = self.get_plugin(name)
+            if plugin is None:
+                return None
+        else:
+            # Both given: hook callers are looked up by plugin but the registry
+            # entry is removed by name, so they must refer to the same plugin.
+            registered_plugin = self._name2plugin.get(name)
+            registered_name = self.get_name(plugin)
+            if (registered_plugin is not None and registered_plugin is not plugin) or (
+                registered_name is not None and registered_name != name
+            ):
+                raise ValueError(
+                    f"Plugin name {name!r} and plugin {plugin!r} do not agree"
+                    f" (name is registered to {registered_plugin!r},"
+                    f" plugin is registered as {registered_name!r})"
+                )
+
+        hookcallers = self.get_hookcallers(plugin)
+        if hookcallers:
+            for hookcaller in hookcallers:
+                hookcaller._remove_plugin(plugin)
+
+        if not self.is_blocked(name):
+            self._name2plugin.pop(name, None)
+        self._name2dist.pop(name, None)
+
+        return plugin

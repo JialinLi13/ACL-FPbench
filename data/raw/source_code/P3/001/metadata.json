@@ -1,0 +1,57 @@
+{
+  "id": "P3-001",
+  "repository": "aio-libs/async-lru",
+  "repository_id": 82564779,
+  "commit": "2ba384ab06e8fce71f383df138cd7a8d27bb64e3",
+  "committed_at": "2026-12-14T15:53:31Z",
+  "documentation": "https://github.com/aio-libs/async-lru/blob/2ba384ab06e8fce71f383df138cd7a8d27bb64e3/README.rst",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-__init__.py.L153-L170.txt",
+      "upstream_path": "async_lru/__init__.py",
+      "lines": [
+        153,
+        170
+      ],
+      "symbol": "_LRUCacheWrapper._check_loop",
+      "url": "https://github.com/aio-libs/async-lru/blob/2ba384ab06e8fce71f383df138cd7a8d27bb64e3/async_lru/__init__.py#L153-L170",
+      "upstream_blob": "85710d0479e7c062477faa64de2d4a27d16be184",
+      "sha256": "be22916f28e5da7e192fe90c8f240907767c91be6f788259b8fca98be8fa8102"
+    },
+    {
+      "file": "source/02-__init__.py.L198-L205.txt",
+      "upstream_path": "async_lru/__init__.py",
+      "lines": [
+        198,
+        205
+      ],
+      "symbol": "_LRUCacheWrapper.cache_clear",
+      "url": "https://github.com/aio-libs/async-lru/blob/2ba384ab06e8fce71f383df138cd7a8d27bb64e3/async_lru/__init__.py#L198-L205",
+      "upstream_blob": "85710d0479e7c062477faa64de2d4a27d16be184",
+      "sha256": "d3b7d85da9e2302c6cb77130eeefb6bdd6b85cfd46ae40073a882645eb6bb7d0"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_thread_safety.py.L9-L29.txt",
+      "upstream_path": "tests/test_thread_safety.py",
+      "lines": [
+        9,
+        29
+      ],
+      "symbol": "test_cross_loop_auto_resets_cache",
+      "url": "https://github.com/aio-libs/async-lru/blob/2ba384ab06e8fce71f383df138cd7a8d27bb64e3/tests/test_thread_safety.py#L9-L29",
+      "upstream_blob": "5d34f9a36eea7f1fb971ad6c14623d3c99cf526d",
+      "sha256": "90349db053630a55e796631c876dddbd03db2eede6642afeeae0d343013378d5"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/aio-libs/async-lru/blob/2ba384ab06e8fce71f383df138cd7a8d27bb64e3/LICENSE",
+      "sha256": "ea65975679bc2093be925d520358e41096bd96fddedee3e929160a5faadcf573"
+    }
+  ]
+}

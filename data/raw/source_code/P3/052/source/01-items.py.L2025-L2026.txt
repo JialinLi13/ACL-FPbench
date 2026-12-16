@@ -1,0 +1,2 @@
+    def copy(self: AT) -> AT:
+        return copy.copy(self)

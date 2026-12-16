@@ -1,0 +1,122 @@
+def mapping_structure_factory(
+    cl: type[T],
+    converter: BaseConverter,
+    structure_to: type = dict,
+    key_type=NOTHING,
+    val_type=NOTHING,
+    detailed_validation: bool | Literal["from_converter"] = "from_converter",
+) -> SimpleStructureHook[Mapping[Any, Any], T]:
+    """Generate a specialized structure function for a mapping."""
+    fn_name = "structure_mapping"
+
+    if detailed_validation == "from_converter":
+        detailed_validation = converter.detailed_validation
+
+    globs: dict[str, type] = {"__cattr_mapping_cl": structure_to}
+
+    lines = []
+    internal_arg_parts = {}
+
+    # Let's try fishing out the type args.
+    if not is_bare(cl):
+        args = get_args(cl)
+        if len(args) == 2:
+            key_arg_cand, val_arg_cand = args
+            if key_type is NOTHING:
+                key_type = key_arg_cand
+            if val_type is NOTHING:
+                val_type = val_arg_cand
+        else:
+            if key_type is not NOTHING and val_type is NOTHING:
+                (val_type,) = args
+            elif key_type is NOTHING and val_type is not NOTHING:
+                (key_type,) = args
+            else:
+                # Probably a Counter
+                (key_type,) = args
+                val_type = Any
+
+        is_bare_dict = val_type in ANIES and key_type in ANIES
+        if not is_bare_dict:
+            # We can do the dispatch here and now.
+            key_handler = converter.get_structure_hook(key_type, cache_result=False)
+            if key_handler == converter._structure_call:
+                key_handler = key_type
+
+            val_handler = converter.get_structure_hook(val_type, cache_result=False)
+            if val_handler == converter._structure_call:
+                val_handler = val_type
+
+            globs["__cattr_k_t"] = key_type
+            globs["__cattr_v_t"] = val_type
+            globs["__cattr_k_s"] = key_handler
+            globs["__cattr_v_s"] = val_handler
+            k_s = (
+                "__cattr_k_s(k, __cattr_k_t)"
+                if key_handler != key_type
+                else "__cattr_k_s(k)"
+            )
+            v_s = (
+                "__cattr_v_s(v, __cattr_v_t)"
+                if val_handler != val_type
+                else "__cattr_v_s(v)"
+            )
+    else:
+        is_bare_dict = True
+
+    if is_bare_dict:
+        # No args, it's a bare dict.
+        lines.append("  res = dict(mapping)")
+    else:
+        if detailed_validation:
+            internal_arg_parts["IterableValidationError"] = IterableValidationError
+            internal_arg_parts["IterableValidationNote"] = IterableValidationNote
+            internal_arg_parts["val_type"] = (
+                val_type if val_type is not NOTHING else Any
+            )
+            internal_arg_parts["key_type"] = (
+                key_type if key_type is not NOTHING else Any
+            )
+            globs["enumerate"] = enumerate
+
+            lines.append("  res = {}; errors = []")
+            lines.append("  for k, v in mapping.items():")
+            lines.append("    try:")
+            lines.append(f"      value = {v_s}")
+            lines.append("    except Exception as e:")
+            lines.append(
+                "      e.__notes__ = getattr(e, '__notes__', []) + [IterableValidationNote(f'Structuring mapping value @ key {k!r}', k, val_type)]"
+            )
+            lines.append("      errors.append(e)")
+            lines.append("      continue")
+            lines.append("    try:")
+            lines.append(f"      key = {k_s}")
+            lines.append("      res[key] = value")
+            lines.append("    except Exception as e:")
+            lines.append(
+                "      e.__notes__ = getattr(e, '__notes__', []) + [IterableValidationNote(f'Structuring mapping key @ key {k!r}', k, key_type)]"
+            )
+            lines.append("      errors.append(e)")
+            lines.append("  if errors:")
+            lines.append(
+                f"    raise IterableValidationError('While structuring ' + {repr(cl)!r}, errors, __cattr_mapping_cl)"
+            )
+        else:
+            lines.append(f"  res = {{{k_s}: {v_s} for k, v in mapping.items()}}")
+    if structure_to is not dict:
+        lines.append("  res = __cattr_mapping_cl(res)")
+
+    internal_arg_line = ", ".join([f"{i}={i}" for i in internal_arg_parts])
+    if internal_arg_line:
+        internal_arg_line = f", {internal_arg_line}"
+    for k, v in internal_arg_parts.items():
+        globs[k] = v
+
+    globs["cl"] = cl
+    def_line = f"def {fn_name}(mapping, cl=cl{internal_arg_line}):"
+    total_lines = [def_line, *lines, "  return res"]
+    script = "\n".join(total_lines)
+
+    eval(compile(script, "", "exec"), globs)
+
+    return globs[fn_name]

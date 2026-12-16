@@ -1,0 +1,12 @@
+    def test_disconnect_with_callbacks(self):
+        sid1 = self.bm.connect('123', '/')
+        sid2 = self.bm.connect('123', '/foo')
+        sid3 = self.bm.connect('456', '/foo')
+        self.bm._generate_ack_id(sid1, 'f')
+        self.bm._generate_ack_id(sid2, 'g')
+        self.bm._generate_ack_id(sid3, 'h')
+        self.bm.disconnect(sid2, '/foo')
+        assert sid2 not in self.bm.callbacks
+        self.bm.disconnect(sid1, '/')
+        assert sid1 not in self.bm.callbacks
+        assert sid3 in self.bm.callbacks

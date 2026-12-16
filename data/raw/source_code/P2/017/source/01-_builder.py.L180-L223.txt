@@ -1,0 +1,44 @@
+    def __init__(
+        self,
+        source_dir: StrPath,
+        python_executable: str = sys.executable,
+        runner: SubprocessRunner = pyproject_hooks.default_subprocess_runner,
+    ) -> None:
+        """
+        :param source_dir: The source directory
+        :param python_executable: The python executable where the backend lives
+        :param runner: Runner for backend subprocesses
+
+        The ``runner``, if provided, must accept the following arguments:
+
+        - ``cmd``: a list of strings representing the command and arguments to
+          execute, as would be passed to e.g. 'subprocess.check_call'.
+        - ``cwd``: a string representing the working directory that must be
+          used for the subprocess. Corresponds to the provided source_dir.
+        - ``extra_environ``: a dict mapping environment variable names to values
+          which must be set for the subprocess execution.
+
+        The default runner simply calls the backend hooks in a subprocess, writing backend output
+        to stdout/stderr.
+        """
+        self._source_dir: str = os.path.abspath(source_dir)
+        _validate_source_directory(source_dir)
+
+        self._python_executable = python_executable
+        self._runner = runner
+
+        pyproject_toml_path = os.path.join(source_dir, 'pyproject.toml')
+        self._build_system = _parse_build_system_table(_read_pyproject_toml(pyproject_toml_path))
+
+        self._backend = self._build_system['build-backend']
+
+        if backend_paths := self._build_system.get('backend-path'):
+            _validate_backend_path(self._source_dir, backend_paths)
+
+        self._hook = pyproject_hooks.BuildBackendHookCaller(
+            self._source_dir,
+            self._backend,
+            backend_path=self._build_system.get('backend-path'),
+            python_executable=self._python_executable,
+            runner=self._runner,
+        )

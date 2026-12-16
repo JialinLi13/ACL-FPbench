@@ -1,0 +1,86 @@
+def match(segments: Path, glob: Glob):
+    """
+    Return True if the segments match the given glob, otherwise False.
+
+    For the purposes of matching, integers are converted to their string
+    equivalent (via str(segment)). This conversion happens on both the
+    segments and the glob. This implies you cannot (with this function)
+    differentiate a list index 0 from a dictionary key '0'.
+
+    Star-star segments are a special case in that they will expand to 0
+    or more star segments and the type will be coerced to match that of
+    the segment.
+
+    A segment is considered to match a glob if the function
+    fnmatch.fnmatchcase returns True. If fnmatchcase returns False or
+    throws an exception the result will be False.
+
+    match(segments, glob) -> bool
+    """
+    segments = tuple(segments)
+    glob = tuple(glob)
+
+    path_len = len(segments)
+    glob_len = len(glob)
+
+    # The star-star normalized glob ('**' has been removed).
+    ss_glob = glob
+
+    if '**' in glob:
+        # Index of the star-star in the glob.
+        ss = glob.index('**')
+
+        if '**' in glob[ss + 1:]:
+            raise InvalidGlob(f"Invalid glob. Only one '**' is permitted per glob: {glob}")
+
+        # Convert '**' segment into multiple '*' segments such that the
+        # lengths of the path and glob match. '**' also can collapse and
+        # result in the removal of 1 segment.
+        if path_len >= glob_len:
+            # Path and glob have the same number of stars or the glob
+            # needs more stars (which we add).
+            more_stars = (STAR,) * (path_len - glob_len + 1)
+            ss_glob = glob[:ss] + more_stars + glob[ss + 1:]
+        elif path_len == glob_len - 1:
+            # Glob has one more segment than the path. Here we remove
+            # the '**' segment altogether to match the lengths up.
+            ss_glob = glob[:ss] + glob[ss + 1:]
+
+    # If we were successful in matching up the lengths, then we can
+    # compare them using fnmatch.
+    if path_len == len(ss_glob):
+        i = zip(segments, ss_glob)
+        for s, g in i:
+            # Match the stars we added to the glob to the type of the
+            # segment itself.
+            if g is STAR:
+                if isinstance(s, bytes):
+                    g = b'*'
+                else:
+                    g = '*'
+
+            try:
+                # If search path segment (s) is an int then assume currently evaluated index (g) might be a sequence
+                # index as well. Try converting it to an int.
+                if isinstance(s, int) and s == int(g):
+                    continue
+            except:
+                # Will reach this point if g can't be converted to an int (e.g. when g is a RegEx pattern).
+                # In this case convert s to a str so fnmatch can work on it.
+                s = str(s)
+
+            try:
+                # Let's see if the glob matches. We will turn any kind of
+                # exception while attempting to match into a False for the
+                # match.
+                if not fnmatchcase(s, g):
+                    return False
+            except:
+                return False
+
+        # All of the segments matched so we have a complete match.
+        return True
+
+    # Otherwise the lengths aren't the same and we couldn't have a
+    # match.
+    return False

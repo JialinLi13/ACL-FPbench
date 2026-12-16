@@ -1,0 +1,9 @@
+    def _sync_io(self) -> None:
+        """Update the stream with changes to the file object contents."""
+        if self._file_epoch == self.file_object.epoch:
+            return
+
+        contents = self.file_object.byte_contents
+        assert contents is not None
+        self._set_stream_contents(contents)
+        self._file_epoch = self.file_object.epoch

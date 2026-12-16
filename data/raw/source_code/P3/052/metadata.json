@@ -1,0 +1,57 @@
+{
+  "id": "P3-052",
+  "repository": "python-poetry/tomlkit",
+  "repository_id": 140365570,
+  "commit": "cb9cb4c4a434463891592479e1c01cabe5d68e06",
+  "committed_at": "2026-12-04T18:26:54+08:00",
+  "documentation": "https://github.com/python-poetry/tomlkit/blob/cb9cb4c4a434463891592479e1c01cabe5d68e06/README.md",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-items.py.L2025-L2026.txt",
+      "upstream_path": "tomlkit/items.py",
+      "lines": [
+        2025,
+        2026
+      ],
+      "symbol": "AbstractTable.copy",
+      "url": "https://github.com/python-poetry/tomlkit/blob/cb9cb4c4a434463891592479e1c01cabe5d68e06/tomlkit/items.py#L2025-L2026",
+      "upstream_blob": "9d6cd6071bbdce582437f88a6410779fe7efdc53",
+      "sha256": "99967a040aa88dcb9e832db3ed08290160b68ce80f899b70281711155951fdaa"
+    },
+    {
+      "file": "source/02-items.py.L2103-L2111.txt",
+      "upstream_path": "tomlkit/items.py",
+      "lines": [
+        2103,
+        2111
+      ],
+      "symbol": "Table.__copy__",
+      "url": "https://github.com/python-poetry/tomlkit/blob/cb9cb4c4a434463891592479e1c01cabe5d68e06/tomlkit/items.py#L2103-L2111",
+      "upstream_blob": "9d6cd6071bbdce582437f88a6410779fe7efdc53",
+      "sha256": "7c6ac481d555288fc99528c9a4da10a70ea3ae51610f062a77ca40ab2c09f35b"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_items.py.L1629-L1635.txt",
+      "upstream_path": "tests/test_items.py",
+      "lines": [
+        1629,
+        1635
+      ],
+      "symbol": "test_table_copy",
+      "url": "https://github.com/python-poetry/tomlkit/blob/cb9cb4c4a434463891592479e1c01cabe5d68e06/tests/test_items.py#L1629-L1635",
+      "upstream_blob": "fee4b68e8e0e3946044eee04ccd2d736dcafed87",
+      "sha256": "739c17c89f9883ef07e3f07b375f831a0c3ce6d3e5ed21c3da9fccd285772c06"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/python-poetry/tomlkit/blob/cb9cb4c4a434463891592479e1c01cabe5d68e06/LICENSE",
+      "sha256": "f2f9b460ba719da6626add264d3782f275a4ff7aab677beda08b330911e23adb"
+    }
+  ]
+}

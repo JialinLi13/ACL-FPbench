@@ -1,0 +1,57 @@
+{
+  "id": "P2-043",
+  "repository": "pytest-dev/pytest-xdist",
+  "repository_id": 41756998,
+  "commit": "d2351ac6c35110b275b4459d4109e36d27929d45",
+  "committed_at": "2026-12-15T15:28:29-05:00",
+  "documentation": "https://github.com/pytest-dev/pytest-xdist/blob/d2351ac6c35110b275b4459d4109e36d27929d45/README.rst",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-plugin.py.L508-L514.txt",
+      "upstream_path": "src/xdist/plugin.py",
+      "lines": [
+        508,
+        514
+      ],
+      "symbol": "worker_id",
+      "url": "https://github.com/pytest-dev/pytest-xdist/blob/d2351ac6c35110b275b4459d4109e36d27929d45/src/xdist/plugin.py#L508-L514",
+      "upstream_blob": "c37d596fbc253228b1a22e431a1b435b1871a4f1",
+      "sha256": "39d9437d9552ec5a855074310daf8598ce272210ab85ec546f9b825d13106b43"
+    },
+    {
+      "file": "source/02-plugin.py.L489-L505.txt",
+      "upstream_path": "src/xdist/plugin.py",
+      "lines": [
+        489,
+        505
+      ],
+      "symbol": "get_xdist_worker_id",
+      "url": "https://github.com/pytest-dev/pytest-xdist/blob/d2351ac6c35110b275b4459d4109e36d27929d45/src/xdist/plugin.py#L489-L505",
+      "upstream_blob": "c37d596fbc253228b1a22e431a1b435b1871a4f1",
+      "sha256": "6aa883df90241b3bf90369e84e9f6916dd14efedfb45ab5d11ca22e544f4965f"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-acceptance_test.py.L1193-L1215.txt",
+      "upstream_path": "testing/acceptance_test.py",
+      "lines": [
+        1193,
+        1215
+      ],
+      "symbol": "test_worker_id_fixture",
+      "url": "https://github.com/pytest-dev/pytest-xdist/blob/d2351ac6c35110b275b4459d4109e36d27929d45/testing/acceptance_test.py#L1193-L1215",
+      "upstream_blob": "2d76ec0ed249b673b39e6efd59371c5d4312f070",
+      "sha256": "11e079b2709c6753bca6d84bff4c859aa8c8ba9294310ed6f55b48584c5bdca8"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/pytest-dev/pytest-xdist/blob/d2351ac6c35110b275b4459d4109e36d27929d45/LICENSE",
+      "sha256": "36c15bf831b218a24d122e3b30256b3e1ca285716c24937fe6d8475074ee9032"
+    }
+  ]
+}

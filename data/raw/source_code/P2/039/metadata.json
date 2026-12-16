@@ -1,0 +1,81 @@
+{
+  "id": "P2-039",
+  "repository": "aio-libs/multidict",
+  "repository_id": 51206425,
+  "commit": "91ba94c834f85db2ae3260467a97102a3a178f21",
+  "committed_at": "2026-12-15T16:34:12+01:00",
+  "documentation": "https://github.com/aio-libs/multidict/blob/91ba94c834f85db2ae3260467a97102a3a178f21/README.rst",
+  "license": "Apache-2.0",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-_multidict_py.py.L1545-L1553.txt",
+      "upstream_path": "multidict/_multidict_py.py",
+      "lines": [
+        1545,
+        1553
+      ],
+      "symbol": "MultiDict.merge",
+      "url": "https://github.com/aio-libs/multidict/blob/91ba94c834f85db2ae3260467a97102a3a178f21/multidict/_multidict_py.py#L1545-L1553",
+      "upstream_blob": "8c7446f738f0b878d2ccfaec872120c18b6a8068",
+      "sha256": "f597c9bcd7b5ef270398d3dfa59182e1a622e62f0396fdd79015ad79f32d1fdb"
+    },
+    {
+      "file": "source/02-_multidict_py.py.L1555-L1568.txt",
+      "upstream_path": "multidict/_multidict_py.py",
+      "lines": [
+        1555,
+        1568
+      ],
+      "symbol": "MultiDict._merge_items",
+      "url": "https://github.com/aio-libs/multidict/blob/91ba94c834f85db2ae3260467a97102a3a178f21/multidict/_multidict_py.py#L1555-L1568",
+      "upstream_blob": "8c7446f738f0b878d2ccfaec872120c18b6a8068",
+      "sha256": "3a46d4f57fd37ebd45bbf536de2d57885289d3ca1ff6b717be6c8d8cd8859b36"
+    },
+    {
+      "file": "source/03-_multidict_py.py.L1614-L1623.txt",
+      "upstream_path": "multidict/_multidict_py.py",
+      "lines": [
+        1614,
+        1623
+      ],
+      "symbol": "MultiDict._add_with_hash",
+      "url": "https://github.com/aio-libs/multidict/blob/91ba94c834f85db2ae3260467a97102a3a178f21/multidict/_multidict_py.py#L1614-L1623",
+      "upstream_blob": "8c7446f738f0b878d2ccfaec872120c18b6a8068",
+      "sha256": "34855a596dca2046a46c1ee6126db1eda694f9103e3ca5f514f78f2f3febac1c"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_keys_dedup.py.L322-L329.txt",
+      "upstream_path": "tests/test_keys_dedup.py",
+      "lines": [
+        322,
+        329
+      ],
+      "symbol": "test_merge_keeps_present_keys",
+      "url": "https://github.com/aio-libs/multidict/blob/91ba94c834f85db2ae3260467a97102a3a178f21/tests/test_keys_dedup.py#L322-L329",
+      "upstream_blob": "9fb36d1dcf69e06eb627116089ab696beccaeb21",
+      "sha256": "0b458cee29b12d763fc6f37418ec3d93fd4f34fad77ac4b4dba2b74047f1268c"
+    },
+    {
+      "file": "tests/02-test_hypothesis_multidict.py.L209-L224.txt",
+      "upstream_path": "tests/test_hypothesis_multidict.py",
+      "lines": [
+        209,
+        224
+      ],
+      "symbol": "test_merge_fills_only_missing_keys",
+      "url": "https://github.com/aio-libs/multidict/blob/91ba94c834f85db2ae3260467a97102a3a178f21/tests/test_hypothesis_multidict.py#L209-L224",
+      "upstream_blob": "8c6929a98446bce2047b709b0e53d06d152a45de",
+      "sha256": "9ee99a54649e83d3f43c328167f2b0dc31e97907a08c2dba5458acaff75483e8"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/aio-libs/multidict/blob/91ba94c834f85db2ae3260467a97102a3a178f21/LICENSE",
+      "sha256": "2e4be5fc6c4c72a466fcb665d726e049a6891981fe536c4f04b6366749461d23"
+    }
+  ]
+}

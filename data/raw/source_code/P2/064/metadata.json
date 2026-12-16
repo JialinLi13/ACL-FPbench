@@ -1,0 +1,98 @@
+{
+  "id": "P2-064",
+  "repository": "aio-libs/yarl",
+  "repository_id": 64756820,
+  "commit": "061df4f2369d8cecba2d261cd05b6c5d0ea184a6",
+  "committed_at": "2026-12-15T12:26:24Z",
+  "documentation": "https://github.com/aio-libs/yarl/blob/061df4f2369d8cecba2d261cd05b6c5d0ea184a6/README.rst",
+  "license": "Apache-2.0",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-_url.py.L2117-L2119.txt",
+      "upstream_path": "yarl/_url.py",
+      "lines": [
+        2117,
+        2119
+      ],
+      "symbol": "URL.suffixes",
+      "url": "https://github.com/aio-libs/yarl/blob/061df4f2369d8cecba2d261cd05b6c5d0ea184a6/yarl/_url.py#L2117-L2119",
+      "upstream_blob": "87a05d7285293ff9c2e1f67612c40220943b867b",
+      "sha256": "90705db7040e2cc163f1582a72cb3fad5f519f1a0a098e71f6e6862f651afb56"
+    },
+    {
+      "file": "source/02-_url.py.L2109-L2115.txt",
+      "upstream_path": "yarl/_url.py",
+      "lines": [
+        2109,
+        2115
+      ],
+      "symbol": "URL.raw_suffixes",
+      "url": "https://github.com/aio-libs/yarl/blob/061df4f2369d8cecba2d261cd05b6c5d0ea184a6/yarl/_url.py#L2109-L2115",
+      "upstream_blob": "87a05d7285293ff9c2e1f67612c40220943b867b",
+      "sha256": "7cbcee747dd4a88af4014ca6e608769d9cf69b5d67bf71586c4dde8f4fe49930"
+    },
+    {
+      "file": "source/03-_url.py.L2085-L2092.txt",
+      "upstream_path": "yarl/_url.py",
+      "lines": [
+        2085,
+        2092
+      ],
+      "symbol": "URL.raw_name",
+      "url": "https://github.com/aio-libs/yarl/blob/061df4f2369d8cecba2d261cd05b6c5d0ea184a6/yarl/_url.py#L2085-L2092",
+      "upstream_blob": "87a05d7285293ff9c2e1f67612c40220943b867b",
+      "sha256": "132a6891c9c169b02b61ac8c50560049844716dd8bfcac6dd609d83159ff12ab"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_url.py.L1064-L1066.txt",
+      "upstream_path": "tests/test_url.py",
+      "lines": [
+        1064,
+        1066
+      ],
+      "symbol": "test_suffixes_non_ascii",
+      "url": "https://github.com/aio-libs/yarl/blob/061df4f2369d8cecba2d261cd05b6c5d0ea184a6/tests/test_url.py#L1064-L1066",
+      "upstream_blob": "67383c1bbb64d083dba967e5d15b24dc0d58de32",
+      "sha256": "5eccacbbffe0a8f317e145846a6099eda4c6366d9b27b3aaa006b38eb5b978c2"
+    },
+    {
+      "file": "tests/02-test_url.py.L1074-L1076.txt",
+      "upstream_path": "tests/test_url.py",
+      "lines": [
+        1074,
+        1076
+      ],
+      "symbol": "test_suffixes_multi_dot",
+      "url": "https://github.com/aio-libs/yarl/blob/061df4f2369d8cecba2d261cd05b6c5d0ea184a6/tests/test_url.py#L1074-L1076",
+      "upstream_blob": "67383c1bbb64d083dba967e5d15b24dc0d58de32",
+      "sha256": "71eba0d515efb556b5861ffd4fd5e93abf25af67921e8183d769cc4a695c744e"
+    },
+    {
+      "file": "tests/03-test_url.py.L1079-L1081.txt",
+      "upstream_path": "tests/test_url.py",
+      "lines": [
+        1079,
+        1081
+      ],
+      "symbol": "test_suffixes_with_dot_name",
+      "url": "https://github.com/aio-libs/yarl/blob/061df4f2369d8cecba2d261cd05b6c5d0ea184a6/tests/test_url.py#L1079-L1081",
+      "upstream_blob": "67383c1bbb64d083dba967e5d15b24dc0d58de32",
+      "sha256": "68e2b19b206206902716be441dc584a22d56a661e03c1b0eddcb567ac328aa6c"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/aio-libs/yarl/blob/061df4f2369d8cecba2d261cd05b6c5d0ea184a6/LICENSE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "file": "NOTICE",
+      "url": "https://github.com/aio-libs/yarl/blob/061df4f2369d8cecba2d261cd05b6c5d0ea184a6/NOTICE",
+      "sha256": "56d6ac6c8105c0a51304c21db060e361af9a8ea0af9a75c239c28b5d13693838"
+    }
+  ]
+}

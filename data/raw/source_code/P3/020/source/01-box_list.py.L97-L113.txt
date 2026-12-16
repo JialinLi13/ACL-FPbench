@@ -1,0 +1,17 @@
+    def __delitem__(self, key):
+        if self.box_options.get("frozen_box"):
+            raise BoxError("BoxList is frozen")
+        if self.box_options.get("box_dots") and isinstance(key, str) and key.startswith("["):
+            list_pos = _list_pos_re.match(key)
+            if list_pos is None:
+                raise BoxTypeError(f"Invalid list index: {key!r}")
+            pos = int(list_pos.groups()[0])
+            if len(list_pos.group()) == len(key):
+                return self.__delitem__(pos)
+            if hasattr(self[pos], "__delitem__"):
+                return self[pos].__delitem__(key[len(list_pos.group()) :].lstrip("."))  # type: ignore
+        if not isinstance(key, slice) and hasattr(type(key), "__index__"):
+            key = operator.index(key)
+        length = len(self)
+        super().__delitem__(key)
+        self._comment_after_delete(key, length)

@@ -1,0 +1,12 @@
+    @text.setter
+    def text(self, text: str):
+        """Write-only.
+
+        Set entire contents of cell to the string `text`. Any existing content or
+        revisions are replaced.
+        """
+        tc = self._tc
+        tc.clear_content()
+        p = tc.add_p()
+        r = p.add_r()
+        r.text = text

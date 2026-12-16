@@ -1,0 +1,85 @@
+{
+  "id": "P1-064",
+  "repository": "executablebooks/markdown-it-py",
+  "repository_id": 249956697,
+  "commit": "a805451ce8463d8c31e44bdc6bedeb3cae714577",
+  "committed_at": "2026-12-16T01:59:38+01:00",
+  "documentation": "https://github.com/executablebooks/markdown-it-py/blob/a805451ce8463d8c31e44bdc6bedeb3cae714577/README.md",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-tree.py.L195-L204.txt",
+      "upstream_path": "markdown_it/tree.py",
+      "lines": [
+        195,
+        204
+      ],
+      "symbol": "SyntaxTreeNode.next_sibling",
+      "url": "https://github.com/executablebooks/markdown-it-py/blob/a805451ce8463d8c31e44bdc6bedeb3cae714577/markdown_it/tree.py#L195-L204",
+      "upstream_blob": "07986c9619e8f1e24b0c6e51642457ed8a75afe8",
+      "sha256": "63a7cae0800594bddf19da8f297c7b95f768c211c7188a8508139b7c6157429e"
+    },
+    {
+      "file": "source/02-tree.py.L206-L215.txt",
+      "upstream_path": "markdown_it/tree.py",
+      "lines": [
+        206,
+        215
+      ],
+      "symbol": "SyntaxTreeNode.previous_sibling",
+      "url": "https://github.com/executablebooks/markdown-it-py/blob/a805451ce8463d8c31e44bdc6bedeb3cae714577/markdown_it/tree.py#L206-L215",
+      "upstream_blob": "07986c9619e8f1e24b0c6e51642457ed8a75afe8",
+      "sha256": "a2ddc8b17ee4a32131c3c75aa55b7d9e4c54ca0e464260b41ba107fdb3088e19"
+    },
+    {
+      "file": "source/03-tree.py.L169-L177.txt",
+      "upstream_path": "markdown_it/tree.py",
+      "lines": [
+        169,
+        177
+      ],
+      "symbol": "SyntaxTreeNode.siblings",
+      "url": "https://github.com/executablebooks/markdown-it-py/blob/a805451ce8463d8c31e44bdc6bedeb3cae714577/markdown_it/tree.py#L169-L177",
+      "upstream_blob": "07986c9619e8f1e24b0c6e51642457ed8a75afe8",
+      "sha256": "6b38807a485cc455faa5eed9e5fca22279459e7ae998805d0b61bf62866bc424"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_tree.py.L7-L11.txt",
+      "upstream_path": "tests/test_tree.py",
+      "lines": [
+        7,
+        11
+      ],
+      "url": "https://github.com/executablebooks/markdown-it-py/blob/a805451ce8463d8c31e44bdc6bedeb3cae714577/tests/test_tree.py#L7-L11",
+      "upstream_blob": "10db0cd902cd8cc3f0b30ed4ef98455b9ce0086e",
+      "sha256": "976e44af793cdbe50ff931e9f0f6ac715c98807b19ce535514e50debe5684c7a"
+    },
+    {
+      "file": "tests/02-test_tree.py.L298-L312.txt",
+      "upstream_path": "tests/test_tree.py",
+      "lines": [
+        298,
+        312
+      ],
+      "symbol": "test_sibling_traverse",
+      "url": "https://github.com/executablebooks/markdown-it-py/blob/a805451ce8463d8c31e44bdc6bedeb3cae714577/tests/test_tree.py#L298-L312",
+      "upstream_blob": "10db0cd902cd8cc3f0b30ed4ef98455b9ce0086e",
+      "sha256": "015c313c5fcd10a5264f660a66fd3d0ea9623a86f31582fa77a98e9e407f1829"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/executablebooks/markdown-it-py/blob/a805451ce8463d8c31e44bdc6bedeb3cae714577/LICENSE",
+      "sha256": "4a2260d6e2cd0f5a151a1e86dbfe7d3ed552b1e2beabf9941c1ba5c49cbce484"
+    },
+    {
+      "file": "LICENSE.markdown-it",
+      "url": "https://github.com/executablebooks/markdown-it-py/blob/a805451ce8463d8c31e44bdc6bedeb3cae714577/LICENSE.markdown-it",
+      "sha256": "792c48c5a849a15fdf9e37e8bcf9e6d1dd13b32b46c642a748a0a46a9919d473"
+    }
+  ]
+}

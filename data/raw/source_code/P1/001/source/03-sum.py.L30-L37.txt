@@ -1,0 +1,8 @@
+    def run(self, table):
+        column = table.columns[self._column_name]
+
+        start = 0
+        if isinstance(column.data_type, TimeDelta):
+            start = datetime.timedelta()
+
+        return sum(column.values_without_nulls(), start)

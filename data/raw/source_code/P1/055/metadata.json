@@ -1,0 +1,69 @@
+{
+  "id": "P1-055",
+  "repository": "eyeseast/python-frontmatter",
+  "repository_id": 24038919,
+  "commit": "d3bd94224dcbd304acd67ce6766de88b707343cd",
+  "committed_at": "2026-12-07T09:10:48-05:00",
+  "documentation": "https://github.com/eyeseast/python-frontmatter/blob/d3bd94224dcbd304acd67ce6766de88b707343cd/README.md",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-__init__.py.L177-L195.txt",
+      "upstream_path": "frontmatter/__init__.py",
+      "lines": [
+        177,
+        195
+      ],
+      "symbol": "loads",
+      "url": "https://github.com/eyeseast/python-frontmatter/blob/d3bd94224dcbd304acd67ce6766de88b707343cd/frontmatter/__init__.py#L177-L195",
+      "upstream_blob": "e865cd0746bcff08e95fd1ae3ee77ff8bcb7e489",
+      "sha256": "0243ee42faf7d020b4d42dfafcdd0957a23020a373af7fe50a6fa0fb31a6050d"
+    },
+    {
+      "file": "source/02-__init__.py.L50-L98.txt",
+      "upstream_path": "frontmatter/__init__.py",
+      "lines": [
+        50,
+        98
+      ],
+      "symbol": "parse",
+      "url": "https://github.com/eyeseast/python-frontmatter/blob/d3bd94224dcbd304acd67ce6766de88b707343cd/frontmatter/__init__.py#L50-L98",
+      "upstream_blob": "e865cd0746bcff08e95fd1ae3ee77ff8bcb7e489",
+      "sha256": "df2402f397f7a2aec2de851d6a6eb6382d1fbe67159869fdfeb8b3a9196566a3"
+    },
+    {
+      "file": "source/03-util.py.L22-L32.txt",
+      "upstream_path": "frontmatter/util.py",
+      "lines": [
+        22,
+        32
+      ],
+      "symbol": "u",
+      "url": "https://github.com/eyeseast/python-frontmatter/blob/d3bd94224dcbd304acd67ce6766de88b707343cd/frontmatter/util.py#L22-L32",
+      "upstream_blob": "f7b8f5a56e151158b2ca3f841ca682e634b10f51",
+      "sha256": "74fd20e51bc417c1c53cf029bd931ba0e9dee2c314895a8107ad013f400f368f"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-unit_test.py.L125-L128.txt",
+      "upstream_path": "tests/unit_test.py",
+      "lines": [
+        125,
+        128
+      ],
+      "symbol": "FrontmatterTest.test_with_crlf_string",
+      "url": "https://github.com/eyeseast/python-frontmatter/blob/d3bd94224dcbd304acd67ce6766de88b707343cd/tests/unit_test.py#L125-L128",
+      "upstream_blob": "188fb4c0f79045424697213ca5c58148b9477273",
+      "sha256": "4e3630016facce3622a38bae9c0d994d9aa3887e6fe129fde26cc3b2ada18a30"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/eyeseast/python-frontmatter/blob/d3bd94224dcbd304acd67ce6766de88b707343cd/LICENSE",
+      "sha256": "2e6885df8cdba51ba3aefe34598e68856f1b2468d1e58c719614004b86fb43d5"
+    }
+  ]
+}

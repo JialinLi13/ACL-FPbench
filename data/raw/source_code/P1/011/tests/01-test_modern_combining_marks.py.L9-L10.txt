@@ -1,0 +1,2 @@
+def modern(text, **kwargs):
+    return slugify(text, allow_unicode=True, algorithm='modern', **kwargs)

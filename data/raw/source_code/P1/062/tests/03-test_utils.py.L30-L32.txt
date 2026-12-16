@@ -1,0 +1,3 @@
+@pytest.mark.parametrize("code", [0x41, 0x0A, 0x20, 0x10FFFD])
+def test_is_valid_entity_code_valid(code):
+    assert isValidEntityCode(code)

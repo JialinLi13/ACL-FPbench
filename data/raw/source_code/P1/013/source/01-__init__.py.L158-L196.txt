@@ -1,0 +1,39 @@
+def get(
+        obj: MutableMapping,
+        glob: Glob,
+        separator="/",
+        default: Any = _DEFAULT_SENTINEL
+) -> Union[MutableMapping, object, Callable]:
+    """
+    Given an object which contains only one possible match for the given glob,
+    return the value for the leaf matching the given glob.
+    If the glob is not found and a default is provided,
+    the default is returned.
+
+    If more than one leaf matches the glob, ValueError is raised. If the glob is
+    not found and a default is not provided, KeyError is raised.
+    """
+    if isinstance(glob, str) and glob == "/" or len(glob) == 0:
+        return obj
+
+    globlist = _split_path(glob, separator)
+
+    def f(_, pair, results):
+        (path_segments, found) = pair
+
+        if segments.match(path_segments, globlist):
+            results.append(found)
+        if len(results) > 1:
+            return False
+
+    results = segments.fold(obj, f, [])
+
+    if len(results) == 0:
+        if default is not _DEFAULT_SENTINEL:
+            return default
+
+        raise KeyError(glob)
+    elif len(results) > 1:
+        raise ValueError(f"dpath.get() globs must match only one leaf: {glob}")
+
+    return results[0]

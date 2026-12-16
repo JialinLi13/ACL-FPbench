@@ -1,0 +1,8 @@
+    def test_session(self):
+        s = server.Server()
+        mock_socket = self._get_mock_socket()
+        s.sockets['foo'] = mock_socket
+        with s.session('foo') as session:
+            assert session == {}
+            session['username'] = 'bar'
+        assert s.get_session('foo') == {'username': 'bar'}

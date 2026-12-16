@@ -1,0 +1,23 @@
+    def pop(self, key, *args):
+        if self._box_config["frozen_box"]:
+            raise BoxError("Box is frozen")
+
+        if args:
+            if len(args) != 1:
+                raise BoxError('pop() takes only one optional argument "default"')
+            try:
+                item = self.__getitem__(key, _ignore_default=True)
+            except (KeyError, IndexError):
+                return args[0]
+            else:
+                del self[key]
+                return item
+        try:
+            item = self[key]
+        except KeyError:
+            raise BoxKeyError(f"{key}") from None
+        else:
+            if key in self:
+                del self[key]
+            # else: a default_box returned a default without storing it, there is nothing to remove
+            return item

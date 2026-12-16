@@ -1,0 +1,3 @@
+    def _has(self, key: t.Hashable) -> bool:
+        # Use get method since it will take care of evicting expired keys.
+        return self._get(key, default=UNSET) is not UNSET

@@ -1,0 +1,38 @@
+    def test_batch_write_with_unprocessed(self):
+        picture_blob = b'FFD8FFD8'
+
+        items = []
+        for idx in range(10):
+            items.append(UserModel(
+                'daniel',
+                '{}'.format(idx),
+                picture=picture_blob,
+            ))
+
+        unprocessed_items = []
+        for idx in range(5, 10):
+            unprocessed_items.append({
+                'PutRequest': {
+                    'Item': {
+                        'custom_username': {STRING: 'daniel'},
+                        'user_id': {STRING: '{}'.format(idx)},
+                        'picture': {BINARY: base64.b64encode(picture_blob).decode(DEFAULT_ENCODING)}
+                    }
+                }
+            })
+
+        with patch(PATCH_METHOD) as req:
+            req.side_effect = [
+                {
+                    UNPROCESSED_ITEMS: {
+                        UserModel.Meta.table_name: unprocessed_items[:2],
+                    },
+                },
+                {},
+            ]
+
+            with UserModel.batch_write() as batch:
+                for item in items:
+                    batch.save(item)
+
+            self.assertEqual(len(req.mock_calls), 2)

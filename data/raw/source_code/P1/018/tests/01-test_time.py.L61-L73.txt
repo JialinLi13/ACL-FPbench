@@ -1,0 +1,13 @@
+def test_date_and_delta() -> None:
+    now = dt.datetime.now()
+    td = dt.timedelta
+    int_tests = (3, 29, 86399, 86400, 86401 * 30)
+    date_tests = [now - td(seconds=x) for x in int_tests]
+    td_tests = [td(seconds=x) for x in int_tests]
+    results = [(now - td(seconds=x), td(seconds=x)) for x in int_tests]
+    for t in (int_tests, date_tests, td_tests):
+        for arg, result in zip(t, results):
+            date, d = time._date_and_delta(arg)
+            assert_equal_datetime(date, result[0])
+            assert_equal_timedelta(d, result[1])
+    assert time._date_and_delta("NaN") == (None, "NaN")

@@ -1,0 +1,13 @@
+def invalidates_cache(func):
+    """Decorator that clears the cache before calling the decorated method."""
+
+    @wraps(func)
+    def wrapper(self, *args, **kwargs):
+        # core should encapsulates all the caching logic
+        # using getattr because before Settings init it's unset
+        core = getattr(self, "__core__", None)
+        if core:
+            core.clear_cache()
+        return func(self, *args, **kwargs)
+
+    return wrapper

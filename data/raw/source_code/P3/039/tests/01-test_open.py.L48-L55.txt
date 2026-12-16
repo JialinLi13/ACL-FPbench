@@ -1,0 +1,8 @@
+async def test_file_async_context_aexit_uses_configured_executor():
+    await asyncio.get_running_loop().shutdown_default_executor()
+
+    with ThreadPoolExecutor() as executor:
+        async with aioopen(TEST_FILE, executor=executor) as file:
+            pass
+
+    assert file.closed

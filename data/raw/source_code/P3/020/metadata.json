@@ -1,0 +1,72 @@
+{
+  "id": "P3-020",
+  "repository": "cdgriffith/Box",
+  "repository_id": 84624509,
+  "commit": "faddb385a3303812674b0cdf75f40ac1ed4eda17",
+  "committed_at": "2026-12-03T23:09:49-06:00",
+  "documentation": "https://github.com/cdgriffith/Box/blob/faddb385a3303812674b0cdf75f40ac1ed4eda17/README.rst",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-box_list.py.L97-L113.txt",
+      "upstream_path": "box/box_list.py",
+      "lines": [
+        97,
+        113
+      ],
+      "symbol": "BoxList.__delitem__",
+      "url": "https://github.com/cdgriffith/Box/blob/faddb385a3303812674b0cdf75f40ac1ed4eda17/box/box_list.py#L97-L113",
+      "upstream_blob": "2fbbe4fbbe97b70b54b7040421d8bda229bbc214",
+      "sha256": "0cdbfa23304729e1a246650f9f52144201a074ebb39084e0f4cf40617e260580",
+      "upstream_notice_lines": [
+        "# Copyright (c) 2017-2026 - Chris Griffith - MIT License"
+      ]
+    },
+    {
+      "file": "source/02-box_list.py.L295-L305.txt",
+      "upstream_path": "box/box_list.py",
+      "lines": [
+        295,
+        305
+      ],
+      "symbol": "BoxList._comment_after_delete",
+      "url": "https://github.com/cdgriffith/Box/blob/faddb385a3303812674b0cdf75f40ac1ed4eda17/box/box_list.py#L295-L305",
+      "upstream_blob": "2fbbe4fbbe97b70b54b7040421d8bda229bbc214",
+      "sha256": "bdbe30d4a9814eaa8430a5cc79432030ebb32f6bc2faa109d13bb0e2e40a5c60"
+    },
+    {
+      "file": "source/03-box_list.py.L285-L293.txt",
+      "upstream_path": "box/box_list.py",
+      "lines": [
+        285,
+        293
+      ],
+      "symbol": "BoxList._comment_reindex",
+      "url": "https://github.com/cdgriffith/Box/blob/faddb385a3303812674b0cdf75f40ac1ed4eda17/box/box_list.py#L285-L293",
+      "upstream_blob": "2fbbe4fbbe97b70b54b7040421d8bda229bbc214",
+      "sha256": "39e3e15cc0c5713e7b68b25063ab5e24130ae1a317aedbfd6694261e0b1b50b8"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_comments.py.L385-L391.txt",
+      "upstream_path": "test/test_comments.py",
+      "lines": [
+        385,
+        391
+      ],
+      "symbol": "TestEdgeCases.test_slice_delete_drops_removed_comments_and_moves_the_rest",
+      "url": "https://github.com/cdgriffith/Box/blob/faddb385a3303812674b0cdf75f40ac1ed4eda17/test/test_comments.py#L385-L391",
+      "upstream_blob": "feb1d0675d912e844a10f8154cb7f42ad30ea64d",
+      "sha256": "2e6303807740cfad45faaae739aa903d27bff8a6c6ff4286860f5e1b4024b14e"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/cdgriffith/Box/blob/faddb385a3303812674b0cdf75f40ac1ed4eda17/LICENSE",
+      "sha256": "542d08d55cd7e491d4533db39fb888903655d266f49928b81acd3e46b6bec89c"
+    }
+  ]
+}

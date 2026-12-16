@@ -1,0 +1,7 @@
+    def _generate_ack_id(self, sid, callback):
+        """Generate a unique identifier for an ACK packet."""
+        if sid not in self.callbacks:
+            self.callbacks[sid] = {0: itertools.count(1)}
+        id = next(self.callbacks[sid][0])
+        self.callbacks[sid][id] = callback
+        return id

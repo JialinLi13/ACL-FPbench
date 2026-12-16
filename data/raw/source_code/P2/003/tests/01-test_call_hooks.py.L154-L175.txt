@@ -1,0 +1,22 @@
+def test_runner_replaced_on_exception(monkeypatch):
+    monkeypatch.setenv("PYTHONPATH", BUILDSYS_PKGS)
+
+    runner = Mock(wraps=default_subprocess_runner)
+    hooks = get_hooks("pkg1", runner=runner)
+
+    hooks.get_requires_for_build_wheel()
+    runner.assert_called_once()
+    runner.reset_mock()
+
+    runner2 = Mock(wraps=default_subprocess_runner)
+    try:
+        with hooks.subprocess_runner(runner2):
+            hooks.get_requires_for_build_wheel()
+            runner2.assert_called_once()
+            runner2.reset_mock()
+            raise RuntimeError()
+    except RuntimeError:
+        pass
+
+    hooks.get_requires_for_build_wheel()
+    runner.assert_called_once()

@@ -1,0 +1,57 @@
+{
+  "id": "P3-027",
+  "repository": "dynaconf/dynaconf",
+  "repository_id": 40736676,
+  "commit": "db44f4ad21d36f25add485f1d1665edf9ba7b2ba",
+  "committed_at": "2026-11-09T09:03:14-03:00",
+  "documentation": "https://github.com/dynaconf/dynaconf/blob/db44f4ad21d36f25add485f1d1665edf9ba7b2ba/README.md",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-nodes.py.L51-L55.txt",
+      "upstream_path": "dynaconf/nodes.py",
+      "lines": [
+        51,
+        55
+      ],
+      "symbol": "DataDict.__init__",
+      "url": "https://github.com/dynaconf/dynaconf/blob/db44f4ad21d36f25add485f1d1665edf9ba7b2ba/dynaconf/nodes.py#L51-L55",
+      "upstream_blob": "5cf982099448e9afec4f4a7d99e922c2e614245f",
+      "sha256": "a74e881780ad84f74bb8e16a031bccb295d19548c4e339b3cd7f7c93df02de17"
+    },
+    {
+      "file": "source/02-nodes.py.L92-L99.txt",
+      "upstream_path": "dynaconf/nodes.py",
+      "lines": [
+        92,
+        99
+      ],
+      "symbol": "DataDict.__deepcopy__",
+      "url": "https://github.com/dynaconf/dynaconf/blob/db44f4ad21d36f25add485f1d1665edf9ba7b2ba/dynaconf/nodes.py#L92-L99",
+      "upstream_blob": "5cf982099448e9afec4f4a7d99e922c2e614245f",
+      "sha256": "0a01b852c01afbcf352fd7e6c8f9e4c1dcad058ee6a84ed49718eada09cb7292"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_nodes.py.L267-L285.txt",
+      "upstream_path": "tests/test_nodes.py",
+      "lines": [
+        267,
+        285
+      ],
+      "symbol": "TestDataDict.test_deepcopy_does_not_traverse_core",
+      "url": "https://github.com/dynaconf/dynaconf/blob/db44f4ad21d36f25add485f1d1665edf9ba7b2ba/tests/test_nodes.py#L267-L285",
+      "upstream_blob": "e0d6a25d7ce9688aad593242de1cd85f29a9ea16",
+      "sha256": "012e6623f71ee8ac56d58979562bf85a6ff4cf9897c001eab26af87f6054f502"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/dynaconf/dynaconf/blob/db44f4ad21d36f25add485f1d1665edf9ba7b2ba/LICENSE",
+      "sha256": "5571dfd391f3eeec1374b910105cb8b3b2f871bde627a25ceb2be844f0a0eb97"
+    }
+  ]
+}

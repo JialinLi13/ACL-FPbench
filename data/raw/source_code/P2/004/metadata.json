@@ -1,0 +1,57 @@
+{
+  "id": "P2-004",
+  "repository": "pytest-dev/iniconfig",
+  "repository_id": 66012563,
+  "commit": "3ea727eafdc787a008a9ba5f481abd4623607941",
+  "committed_at": "2026-12-15T13:22:12+01:00",
+  "documentation": "https://github.com/pytest-dev/iniconfig/blob/3ea727eafdc787a008a9ba5f481abd4623607941/README.rst",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-__init__.py.L76-L82.txt",
+      "upstream_path": "src/iniconfig/__init__.py",
+      "lines": [
+        76,
+        82
+      ],
+      "symbol": "SectionWrapper.__iter__",
+      "url": "https://github.com/pytest-dev/iniconfig/blob/3ea727eafdc787a008a9ba5f481abd4623607941/src/iniconfig/__init__.py#L76-L82",
+      "upstream_blob": "ee65826d94603b8dac7c6e67bddd5dd879d440d0",
+      "sha256": "16fc3f9044831d6016dfcf95d20904a74aeda1e777d8d29b6a17e7e4bdfaa465"
+    },
+    {
+      "file": "source/02-__init__.py.L180-L182.txt",
+      "upstream_path": "src/iniconfig/__init__.py",
+      "lines": [
+        180,
+        182
+      ],
+      "symbol": "IniConfig.lineof",
+      "url": "https://github.com/pytest-dev/iniconfig/blob/3ea727eafdc787a008a9ba5f481abd4623607941/src/iniconfig/__init__.py#L180-L182",
+      "upstream_blob": "ee65826d94603b8dac7c6e67bddd5dd879d440d0",
+      "sha256": "715064cd3be47d7ec18a218f12e4841c09385c974b6edd5ed5d3bbbc8ec52e93"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_iniconfig.py.L253-L269.txt",
+      "upstream_path": "testing/test_iniconfig.py",
+      "lines": [
+        253,
+        269
+      ],
+      "symbol": "test_iter_file_order",
+      "url": "https://github.com/pytest-dev/iniconfig/blob/3ea727eafdc787a008a9ba5f481abd4623607941/testing/test_iniconfig.py#L253-L269",
+      "upstream_blob": "0772593ace3e87545afa319c2e647a7c6e621a0b",
+      "sha256": "153ec232a70062cfb1d7a91b27cb7dc7b2da2715b1c0a3361b9cfdfc5582bace"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/pytest-dev/iniconfig/blob/3ea727eafdc787a008a9ba5f481abd4623607941/LICENSE",
+      "sha256": "3409fa91f7ace557894632676656e32264fe5ef7581535725dc9a23774551bd4"
+    }
+  ]
+}

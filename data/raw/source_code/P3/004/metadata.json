@@ -1,0 +1,69 @@
+{
+  "id": "P3-004",
+  "repository": "dgilland/cacheout",
+  "repository_id": 117295087,
+  "commit": "b5cd36680ae95a5ce0ce7c836b445b5feb855f96",
+  "committed_at": "2026-12-13T21:49:38-05:00",
+  "documentation": "https://github.com/dgilland/cacheout/blob/b5cd36680ae95a5ce0ce7c836b445b5feb855f96/README.rst",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-cache.py.L633-L655.txt",
+      "upstream_path": "src/cacheout/cache.py",
+      "lines": [
+        633,
+        655
+      ],
+      "symbol": "Cache.get_ttl",
+      "url": "https://github.com/dgilland/cacheout/blob/b5cd36680ae95a5ce0ce7c836b445b5feb855f96/src/cacheout/cache.py#L633-L655",
+      "upstream_blob": "5b93b8d0d49298413ba958a36f672bb3a60cab05",
+      "sha256": "7c4fd561bd9464d1dbccabc0a579a5671ea732e9c6e261cfe8c31e4503c3a585"
+    },
+    {
+      "file": "source/02-cache.py.L307-L309.txt",
+      "upstream_path": "src/cacheout/cache.py",
+      "lines": [
+        307,
+        309
+      ],
+      "symbol": "Cache._has",
+      "url": "https://github.com/dgilland/cacheout/blob/b5cd36680ae95a5ce0ce7c836b445b5feb855f96/src/cacheout/cache.py#L307-L309",
+      "upstream_blob": "5b93b8d0d49298413ba958a36f672bb3a60cab05",
+      "sha256": "ad3f49f5b8c5ad502a7e4b28f27bccbbecabfd03b7b3bb053566196c5856bb0c"
+    },
+    {
+      "file": "source/03-cache.py.L340-L367.txt",
+      "upstream_path": "src/cacheout/cache.py",
+      "lines": [
+        340,
+        367
+      ],
+      "symbol": "Cache._get",
+      "url": "https://github.com/dgilland/cacheout/blob/b5cd36680ae95a5ce0ce7c836b445b5feb855f96/src/cacheout/cache.py#L340-L367",
+      "upstream_blob": "5b93b8d0d49298413ba958a36f672bb3a60cab05",
+      "sha256": "297246bf346844d5b667468653b01fddca42a1d8d0047c2ad67a41c4d5787c65"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_cache.py.L409-L420.txt",
+      "upstream_path": "tests/test_cache.py",
+      "lines": [
+        409,
+        420
+      ],
+      "symbol": "test_cache_get_ttl_uses_deadline_refreshed_by_read_callback",
+      "url": "https://github.com/dgilland/cacheout/blob/b5cd36680ae95a5ce0ce7c836b445b5feb855f96/tests/test_cache.py#L409-L420",
+      "upstream_blob": "bba422578cebf5e06a1880206ec8f9acc5c50be0",
+      "sha256": "0afca6685a6e963c3833f1e535903854d4f38e5d8ff2d935324a60d691095422"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE.rst",
+      "url": "https://github.com/dgilland/cacheout/blob/b5cd36680ae95a5ce0ce7c836b445b5feb855f96/LICENSE.rst",
+      "sha256": "1bba57c33cce44a00d2edf0794e14bd0c6dc1569a4e78d834c8f4103b8e9623f"
+    }
+  ]
+}

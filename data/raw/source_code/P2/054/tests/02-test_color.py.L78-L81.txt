@@ -1,0 +1,4 @@
+def test_from_triplet() -> None:
+    assert Color.from_triplet(ColorTriplet(0x10, 0x20, 0x30)) == Color(
+        "#102030", ColorType.TRUECOLOR, None, ColorTriplet(0x10, 0x20, 0x30)
+    )

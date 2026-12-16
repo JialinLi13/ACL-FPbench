@@ -1,0 +1,69 @@
+{
+  "id": "P3-044",
+  "repository": "getsentry/responses",
+  "repository_id": 14437755,
+  "commit": "7b247c346828f26dccda1e2156db517854172052",
+  "committed_at": "2026-12-03T23:11:42-08:00",
+  "documentation": "https://github.com/getsentry/responses/blob/7b247c346828f26dccda1e2156db517854172052/README.rst",
+  "license": "Apache-2.0",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-__init__.py.L981-L1001.txt",
+      "upstream_path": "responses/__init__.py",
+      "lines": [
+        981,
+        1001
+      ],
+      "symbol": "RequestsMock.upsert",
+      "url": "https://github.com/getsentry/responses/blob/7b247c346828f26dccda1e2156db517854172052/responses/__init__.py#L981-L1001",
+      "upstream_blob": "5b1546a3a7997278bb79d281ed682999167340b2",
+      "sha256": "661bfd3bf2ad8a73e2793e4c843537eb9717a016283e195612d0b84ff12a4b9c"
+    },
+    {
+      "file": "source/02-__init__.py.L955-L979.txt",
+      "upstream_path": "responses/__init__.py",
+      "lines": [
+        955,
+        979
+      ],
+      "symbol": "RequestsMock.replace",
+      "url": "https://github.com/getsentry/responses/blob/7b247c346828f26dccda1e2156db517854172052/responses/__init__.py#L955-L979",
+      "upstream_blob": "5b1546a3a7997278bb79d281ed682999167340b2",
+      "sha256": "98828d524f878b159b809ad98f7ad15a8897b334415970c84822e9a5a46f0e85"
+    },
+    {
+      "file": "source/03-registries.py.L66-L72.txt",
+      "upstream_path": "responses/registries.py",
+      "lines": [
+        66,
+        72
+      ],
+      "symbol": "FirstMatchRegistry.replace",
+      "url": "https://github.com/getsentry/responses/blob/7b247c346828f26dccda1e2156db517854172052/responses/registries.py#L66-L72",
+      "upstream_blob": "fcf481a880c9bcc0efbdfe6492470041b531219c",
+      "sha256": "a06ee61c61f17e5bed5f5c8cb9be15b5739194bfa6287ff93266f2a7f0689aeb"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_responses.py.L216-L251.txt",
+      "upstream_path": "responses/tests/test_responses.py",
+      "lines": [
+        216,
+        251
+      ],
+      "symbol": "test_upsert_replace",
+      "url": "https://github.com/getsentry/responses/blob/7b247c346828f26dccda1e2156db517854172052/responses/tests/test_responses.py#L216-L251",
+      "upstream_blob": "bc8f1e0459f24e1022551e2cc00ac52a6243eab9",
+      "sha256": "04ed92cde015c6b3d92289ba878e28176a118fe8215d63215b5caaa40719020d"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/getsentry/responses/blob/7b247c346828f26dccda1e2156db517854172052/LICENSE",
+      "sha256": "489ecb70b4447c034a10978a4b08da015c9bd9fa95ca3aeaf219d9815416a67c"
+    }
+  ]
+}

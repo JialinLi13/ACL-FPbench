@@ -1,0 +1,34 @@
+    def _get_next_id(self):
+        """
+        Return the ID for a newly inserted document.
+        """
+
+        # If we already know the next ID
+        if self._next_id is not None:
+            next_id = self._next_id
+            self._next_id = next_id + 1
+
+            return next_id
+
+        # Determine the next document ID by finding out the max ID value
+        # of the current table documents
+
+        # Read the table documents
+        table = self._read_table()
+
+        # If the table is empty, set the initial ID
+        if not table:
+            next_id = 1
+            self._next_id = next_id + 1
+
+            return next_id
+
+        # Determine the next ID based on the maximum ID that's currently in use
+        max_id = max(self.document_id_class(i) for i in table.keys())
+        next_id = max_id + 1
+
+        # The next ID we will return AFTER this call needs to be larger than
+        # the current next ID we calculated
+        self._next_id = next_id + 1
+
+        return next_id

@@ -1,0 +1,21 @@
+    def _task_done_callback(self, key: Hashable, task: "asyncio.Task[_R]") -> None:
+        self.__pending_tasks.pop(task, None)
+        cache_item = self.__cache.get(key)
+        if cache_item is None or cache_item.task is not task:
+            return
+
+        # We must use the private attribute instead of `exception()`
+        # so asyncio does not set `task.__log_traceback = False` on
+        # the false assumption that the caller read the task Exception
+        if task.cancelled() or task._exception is not None:
+            self.__cache.pop(key, None)
+            return
+
+        if self.__ttl is not None:
+            effective_ttl = self.__ttl
+            if self.__jitter is not None:
+                effective_ttl += random.uniform(0, self.__jitter)
+            loop = asyncio.get_running_loop()
+            cache_item.later_call = loop.call_later(
+                effective_ttl, self.__cache.pop, key, None
+            )

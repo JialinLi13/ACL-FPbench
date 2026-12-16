@@ -1,0 +1,6 @@
+def test_build_sdist_unsupported():
+    hooks = get_hooks("pkg1")
+    with TemporaryDirectory() as sdistdir:
+        with modified_env({"PYTHONPATH": BUILDSYS_PKGS}):
+            with pytest.raises(UnsupportedOperation):
+                hooks.build_sdist(sdistdir, {"test_unsupported": True})

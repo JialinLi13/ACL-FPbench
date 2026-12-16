@@ -1,0 +1,17 @@
+def register_field(
+    django_field: Union[str, type[DjangoField]], python_type: Any
+) -> None:
+    """
+    Tells ModelSchema which python type to use for a django model field.
+
+    `django_field` is either:
+     - a field class, e.g. `register_field(MyIDField, str)` - applies to that
+       class and its subclasses, takes priority over internal type names
+     - an internal type name (`field.get_internal_type()`), e.g.
+       `register_field("VectorField", list[float])`
+    """
+    if isinstance(django_field, type) and issubclass(django_field, DjangoField):
+        FIELD_CLASS_TYPES[django_field] = python_type
+    else:
+        # internal type name (any other key is stored as before)
+        TYPES[django_field] = python_type

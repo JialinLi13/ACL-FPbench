@@ -1,0 +1,19 @@
+@pytest.mark.parametrize("input_dict", multidicts)
+def test_multidict_proxy(input_dict):
+    class ListSchema(Schema):
+        foos = fields.List(fields.Str())
+
+    class StrSchema(Schema):
+        foos = fields.Str()
+
+    # this MultiDictProxy is aware that "foos" is a list field and will
+    # therefore produce a list with __getitem__
+    list_wrapped_multidict = MultiDictProxy(input_dict, ListSchema())
+
+    # this MultiDictProxy is under the impression that "foos" is just a string
+    # and it should return "a" or "b"
+    # the decision between "a" and "b" in this case belongs to the framework
+    str_wrapped_multidict = MultiDictProxy(input_dict, StrSchema())
+
+    assert list_wrapped_multidict["foos"] == ["a", "b"]
+    assert str_wrapped_multidict["foos"] in ("a", "b")

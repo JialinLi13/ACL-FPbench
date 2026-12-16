@@ -1,0 +1,10 @@
+    @is_linked_to_previous.setter
+    def is_linked_to_previous(self, value: bool) -> None:
+        new_state = bool(value)
+        # ---do nothing when value is not being changed---
+        if new_state == self.is_linked_to_previous:
+            return
+        if new_state is True:
+            self._drop_definition()
+        else:
+            self._add_definition()

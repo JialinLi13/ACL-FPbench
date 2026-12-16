@@ -1,0 +1,6 @@
+def test_aot_integer_assignment_updates_list_storage() -> None:
+    doc = parse("[[a]]\nx = 1\n[[a]]\nx = 2\n")
+    doc["a"][0] = {"x": 3}
+    assert doc["a"] == [{"x": 3}, {"x": 2}]
+    assert json.loads(json.dumps(doc)) == doc.unwrap()
+    assert parse(doc.as_string()).unwrap() == doc.unwrap()

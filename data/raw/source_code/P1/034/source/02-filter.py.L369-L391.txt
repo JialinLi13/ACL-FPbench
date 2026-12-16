@@ -1,0 +1,23 @@
+    def _find_with_query_operand(
+        self, datum: DatumInContext, found: list[DatumInContext]
+    ) -> list[DatumInContext]:
+        """Compare the values found by the target to those found by the query operand.
+
+        RFC 9535 section 2.3.5.2.2 says that two empty nodelists are equal,
+        and that an empty nodelist is not equal to any value.
+        """
+
+        # `find()` has already handled the existence test (`None`) and negation (`!`).
+        op = t.cast(StringOperator | t.Literal["=~"], self.op)
+        values = [match.value for match in self.value.find(datum)]
+        if not found or not values:
+            # Nothing is equal to `null`, to `false`, or to anything else.
+            if EQUALITY_ONLY_OPERATOR_MAP[op](not found and not values):
+                return found or [datum]
+            return []
+
+        return [
+            match
+            for match in found
+            if any(_compare(op, match.value, value) for value in values)
+        ]

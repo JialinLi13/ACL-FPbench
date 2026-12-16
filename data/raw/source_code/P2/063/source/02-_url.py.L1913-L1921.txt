@@ -1,0 +1,9 @@
+    @cached_property
+    def explicit_port(self) -> int | None:
+        """Port part of URL, without scheme-based fallback.
+
+        None for relative URLs or URLs without explicit port.
+
+        """
+        self._cache_netloc()
+        return self._cache["explicit_port"]

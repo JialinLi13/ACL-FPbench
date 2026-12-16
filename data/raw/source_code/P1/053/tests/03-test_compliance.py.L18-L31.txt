@@ -1,0 +1,14 @@
+def _compliance_tests(requested_test_type):
+    for full_path in _walk_files():
+        if full_path.endswith('.json'):
+            for given, test_type, test_data in load_cases(full_path):
+                t = test_data
+                # Benchmark tests aren't run as part of the normal
+                # test suite, so we only care about 'result' and
+                # 'error' test_types.
+                if test_type == 'result' and test_type == requested_test_type:
+                    yield (given, t['expression'],
+                           t['result'], os.path.basename(full_path))
+                elif test_type == 'error' and test_type == requested_test_type:
+                    yield (given, t['expression'],
+                           t['error'], os.path.basename(full_path))

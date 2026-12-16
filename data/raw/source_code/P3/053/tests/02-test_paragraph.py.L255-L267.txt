@@ -1,0 +1,13 @@
+    @pytest.fixture(
+        params=[
+            ("w:p", "w:p"),
+            ("w:p/w:pPr", "w:p/w:pPr"),
+            ('w:p/w:r/w:t"foobar"', "w:p"),
+            ('w:p/(w:pPr, w:r/w:t"foobar")', "w:p/w:pPr"),
+        ]
+    )
+    def clear_fixture(self, request):
+        initial_cxml, expected_cxml = request.param
+        paragraph = Paragraph(element(initial_cxml), None)
+        expected_xml = xml(expected_cxml)
+        return paragraph, expected_xml

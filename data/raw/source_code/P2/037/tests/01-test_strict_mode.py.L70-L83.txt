@@ -1,0 +1,14 @@
+def test_strict_mode_ignores_unmarked_coroutine(pytester: Pytester):
+    pytester.makeini("[pytest]\nasyncio_default_fixture_loop_scope = function")
+    pytester.makepyfile(dedent("""\
+        import pytest
+
+        async def test_anything():
+            pass
+        """))
+    result = pytester.runpytest("--asyncio-mode=strict", "-W default", "--assert=plain")
+    if pytest_version >= (8, 4, 0):
+        result.assert_outcomes(failed=1, skipped=0, warnings=0)
+    else:
+        result.assert_outcomes(skipped=1, warnings=1)
+    result.stdout.fnmatch_lines(["*async def functions are not natively supported*"])

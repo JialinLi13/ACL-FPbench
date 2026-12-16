@@ -1,0 +1,19 @@
+def _OneLineResult(result):
+  """Returns result serialized to a single line string."""
+  # TODO(dbieber): Ensure line is fewer than eg 120 characters.
+  if isinstance(result, str):
+    return str(result).replace('\n', ' ')
+
+  # TODO(dbieber): Show a small amount of usage information about the function
+  # or module if it fits cleanly on the line.
+  if inspect.isfunction(result):
+    return f'<function {result.__name__}>'
+
+  if inspect.ismodule(result):
+    return f'<module {result.__name__}>'
+
+  try:
+    # Don't force conversion to ascii.
+    return json.dumps(result, ensure_ascii=False)
+  except (TypeError, ValueError):
+    return str(result).replace('\n', ' ')

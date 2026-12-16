@@ -1,0 +1,6 @@
+    def remove(self, mock: MockType) -> None:
+        index = self._find_index(mock)
+        mock_item = self.cache[index]
+        if mock_item.patch:
+            mock_item.patch.stop()
+        del self.cache[index]

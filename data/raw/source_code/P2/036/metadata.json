@@ -1,0 +1,69 @@
+{
+  "id": "P2-036",
+  "repository": "pytest-dev/pytest-asyncio",
+  "repository_id": 33756412,
+  "commit": "522da152a4dca343770ff0b73eb1c4102b32b746",
+  "committed_at": "2026-12-09T19:30:07Z",
+  "documentation": "https://github.com/pytest-dev/pytest-asyncio/blob/522da152a4dca343770ff0b73eb1c4102b32b746/README.rst",
+  "license": "Apache-2.0",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-plugin.py.L589-L606.txt",
+      "upstream_path": "pytest_asyncio/plugin.py",
+      "lines": [
+        589,
+        606
+      ],
+      "symbol": "PytestAsyncioFunction._loop_scope",
+      "url": "https://github.com/pytest-dev/pytest-asyncio/blob/522da152a4dca343770ff0b73eb1c4102b32b746/pytest_asyncio/plugin.py#L589-L606",
+      "upstream_blob": "32b1a834e512231aaf42a8f4826d6d992ba1e351",
+      "sha256": "58fd578ac9061297b836dccf8fd67b36d1c1ca8d3ba17aa9a6b8a1ff336efd00"
+    },
+    {
+      "file": "source/02-plugin.py.L952-L977.txt",
+      "upstream_path": "pytest_asyncio/plugin.py",
+      "lines": [
+        952,
+        977
+      ],
+      "symbol": "_parse_asyncio_marker",
+      "url": "https://github.com/pytest-dev/pytest-asyncio/blob/522da152a4dca343770ff0b73eb1c4102b32b746/pytest_asyncio/plugin.py#L952-L977",
+      "upstream_blob": "32b1a834e512231aaf42a8f4826d6d992ba1e351",
+      "sha256": "f66911fe63b18f8855a342a0ce6b88b870c55e8d30709228864204982444dddf"
+    },
+    {
+      "file": "source/03-plugin.py.L992-L993.txt",
+      "upstream_path": "pytest_asyncio/plugin.py",
+      "lines": [
+        992,
+        993
+      ],
+      "symbol": "_get_default_test_loop_scope",
+      "url": "https://github.com/pytest-dev/pytest-asyncio/blob/522da152a4dca343770ff0b73eb1c4102b32b746/pytest_asyncio/plugin.py#L992-L993",
+      "upstream_blob": "32b1a834e512231aaf42a8f4826d6d992ba1e351",
+      "sha256": "bbf83583b770bd42fac3ff2f23281a7ddb2b7328d1b6995b2e24805b47cfe8bd"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_asyncio_mark.py.L160-L188.txt",
+      "upstream_path": "tests/test_asyncio_mark.py",
+      "lines": [
+        160,
+        188
+      ],
+      "symbol": "test_asyncio_marker_uses_marker_loop_scope_even_if_config_is_set",
+      "url": "https://github.com/pytest-dev/pytest-asyncio/blob/522da152a4dca343770ff0b73eb1c4102b32b746/tests/test_asyncio_mark.py#L160-L188",
+      "upstream_blob": "a04240b47d68cc0dab487ecc8e96588eed72eaa5",
+      "sha256": "606cc6adb7551e6cb8dadf2cb407a64fb6ed99fe7ad60aed3197c0cc31cc4c81"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/pytest-dev/pytest-asyncio/blob/522da152a4dca343770ff0b73eb1c4102b32b746/LICENSE",
+      "sha256": "a8ad31b1c3f40dca5a84119351b8fa8ddc868edd77fad8a8ebf6d8f2d16fa4ae"
+    }
+  ]
+}

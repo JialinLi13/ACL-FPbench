@@ -1,0 +1,83 @@
+{
+  "id": "P2-031",
+  "repository": "jd/tenacity",
+  "repository_id": 65468547,
+  "commit": "72a0d432ffbd14ef7f5d8d41798a3c296db53cfd",
+  "committed_at": "2026-12-01T20:03:26Z",
+  "documentation": "https://github.com/jd/tenacity/blob/72a0d432ffbd14ef7f5d8d41798a3c296db53cfd/doc/source/index.rst",
+  "license": "Apache-2.0",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-__init__.py.L472-L500.txt",
+      "upstream_path": "tenacity/__init__.py",
+      "lines": [
+        472,
+        500
+      ],
+      "symbol": "BaseRetrying._post_stop_check_actions",
+      "url": "https://github.com/jd/tenacity/blob/72a0d432ffbd14ef7f5d8d41798a3c296db53cfd/tenacity/__init__.py#L472-L500",
+      "upstream_blob": "89eeca6e2bb8b0c36320e4b497e7e78d530aa64b",
+      "sha256": "53be82a591a113781f84259ca736cfe8a8a8dcc38057d641c0bdeb3f4775405b",
+      "upstream_notice_lines": [
+        "# Copyright 2016-2018 Julien Danjou",
+        "# Copyright 2017 Elisey Zanko",
+        "# Copyright 2016 Étienne Bersac",
+        "# Copyright 2016 Joshua Harlow",
+        "# Copyright 2013-2014 Ray Holder",
+        "# Licensed under the Apache License, Version 2.0 (the \"License\");",
+        "# you may not use this file except in compliance with the License.",
+        "# You may obtain a copy of the License at",
+        "# http://www.apache.org/licenses/LICENSE-2.0",
+        "# distributed under the License is distributed on an \"AS IS\" BASIS,",
+        "# See the License for the specific language governing permissions and",
+        "# limitations under the License."
+      ]
+    },
+    {
+      "file": "source/02-__init__.py.L206-L217.txt",
+      "upstream_path": "tenacity/__init__.py",
+      "lines": [
+        206,
+        217
+      ],
+      "symbol": "RetryError.reraise",
+      "url": "https://github.com/jd/tenacity/blob/72a0d432ffbd14ef7f5d8d41798a3c296db53cfd/tenacity/__init__.py#L206-L217",
+      "upstream_blob": "89eeca6e2bb8b0c36320e4b497e7e78d530aa64b",
+      "sha256": "7e57fe9ddcc10a0c3faf173dd1ab818510cd5ebfe99073eb7176f24fd51aa526"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_tenacity.py.L1986-L1999.txt",
+      "upstream_path": "tests/test_tenacity.py",
+      "lines": [
+        1986,
+        1999
+      ],
+      "symbol": "TestReraiseExceptions.test_reraise_by_default",
+      "url": "https://github.com/jd/tenacity/blob/72a0d432ffbd14ef7f5d8d41798a3c296db53cfd/tests/test_tenacity.py#L1986-L1999",
+      "upstream_blob": "577720ec7cf0a48b9b2909e45ddde29235f460ac",
+      "sha256": "8afe052405ca56e255f1fbed496c5058c322e3f1400071bd07f399870627b096",
+      "upstream_notice_lines": [
+        "# Copyright 2016–2021 Julien Danjou",
+        "# Copyright 2016 Joshua Harlow",
+        "# Copyright 2013 Ray Holder",
+        "# Licensed under the Apache License, Version 2.0 (the \"License\");",
+        "# you may not use this file except in compliance with the License.",
+        "# You may obtain a copy of the License at",
+        "# http://www.apache.org/licenses/LICENSE-2.0",
+        "# distributed under the License is distributed on an \"AS IS\" BASIS,",
+        "# See the License for the specific language governing permissions and",
+        "# limitations under the License."
+      ]
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/jd/tenacity/blob/72a0d432ffbd14ef7f5d8d41798a3c296db53cfd/LICENSE",
+      "sha256": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd"
+    }
+  ]
+}

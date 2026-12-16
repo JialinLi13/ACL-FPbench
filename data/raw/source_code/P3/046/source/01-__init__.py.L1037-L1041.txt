@@ -1,0 +1,5 @@
+    def __exit__(self, type: Any, value: Any, traceback: Any) -> None:
+        try:
+            self.stop(allow_assert=True)
+        finally:
+            self.reset()

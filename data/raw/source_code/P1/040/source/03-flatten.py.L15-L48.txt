@@ -1,0 +1,34 @@
+def _flatten_list(
+    ls: Any,
+    base_dict: Any,
+    base_key: str,
+    separator: str,
+    indexes: bool,
+) -> Any:
+    new_dict = base_dict
+    for i, value in enumerate(ls):
+        new_key = f"{base_key}[{i}]"
+        if isinstance(value, Mapping):
+            # nested items are written directly into new_dict
+            _flatten_item(
+                value,
+                base_dict=new_dict,
+                base_key=new_key,
+                separator=separator,
+                indexes=indexes,
+            )
+        elif isinstance(value, (list, tuple)):
+            _flatten_list(
+                value,
+                base_dict=new_dict,
+                base_key=new_key,
+                separator=separator,
+                indexes=indexes,
+            )
+        else:
+            if new_key in new_dict:
+                raise KeyError(
+                    f"Invalid key: {new_key!r}, key already in flatten dict."
+                )
+            new_dict[new_key] = value
+    return new_dict

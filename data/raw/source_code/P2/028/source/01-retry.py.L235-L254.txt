@@ -1,0 +1,20 @@
+    def __init__(
+        self,
+        message: str | None = None,
+        match: str | re.Pattern[str] | None = None,
+    ) -> None:
+        if message is not None and match is not None:
+            raise TypeError(
+                f"{self.__class__.__name__}() takes either 'message' or 'match', not both"
+            )
+
+        if message is None and match is None:
+            raise TypeError(
+                f"{self.__class__.__name__}() missing 1 required argument 'message' or 'match'"
+            )
+
+        self.message = message
+        self.match: re.Pattern[str] | None = (
+            re.compile(match) if match is not None else None
+        )
+        super().__init__(self._check)

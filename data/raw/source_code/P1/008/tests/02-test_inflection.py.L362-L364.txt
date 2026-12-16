@@ -1,0 +1,3 @@
+@pytest.mark.parametrize(("before", "titleized"), MIXTURE_TO_TITLEIZED)
+def test_titleize(before: str, titleized: str) -> None:
+    assert titleized == inflection.titleize(before)

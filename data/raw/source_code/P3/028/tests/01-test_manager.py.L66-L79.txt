@@ -1,0 +1,14 @@
+    def test_pre_disconnect(self):
+        sid1 = self.bm.connect('123', '/foo')
+        sid2 = self.bm.connect('456', '/foo')
+        assert self.bm.is_connected(sid1, '/foo')
+        assert self.bm.pre_disconnect(sid1, '/foo') == '123'
+        assert self.bm.pending_disconnect == {'/foo': [sid1]}
+        assert not self.bm.is_connected(sid1, '/foo')
+        assert self.bm.pre_disconnect(sid2, '/foo') == '456'
+        assert self.bm.pending_disconnect == {'/foo': [sid1, sid2]}
+        assert not self.bm.is_connected(sid2, '/foo')
+        self.bm.disconnect(sid1, '/foo')
+        assert self.bm.pending_disconnect == {'/foo': [sid2]}
+        self.bm.disconnect(sid2, '/foo')
+        assert self.bm.pending_disconnect == {}

@@ -1,0 +1,57 @@
+{
+  "id": "P1-047",
+  "repository": "PyCQA/isort",
+  "repository_id": 12550138,
+  "commit": "09dcdcbb4c5e33aa068c26bb9420f081a66ca506",
+  "committed_at": "2026-12-08T08:19:24Z",
+  "documentation": "https://github.com/PyCQA/isort/blob/09dcdcbb4c5e33aa068c26bb9420f081a66ca506/README.md",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-wrap.py.L76-L176.txt",
+      "upstream_path": "isort/wrap.py",
+      "lines": [
+        76,
+        176
+      ],
+      "symbol": "line",
+      "url": "https://github.com/PyCQA/isort/blob/09dcdcbb4c5e33aa068c26bb9420f081a66ca506/isort/wrap.py#L76-L176",
+      "upstream_blob": "7fdb5de31d90fa2599284a07d0f87feed159835a",
+      "sha256": "d581e52d170baa1cec449aeb7a9e0cdd5aa25eea9fd44f182116fed4dbb46510"
+    },
+    {
+      "file": "source/02-wrap.py.L10-L12.txt",
+      "upstream_path": "isort/wrap.py",
+      "lines": [
+        10,
+        12
+      ],
+      "symbol": "_is_wrapped",
+      "url": "https://github.com/PyCQA/isort/blob/09dcdcbb4c5e33aa068c26bb9420f081a66ca506/isort/wrap.py#L10-L12",
+      "upstream_blob": "7fdb5de31d90fa2599284a07d0f87feed159835a",
+      "sha256": "ac7a9ae2e6ec7f3141976d15378880c55616054fbc4bc0518388c827ae3e313f"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_wrap.py.L55-L63.txt",
+      "upstream_path": "tests/unit/test_wrap.py",
+      "lines": [
+        55,
+        63
+      ],
+      "symbol": "test_line_already_wrapped_statement_is_left_alone",
+      "url": "https://github.com/PyCQA/isort/blob/09dcdcbb4c5e33aa068c26bb9420f081a66ca506/tests/unit/test_wrap.py#L55-L63",
+      "upstream_blob": "168fbf8aa5cc75c351cd6a5f1cf1e7f127ee47e2",
+      "sha256": "d3068a30bd319e435f51e15f91a265006511937c43d51df95522a83bd13e9527"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/PyCQA/isort/blob/09dcdcbb4c5e33aa068c26bb9420f081a66ca506/LICENSE",
+      "sha256": "063294001c3d523dbacbab9dd54ac229982756ccaf592ca53240b2b0cdd82065"
+    }
+  ]
+}

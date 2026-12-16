@@ -1,0 +1,7 @@
+def leaf(thing):
+    """
+    Return True if thing is a leaf, otherwise False.
+    """
+    leaves = (bytes, str, int, float, bool, type(None))
+
+    return isinstance(thing, leaves)

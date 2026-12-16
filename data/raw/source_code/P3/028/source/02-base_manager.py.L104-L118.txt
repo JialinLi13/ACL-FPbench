@@ -1,0 +1,15 @@
+    def is_connected(self, sid, namespace):
+        if (
+            namespace in self.pending_connect
+            and sid in self.pending_connect[namespace]
+        ) or (
+            namespace in self.pending_disconnect
+            and sid in self.pending_disconnect[namespace]
+        ):
+            # the client is in the process of connecting or disconnecting
+            return False
+        try:
+            return self.rooms[namespace][None][sid] is not None
+        except KeyError:
+            pass
+        return False

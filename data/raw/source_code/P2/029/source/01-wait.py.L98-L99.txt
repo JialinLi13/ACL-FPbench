@@ -1,0 +1,2 @@
+    def __init__(self, *strategies: "WaitBaseT") -> None:
+        self.wait_funcs = strategies

@@ -1,0 +1,69 @@
+{
+  "id": "P2-023",
+  "repository": "pytest-dev/pytest-mock",
+  "repository_id": 21923259,
+  "commit": "e14c12494ee10320db924963085c041276a51408",
+  "committed_at": "2026-12-15T08:26:51+01:00",
+  "documentation": "https://github.com/pytest-dev/pytest-mock/blob/e14c12494ee10320db924963085c041276a51408/README.rst",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-plugin.py.L199-L257.txt",
+      "upstream_path": "src/pytest_mock/plugin.py",
+      "lines": [
+        199,
+        257
+      ],
+      "symbol": "MockerFixture.spy",
+      "url": "https://github.com/pytest-dev/pytest-mock/blob/e14c12494ee10320db924963085c041276a51408/src/pytest_mock/plugin.py#L199-L257",
+      "upstream_blob": "71e5c2bf28d70f41fbd72e60364124a1c3560c48",
+      "sha256": "a7b83acbfd683689c648eda4fa04601f4587b0933517b18e1ee4230dc3a8bf80"
+    },
+    {
+      "file": "source/02-plugin.py.L102-L107.txt",
+      "upstream_path": "src/pytest_mock/plugin.py",
+      "lines": [
+        102,
+        107
+      ],
+      "symbol": "_reset_spy",
+      "url": "https://github.com/pytest-dev/pytest-mock/blob/e14c12494ee10320db924963085c041276a51408/src/pytest_mock/plugin.py#L102-L107",
+      "upstream_blob": "71e5c2bf28d70f41fbd72e60364124a1c3560c48",
+      "sha256": "9ce4b45b3d9b4f1ff2001b7acab8c092108500bcd8a54c1b60f7a46c2f102e03"
+    },
+    {
+      "file": "source/03-plugin.py.L325-L352.txt",
+      "upstream_path": "src/pytest_mock/plugin.py",
+      "lines": [
+        325,
+        352
+      ],
+      "symbol": "MockerFixture._Patcher.object",
+      "url": "https://github.com/pytest-dev/pytest-mock/blob/e14c12494ee10320db924963085c041276a51408/src/pytest_mock/plugin.py#L325-L352",
+      "upstream_blob": "71e5c2bf28d70f41fbd72e60364124a1c3560c48",
+      "sha256": "80b8a6efc0c12d97d512b7273b00318f425987e059d5f8b54f7aba2fab351afd"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_pytest_mock.py.L898-L916.txt",
+      "upstream_path": "tests/test_pytest_mock.py",
+      "lines": [
+        898,
+        916
+      ],
+      "symbol": "TestSpyReturnIter.test_duplicates_iterator_when_enabled",
+      "url": "https://github.com/pytest-dev/pytest-mock/blob/e14c12494ee10320db924963085c041276a51408/tests/test_pytest_mock.py#L898-L916",
+      "upstream_blob": "8921e6db328b3b5eeb28c3a18dfd791817fd07b4",
+      "sha256": "b1430a899c99614e2f3fc6b61aa1981dbe0237e650ca7f1ae3eced32d114a51f"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/pytest-dev/pytest-mock/blob/e14c12494ee10320db924963085c041276a51408/LICENSE",
+      "sha256": "b5cdf9221033a63366515bde3e85b52c1fb2db293c1d9857784c5563a54419c3"
+    }
+  ]
+}

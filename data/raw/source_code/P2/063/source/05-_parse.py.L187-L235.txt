@@ -1,0 +1,49 @@
+@lru_cache  # match the same size as urlsplit
+def split_netloc(
+    netloc: str,
+) -> tuple[str | None, str | None, str | None, int | None]:
+    """Split netloc into username, password, host and port.
+
+    An empty username is None, see split_netloc_rfc() for RFC 3986 mode.
+    """
+    if "@" not in netloc:
+        username: str | None = None
+        password: str | None = None
+        hostinfo = netloc
+    else:
+        userinfo, _, hostinfo = netloc.rpartition("@")
+        username, have_password, password = userinfo.partition(":")
+        if not have_password:
+            password = None
+
+    if "[" in hostinfo:
+        if hostinfo[0] != "[" or hostinfo.count("[") > 1 or hostinfo.count("]") > 1:
+            raise ValueError("Invalid IPv6 URL")
+        _, _, bracketed = hostinfo.partition("[")
+        hostname, _, port_str = bracketed.partition("]")
+        # Defense-in-depth: after ']' only ':port' or empty is valid.
+        # split_url() should have already rejected invalid suffixes,
+        # but guard here too for callers that use split_netloc() directly.
+        if port_str and port_str[0] != ":":
+            raise ValueError("Invalid IPv6 URL")
+        _, _, port_str = port_str.partition(":")
+        if hostname[:1] in ("v", "V"):
+            # An IPvFuture address keeps its brackets: without them it would
+            # read as a reg-name. IPv6 addresses never start with "v".
+            hostname = f"[{hostname}]"
+    else:
+        hostname, _, port_str = hostinfo.partition(":")
+
+    if not port_str:
+        return username or None, password, hostname or None, None
+
+    # RFC 3986 section 3.2.3 defines the port as *DIGIT, i.e. ASCII digits
+    # only. int() is more permissive and would accept a leading '+',
+    # surrounding whitespace, underscore digit separators and non-ASCII
+    # decimal digits, so reject those before converting.
+    if not (port_str.isascii() and port_str.isdigit()):
+        raise ValueError("Invalid URL: port can't be converted to integer")
+    port = int(port_str)
+    if not (0 <= port <= 65535):
+        raise ValueError("Port out of range 0-65535")
+    return username or None, password, hostname or None, port

@@ -1,0 +1,69 @@
+{
+  "id": "P1-040",
+  "repository": "fabiocaccamo/python-benedict",
+  "repository_id": 187202744,
+  "commit": "0c7c8a450a05a75975e09c101ac8680ae52c836c",
+  "committed_at": "2026-11-28T02:17:19-08:00",
+  "documentation": "https://github.com/fabiocaccamo/python-benedict/blob/0c7c8a450a05a75975e09c101ac8680ae52c836c/README.md",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-flatten.py.L51-L85.txt",
+      "upstream_path": "benedict/core/flatten.py",
+      "lines": [
+        51,
+        85
+      ],
+      "symbol": "_flatten_item",
+      "url": "https://github.com/fabiocaccamo/python-benedict/blob/0c7c8a450a05a75975e09c101ac8680ae52c836c/benedict/core/flatten.py#L51-L85",
+      "upstream_blob": "ac6e08ddb32e7c519ffede4e21b36351e22e73d6",
+      "sha256": "1285f0a28bb8964e9fef2b54f0b7f7e4526ad0ed708f4f4a19ac169d6b403879"
+    },
+    {
+      "file": "source/02-flatten.py.L9-L12.txt",
+      "upstream_path": "benedict/core/flatten.py",
+      "lines": [
+        9,
+        12
+      ],
+      "symbol": "_flatten_key",
+      "url": "https://github.com/fabiocaccamo/python-benedict/blob/0c7c8a450a05a75975e09c101ac8680ae52c836c/benedict/core/flatten.py#L9-L12",
+      "upstream_blob": "ac6e08ddb32e7c519ffede4e21b36351e22e73d6",
+      "sha256": "c83c8e71038d46c0ed3f74d6828b175f168629b4e2b47b87485e2063f49e2451"
+    },
+    {
+      "file": "source/03-flatten.py.L15-L48.txt",
+      "upstream_path": "benedict/core/flatten.py",
+      "lines": [
+        15,
+        48
+      ],
+      "symbol": "_flatten_list",
+      "url": "https://github.com/fabiocaccamo/python-benedict/blob/0c7c8a450a05a75975e09c101ac8680ae52c836c/benedict/core/flatten.py#L15-L48",
+      "upstream_blob": "ac6e08ddb32e7c519ffede4e21b36351e22e73d6",
+      "sha256": "bb6a5f2c8f095dd2e0085eee40700834300273e519cd8b21884bc6c88da3c840"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_flatten.py.L47-L53.txt",
+      "upstream_path": "tests/core/test_flatten.py",
+      "lines": [
+        47,
+        53
+      ],
+      "symbol": "flatten_test_case.test_flatten_with_falsy_parent_keys_and_indexed_lists",
+      "url": "https://github.com/fabiocaccamo/python-benedict/blob/0c7c8a450a05a75975e09c101ac8680ae52c836c/tests/core/test_flatten.py#L47-L53",
+      "upstream_blob": "2436c0a70bc624f0ef02939bea171a9e61d64750",
+      "sha256": "2c848ec26662b3e5bda167b7f9c004181f29e8a87af552ca22dae71bddeb772d"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE.txt",
+      "url": "https://github.com/fabiocaccamo/python-benedict/blob/0c7c8a450a05a75975e09c101ac8680ae52c836c/LICENSE.txt",
+      "sha256": "5a77d45ffc75469bf4ab822ec539288f61a1d3a26b7d25fe60714f8ef3035051"
+    }
+  ]
+}

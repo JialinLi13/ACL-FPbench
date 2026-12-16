@@ -1,0 +1,32 @@
+def test_check_dependencies(
+    mocker: pytest_mock.MockerFixture, package_test_flit: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    get_requires_sdist = mocker.patch('pyproject_hooks.BuildBackendHookCaller.get_requires_for_build_sdist')
+    get_requires_wheel = mocker.patch('pyproject_hooks.BuildBackendHookCaller.get_requires_for_build_wheel')
+
+    monkeypatch.setattr(importlib.metadata, 'distribution', _nothing_installed)
+
+    builder = build.ProjectBuilder(package_test_flit)
+
+    side_effects: list[list[str] | type[pyproject_hooks.BackendUnavailable]] = [
+        [],
+        ['something'],
+        pyproject_hooks.BackendUnavailable,
+    ]
+
+    get_requires_sdist.side_effect = copy.copy(side_effects)
+    get_requires_wheel.side_effect = copy.copy(side_effects)
+
+    # requires = []
+    assert builder.check_dependencies('sdist') == {('flit_core<4,>=2',)}
+    assert builder.check_dependencies('wheel') == {('flit_core<4,>=2',)}
+
+    # requires = ['something']
+    assert builder.check_dependencies('sdist') == {('flit_core<4,>=2',), ('something',)}
+    assert builder.check_dependencies('wheel') == {('flit_core<4,>=2',), ('something',)}
+
+    # BackendUnavailable
+    with pytest.raises(build.BuildBackendException):
+        builder.check_dependencies('sdist')
+    with pytest.raises(build.BuildBackendException):
+        not builder.check_dependencies('wheel')

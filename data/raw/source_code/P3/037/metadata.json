@@ -1,0 +1,69 @@
+{
+  "id": "P3-037",
+  "repository": "aio-libs/janus",
+  "repository_id": 37076376,
+  "commit": "a5f6b21db7eb10105a3d1af086ddac9771ee2942",
+  "committed_at": "2026-12-14T04:21:35Z",
+  "documentation": "https://github.com/aio-libs/janus/blob/a5f6b21db7eb10105a3d1af086ddac9771ee2942/README.rst",
+  "license": "Apache-2.0",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-__init__.py.L539-L568.txt",
+      "upstream_path": "janus/__init__.py",
+      "lines": [
+        539,
+        568
+      ],
+      "symbol": "_AsyncQueueProxy.put",
+      "url": "https://github.com/aio-libs/janus/blob/a5f6b21db7eb10105a3d1af086ddac9771ee2942/janus/__init__.py#L539-L568",
+      "upstream_blob": "d359e21a5665c1e89b67843ca6f93e05e63c5e87",
+      "sha256": "4d46cea0f4e634dfb88b6641cc1027d7dea49773d0e923ba914931dd6043bc43"
+    },
+    {
+      "file": "source/02-__init__.py.L590-L619.txt",
+      "upstream_path": "janus/__init__.py",
+      "lines": [
+        590,
+        619
+      ],
+      "symbol": "_AsyncQueueProxy.get",
+      "url": "https://github.com/aio-libs/janus/blob/a5f6b21db7eb10105a3d1af086ddac9771ee2942/janus/__init__.py#L590-L619",
+      "upstream_blob": "d359e21a5665c1e89b67843ca6f93e05e63c5e87",
+      "sha256": "1ae7c5404684f3d72212037f84d095353dae9d2a24e462f8d26f29e1c41b0512"
+    },
+    {
+      "file": "source/03-__init__.py.L242-L244.txt",
+      "upstream_path": "janus/__init__.py",
+      "lines": [
+        242,
+        244
+      ],
+      "symbol": "Queue._put_internal",
+      "url": "https://github.com/aio-libs/janus/blob/a5f6b21db7eb10105a3d1af086ddac9771ee2942/janus/__init__.py#L242-L244",
+      "upstream_blob": "d359e21a5665c1e89b67843ca6f93e05e63c5e87",
+      "sha256": "99a34d3f2fdc5bf1af51cb026ffacde3931110a7ee77602bd7992509819b47c2"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_async.py.L402-L428.txt",
+      "upstream_path": "tests/test_async.py",
+      "lines": [
+        402,
+        428
+      ],
+      "symbol": "TestQueuePut.test_put_cancelled_race",
+      "url": "https://github.com/aio-libs/janus/blob/a5f6b21db7eb10105a3d1af086ddac9771ee2942/tests/test_async.py#L402-L428",
+      "upstream_blob": "45864f6e354cfe46ff20d407970257f5965a1128",
+      "sha256": "74ab959ce9818e2212ce3c1f2644b06769b725ab4b9ba988d7a19ff7af8f5f7a"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/aio-libs/janus/blob/a5f6b21db7eb10105a3d1af086ddac9771ee2942/LICENSE",
+      "sha256": "8b177cccb6ddec12a9fc97bd49e7e2bbcd92464625624bd8bdbfad799ae606e9"
+    }
+  ]
+}

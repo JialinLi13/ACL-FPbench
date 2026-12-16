@@ -1,0 +1,18 @@
+    @functools.cached_property
+    def _loop_scope(self) -> _ScopeName:
+        """
+        Return the scope of the asyncio event loop this item is run in.
+
+        The effective scope is determined lazily. It is identical to to the
+        `loop_scope` value of the closest `asyncio` pytest marker. If no such
+        marker is present, the the loop scope is determined by the configuration
+        value of `asyncio_default_test_loop_scope`, instead.
+        """
+        marker = self.get_closest_marker("asyncio")
+        assert marker is not None
+        default_loop_scope = _get_default_test_loop_scope(self.config)
+        loop_scope, _ = _parse_asyncio_marker(marker, self.nodeid)
+        if loop_scope is None:
+            return default_loop_scope
+        else:
+            return loop_scope

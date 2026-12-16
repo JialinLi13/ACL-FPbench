@@ -1,0 +1,6 @@
+    def append_col(self, col, header=None):
+        """Adds a column to the :class:`Dataset`.
+        See :method:`Dataset.insert_col` for additional documentation.
+        """
+
+        self.rpush_col(col, header)

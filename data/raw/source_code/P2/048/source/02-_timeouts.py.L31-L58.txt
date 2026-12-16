@@ -1,0 +1,28 @@
+def move_on_after(
+    seconds: float,
+    *,
+    shield: bool = False,
+) -> trio.CancelScope:
+    """Use as a context manager to create a cancel scope whose deadline is
+    set to now + *seconds*.
+
+    The deadline of the cancel scope is calculated upon entering.
+
+    Args:
+      seconds (float): The timeout.
+      shield (bool): Initial value for the `~trio.CancelScope.shield` attribute
+          of the newly created cancel scope.
+
+    Raises:
+      ValueError: if ``seconds`` is less than zero or NaN.
+
+    """
+    # duplicate validation logic to have the correct parameter name
+    if seconds < 0:
+        raise ValueError("`seconds` must be non-negative")
+    if math.isnan(seconds):
+        raise ValueError("`seconds` must not be NaN")
+    return trio.CancelScope(
+        shield=shield,
+        relative_deadline=seconds,
+    )

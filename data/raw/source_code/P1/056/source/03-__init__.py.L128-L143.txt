@@ -1,0 +1,16 @@
+def checks(text: str, encoding: str = "utf-8") -> bool:
+    """
+    Check if a text (binary or unicode) has a frontmatter,
+    return True if exists, False otherwise.
+
+    If it contains a frontmatter but it is empty, return True as well.
+
+    .. doctest::
+
+        >>> with open('tests/yaml/hello-world.txt') as f:
+        ...     frontmatter.checks(f.read())
+        True
+
+    """
+    text = u(text, encoding)
+    return detect_format(text, handlers) != None

@@ -1,0 +1,9 @@
+    @property
+    def siblings(self) -> Sequence[Self]:
+        """Get siblings of the node.
+
+        Gets the whole group of siblings, including self.
+        """
+        if not self.parent:
+            return [self]
+        return self.parent.children

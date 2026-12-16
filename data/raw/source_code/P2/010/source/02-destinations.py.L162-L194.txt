@@ -1,0 +1,33 @@
+    def write_to_fs(
+        self,
+        scheme: Scheme,
+        path: str,
+        stream: BinaryIO,
+        is_executable: bool,
+    ) -> RecordEntry:
+        """Write contents of ``stream`` to the correct location on the filesystem.
+
+        :param scheme: scheme to write the file in (like "purelib", "platlib" etc).
+        :param path: path within that scheme
+        :param stream: contents of the file
+        :param is_executable: whether the file should be made executable
+
+        - Ensures that an existing file is not being overwritten.
+        - Hashes the written content, to determine the entry in the ``RECORD`` file.
+        """
+        target_path = self._path_with_destdir(scheme, path)
+        if not self.overwrite_existing and target_path.exists():
+            message = f"File already exists: {target_path!s}"
+            raise FileExistsError(message)
+
+        parent_folder = target_path.parent
+        if not parent_folder.exists():
+            parent_folder.mkdir(parents=True)
+
+        with target_path.open("wb") as f:
+            hash_, size = copyfileobj_with_hashing(stream, f, self.hash_algorithm)
+
+        if is_executable:
+            make_file_executable(target_path)
+
+        return RecordEntry(path, Hash(self.hash_algorithm, hash_), size)

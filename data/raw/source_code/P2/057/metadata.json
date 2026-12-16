@@ -1,0 +1,69 @@
+{
+  "id": "P2-057",
+  "repository": "jiaaro/pydub",
+  "repository_id": 1692604,
+  "commit": "505ea50a17ce31e548137ea3b3dab425a3de05b5",
+  "committed_at": "2026-12-09T16:31:20-06:00",
+  "documentation": "https://github.com/jiaaro/pydub/blob/505ea50a17ce31e548137ea3b3dab425a3de05b5/README.markdown",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-audio_segment.py.L1251-L1277.txt",
+      "upstream_path": "pydub/audio_segment.py",
+      "lines": [
+        1251,
+        1277
+      ],
+      "symbol": "AudioSegment.append",
+      "url": "https://github.com/jiaaro/pydub/blob/505ea50a17ce31e548137ea3b3dab425a3de05b5/pydub/audio_segment.py#L1251-L1277",
+      "upstream_blob": "3b9e2881230f861d29d8b904f9941388f29bca3b",
+      "sha256": "2fa49ec7c49e78d6c4d29711746e6af1bbf70203ece573455f49bd892cf12b81"
+    },
+    {
+      "file": "source/02-audio_segment.py.L434-L443.txt",
+      "upstream_path": "pydub/audio_segment.py",
+      "lines": [
+        434,
+        443
+      ],
+      "symbol": "AudioSegment._sync",
+      "url": "https://github.com/jiaaro/pydub/blob/505ea50a17ce31e548137ea3b3dab425a3de05b5/pydub/audio_segment.py#L434-L443",
+      "upstream_blob": "3b9e2881230f861d29d8b904f9941388f29bca3b",
+      "sha256": "17518538d618a89345a264642f442dd021faa6fc2de438e30191190f371049c6"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test.py.L311-L314.txt",
+      "upstream_path": "test/test.py",
+      "lines": [
+        311,
+        314
+      ],
+      "symbol": "AudioSegmentTests.test_too_long_crossfade",
+      "url": "https://github.com/jiaaro/pydub/blob/505ea50a17ce31e548137ea3b3dab425a3de05b5/test/test.py#L311-L314",
+      "upstream_blob": "2da3d0faae46d03e28d179a711a85276ed68edf2",
+      "sha256": "af589bc7090aac2c2800960c88220cd9e402eb9bc1e2f36af4f1c72a6247e62c"
+    },
+    {
+      "file": "tests/02-test.py.L304-L309.txt",
+      "upstream_path": "test/test.py",
+      "lines": [
+        304,
+        309
+      ],
+      "symbol": "AudioSegmentTests.test_append",
+      "url": "https://github.com/jiaaro/pydub/blob/505ea50a17ce31e548137ea3b3dab425a3de05b5/test/test.py#L304-L309",
+      "upstream_blob": "2da3d0faae46d03e28d179a711a85276ed68edf2",
+      "sha256": "b145acc27f4744eab83257fdc8a75893e73e6349235e5904f97b0c125dbba3a3"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/jiaaro/pydub/blob/505ea50a17ce31e548137ea3b3dab425a3de05b5/LICENSE",
+      "sha256": "ae856536224cc7a389e968771fc5f259814bdd0da63539cf72282adbaef6897a"
+    }
+  ]
+}

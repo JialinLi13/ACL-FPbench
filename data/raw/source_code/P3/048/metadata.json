@@ -1,0 +1,69 @@
+{
+  "id": "P3-048",
+  "repository": "vitalik/django-ninja",
+  "repository_id": 265194554,
+  "commit": "b0f2287986aca39cd9d8cd8b568381d3f883d11f",
+  "committed_at": "2026-12-12T22:56:44+02:00",
+  "documentation": "https://github.com/vitalik/django-ninja/blob/b0f2287986aca39cd9d8cd8b568381d3f883d11f/README.md",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-main.py.L447-L501.txt",
+      "upstream_path": "ninja/main.py",
+      "lines": [
+        447,
+        501
+      ],
+      "symbol": "NinjaAPI.add_router",
+      "url": "https://github.com/vitalik/django-ninja/blob/b0f2287986aca39cd9d8cd8b568381d3f883d11f/ninja/main.py#L447-L501",
+      "upstream_blob": "1d08a9d9df8c3b7c09bbcc6ab4f074766e575077",
+      "sha256": "cd560e78675bb81ca05d5945da053f796ebc10dcc452b91477a77c6f8f987ff8"
+    },
+    {
+      "file": "source/02-main.py.L520-L582.txt",
+      "upstream_path": "ninja/main.py",
+      "lines": [
+        520,
+        582
+      ],
+      "symbol": "NinjaAPI._get_bound_routers",
+      "url": "https://github.com/vitalik/django-ninja/blob/b0f2287986aca39cd9d8cd8b568381d3f883d11f/ninja/main.py#L520-L582",
+      "upstream_blob": "1d08a9d9df8c3b7c09bbcc6ab4f074766e575077",
+      "sha256": "38b8e4d5135ffedacff5c2744d45a73150e19b8e6e86ffe4dd521a8b6197cbcc"
+    },
+    {
+      "file": "source/03-router.py.L683-L763.txt",
+      "upstream_path": "ninja/router.py",
+      "lines": [
+        683,
+        763
+      ],
+      "symbol": "Router.build_routers",
+      "url": "https://github.com/vitalik/django-ninja/blob/b0f2287986aca39cd9d8cd8b568381d3f883d11f/ninja/router.py#L683-L763",
+      "upstream_blob": "ceaf3d34c7ab5e34c8ec799dfb1d07106d718805",
+      "sha256": "d5540cc5b344b0384907475b66ab9cc0d28002d52d7e79bf0ae199218e17ad8d"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_api_instance.py.L52-L70.txt",
+      "upstream_path": "tests/test_api_instance.py",
+      "lines": [
+        52,
+        70
+      ],
+      "symbol": "test_reuse_router_with_url_name_prefix",
+      "url": "https://github.com/vitalik/django-ninja/blob/b0f2287986aca39cd9d8cd8b568381d3f883d11f/tests/test_api_instance.py#L52-L70",
+      "upstream_blob": "32d08c8ecdcc45871590e6dadedf907ededeeb00",
+      "sha256": "74c38586ccd36be83c233603b521b6d865dc101ac65fa81dddcadae641ea52a8"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/vitalik/django-ninja/blob/b0f2287986aca39cd9d8cd8b568381d3f883d11f/LICENSE",
+      "sha256": "9954b5d977b5b91eac7581ec1ab7c1a708d035e866da584f72fd37734135dbe9"
+    }
+  ]
+}

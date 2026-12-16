@@ -1,0 +1,5 @@
+def test_search_negative_index():
+    d = {'a': {'b': [1, 2, 3]}}
+    res = dpath.search(d, 'a/b/-1')
+
+    assert res == dpath.search(d, "a/b/2")

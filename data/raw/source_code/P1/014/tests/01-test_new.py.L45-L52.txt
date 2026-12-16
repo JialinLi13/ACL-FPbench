@@ -1,0 +1,8 @@
+def test_set_list_with_dict_int_ambiguity():
+    d = {"list": [{"root": {"1": {"k": None}}}]}
+
+    dpath.new(d, "list/0/root/1/k", "new")
+
+    expected = {"list": [{"root": {"1": {"k": "new"}}}]}
+
+    assert d == expected

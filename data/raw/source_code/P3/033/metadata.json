@@ -1,0 +1,57 @@
+{
+  "id": "P3-033",
+  "repository": "miguelgrinberg/python-engineio",
+  "repository_id": 37830040,
+  "commit": "003d29137eac2630bce435f946c28f5c2cfa1a19",
+  "committed_at": "2026-12-11T17:03:06Z",
+  "documentation": "https://github.com/miguelgrinberg/python-engineio/blob/003d29137eac2630bce435f946c28f5c2cfa1a19/README.md",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-socket.py.L132-L136.txt",
+      "upstream_path": "src/engineio/socket.py",
+      "lines": [
+        132,
+        136
+      ],
+      "symbol": "Socket.schedule_ping",
+      "url": "https://github.com/miguelgrinberg/python-engineio/blob/003d29137eac2630bce435f946c28f5c2cfa1a19/src/engineio/socket.py#L132-L136",
+      "upstream_blob": "077975d8c159188a6130d33163dd6bcd68e147a9",
+      "sha256": "fe316639159cd70d34cdb911a055fc1a0056ff15615b8460a1ab6593c95e9372"
+    },
+    {
+      "file": "source/02-socket.py.L138-L142.txt",
+      "upstream_path": "src/engineio/socket.py",
+      "lines": [
+        138,
+        142
+      ],
+      "symbol": "Socket._send_ping",
+      "url": "https://github.com/miguelgrinberg/python-engineio/blob/003d29137eac2630bce435f946c28f5c2cfa1a19/src/engineio/socket.py#L138-L142",
+      "upstream_blob": "077975d8c159188a6130d33163dd6bcd68e147a9",
+      "sha256": "21861287bd38dedcb34c5d7a2aba3b427cddb013d8f6a5d91d47383805de9bd6"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_socket.py.L124-L133.txt",
+      "upstream_path": "tests/common/test_socket.py",
+      "lines": [
+        124,
+        133
+      ],
+      "symbol": "TestSocket.test_schedule_ping_closed_socket",
+      "url": "https://github.com/miguelgrinberg/python-engineio/blob/003d29137eac2630bce435f946c28f5c2cfa1a19/tests/common/test_socket.py#L124-L133",
+      "upstream_blob": "20d13b2aa552e4e78221209bccb89dc4dfc72b54",
+      "sha256": "c2b9da24acc038a9898a59b00f32600742c1441f77f5de420da47ff362fafd2f"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/miguelgrinberg/python-engineio/blob/003d29137eac2630bce435f946c28f5c2cfa1a19/LICENSE",
+      "sha256": "c9e97d3dbc1fbbcdb4f7808b282cd646db887aff4f5313fe6bbe8d4c31405a9c"
+    }
+  ]
+}

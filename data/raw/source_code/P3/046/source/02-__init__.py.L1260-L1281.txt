@@ -1,0 +1,22 @@
+    def stop(self, allow_assert: bool = True) -> None:
+        if self._patcher:
+            # prevent stopping unstarted patchers
+            self._patcher.stop()
+
+            # once patcher is stopped, clean it. This is required to create a new
+            # fresh patcher on self.start()
+            self._patcher = None
+
+        if not self.assert_all_requests_are_fired:
+            return
+
+        if not allow_assert:
+            return
+
+        not_called = [m for m in self.registered() if m.call_count == 0]
+        if not_called:
+            raise AssertionError(
+                "Not all requests have been executed {!r}".format(
+                    [(match.method, match.url) for match in not_called]
+                )
+            )

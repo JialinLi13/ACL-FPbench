@@ -1,0 +1,3 @@
+def _is_wrapped(statement: str) -> bool:
+    """Whether ``statement`` already wraps its import list in parentheses."""
+    return "(" in statement.split("#", 1)[0]

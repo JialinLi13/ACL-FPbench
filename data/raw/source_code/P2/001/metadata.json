@@ -1,0 +1,69 @@
+{
+  "id": "P2-001",
+  "repository": "pypa/pyproject-hooks",
+  "repository_id": 97123531,
+  "commit": "184c9f56a87ede1276a5b33f5024204adb792cd2",
+  "committed_at": "2026-09-16T09:49:00+01:00",
+  "documentation": "https://github.com/pypa/pyproject-hooks/blob/184c9f56a87ede1276a5b33f5024204adb792cd2/README.rst",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-_in_process.py.L166-L187.txt",
+      "upstream_path": "src/pyproject_hooks/_in_process/_in_process.py",
+      "lines": [
+        166,
+        187
+      ],
+      "symbol": "prepare_metadata_for_build_wheel",
+      "url": "https://github.com/pypa/pyproject-hooks/blob/184c9f56a87ede1276a5b33f5024204adb792cd2/src/pyproject_hooks/_in_process/_in_process.py#L166-L187",
+      "upstream_blob": "22d558825c8e67800d16fd09c762ef0f79187098",
+      "sha256": "516a673b2354667c400bf2df6648096aa1aeb8972fa25670020b6813e915e582"
+    },
+    {
+      "file": "source/02-_in_process.py.L233-L248.txt",
+      "upstream_path": "src/pyproject_hooks/_in_process/_in_process.py",
+      "lines": [
+        233,
+        248
+      ],
+      "symbol": "_get_wheel_metadata_from_wheel",
+      "url": "https://github.com/pypa/pyproject-hooks/blob/184c9f56a87ede1276a5b33f5024204adb792cd2/src/pyproject_hooks/_in_process/_in_process.py#L233-L248",
+      "upstream_blob": "22d558825c8e67800d16fd09c762ef0f79187098",
+      "sha256": "1f2a80516cb39ee4437473183b5edab5356a6ec456619afe3b801046d53db329"
+    },
+    {
+      "file": "source/03-_in_process.py.L221-L230.txt",
+      "upstream_path": "src/pyproject_hooks/_in_process/_in_process.py",
+      "lines": [
+        221,
+        230
+      ],
+      "symbol": "_dist_info_files",
+      "url": "https://github.com/pypa/pyproject-hooks/blob/184c9f56a87ede1276a5b33f5024204adb792cd2/src/pyproject_hooks/_in_process/_in_process.py#L221-L230",
+      "upstream_blob": "22d558825c8e67800d16fd09c762ef0f79187098",
+      "sha256": "e0976c42be8679975b60dec3519e8a13d0816ff7875a36f4289915c5757f9bd6"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_hook_fallbacks.py.L43-L49.txt",
+      "upstream_path": "tests/test_hook_fallbacks.py",
+      "lines": [
+        43,
+        49
+      ],
+      "symbol": "test_prepare_metadata_for_build_wheel",
+      "url": "https://github.com/pypa/pyproject-hooks/blob/184c9f56a87ede1276a5b33f5024204adb792cd2/tests/test_hook_fallbacks.py#L43-L49",
+      "upstream_blob": "d8cd97708a8b01b922cbb20e1d7834882beecce9",
+      "sha256": "753e2ce682723dcf6658ff73c19c807a291f217521cb1cfd4fd4b6d1c2b04e24"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/pypa/pyproject-hooks/blob/184c9f56a87ede1276a5b33f5024204adb792cd2/LICENSE",
+      "sha256": "1b22b049b5267d6dfc23a67bf4a84d8ec04b9fdfb1a51d360e42b4342c8b4154"
+    }
+  ]
+}

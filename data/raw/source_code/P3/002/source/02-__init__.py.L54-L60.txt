@@ -1,0 +1,7 @@
+    def cancel_task(self) -> None:
+        # Repeated cancellation can interrupt asynchronous finally cleanup.
+        # uncancel() can clear the request and resume work.
+        if self.cancel_requested and self.task.cancelling():
+            return
+        self.cancel_requested = True
+        self.task.cancel()

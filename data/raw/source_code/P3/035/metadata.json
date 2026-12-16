@@ -1,0 +1,57 @@
+{
+  "id": "P3-035",
+  "repository": "aio-libs/janus",
+  "repository_id": 37076376,
+  "commit": "a5f6b21db7eb10105a3d1af086ddac9771ee2942",
+  "committed_at": "2026-12-14T04:21:35Z",
+  "documentation": "https://github.com/aio-libs/janus/blob/a5f6b21db7eb10105a3d1af086ddac9771ee2942/README.rst",
+  "license": "Apache-2.0",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-__init__.py.L145-L178.txt",
+      "upstream_path": "janus/__init__.py",
+      "lines": [
+        145,
+        178
+      ],
+      "symbol": "Queue.shutdown",
+      "url": "https://github.com/aio-libs/janus/blob/a5f6b21db7eb10105a3d1af086ddac9771ee2942/janus/__init__.py#L145-L178",
+      "upstream_blob": "d359e21a5665c1e89b67843ca6f93e05e63c5e87",
+      "sha256": "0a37bbce5136cb7e5c4a71b312798e9f480c1a879c6f808c71be3f80c8aa0eb2"
+    },
+    {
+      "file": "source/02-__init__.py.L590-L619.txt",
+      "upstream_path": "janus/__init__.py",
+      "lines": [
+        590,
+        619
+      ],
+      "symbol": "_AsyncQueueProxy.get",
+      "url": "https://github.com/aio-libs/janus/blob/a5f6b21db7eb10105a3d1af086ddac9771ee2942/janus/__init__.py#L590-L619",
+      "upstream_blob": "d359e21a5665c1e89b67843ca6f93e05e63c5e87",
+      "sha256": "1ae7c5404684f3d72212037f84d095353dae9d2a24e462f8d26f29e1c41b0512"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_async.py.L467-L476.txt",
+      "upstream_path": "tests/test_async.py",
+      "lines": [
+        467,
+        476
+      ],
+      "symbol": "TestQueueShutdown.test_shutdown_nonempty",
+      "url": "https://github.com/aio-libs/janus/blob/a5f6b21db7eb10105a3d1af086ddac9771ee2942/tests/test_async.py#L467-L476",
+      "upstream_blob": "45864f6e354cfe46ff20d407970257f5965a1128",
+      "sha256": "56c943f52c0cdecf7119cb711c4a3cf9d1866d43bc9e042f3cad4ee82e714380"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/aio-libs/janus/blob/a5f6b21db7eb10105a3d1af086ddac9771ee2942/LICENSE",
+      "sha256": "8b177cccb6ddec12a9fc97bd49e7e2bbcd92464625624bd8bdbfad799ae606e9"
+    }
+  ]
+}

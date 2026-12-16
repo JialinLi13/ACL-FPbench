@@ -1,0 +1,69 @@
+{
+  "id": "P1-002",
+  "repository": "wireservice/agate",
+  "repository_id": 19147961,
+  "commit": "2717a5c6de4cfe7ff7fba344bc0ad2bc462c451f",
+  "committed_at": "2026-11-08T23:53:04-05:00",
+  "documentation": "https://github.com/wireservice/agate/blob/2717a5c6de4cfe7ff7fba344bc0ad2bc462c451f/README.rst",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-median.py.L19-L21.txt",
+      "upstream_path": "agate/aggregations/median.py",
+      "lines": [
+        19,
+        21
+      ],
+      "symbol": "Median.__init__",
+      "url": "https://github.com/wireservice/agate/blob/2717a5c6de4cfe7ff7fba344bc0ad2bc462c451f/agate/aggregations/median.py#L19-L21",
+      "upstream_blob": "bb2c4b0e4731bdb6237cb91df4a9c33adf2c8b46",
+      "sha256": "e6419627f841bd230769e38506637b2ec0c786bbc70e48af62c38e8ffb87786f"
+    },
+    {
+      "file": "source/02-median.py.L40-L43.txt",
+      "upstream_path": "agate/aggregations/median.py",
+      "lines": [
+        40,
+        43
+      ],
+      "symbol": "Median.run",
+      "url": "https://github.com/wireservice/agate/blob/2717a5c6de4cfe7ff7fba344bc0ad2bc462c451f/agate/aggregations/median.py#L40-L43",
+      "upstream_blob": "bb2c4b0e4731bdb6237cb91df4a9c33adf2c8b46",
+      "sha256": "7ad03da8511e5152a0bcd037803dfd26c3f6733915c737f4b7b5da56fba861b3"
+    },
+    {
+      "file": "source/03-percentiles.py.L43-L76.txt",
+      "upstream_path": "agate/aggregations/percentiles.py",
+      "lines": [
+        43,
+        76
+      ],
+      "symbol": "Percentiles.run",
+      "url": "https://github.com/wireservice/agate/blob/2717a5c6de4cfe7ff7fba344bc0ad2bc462c451f/agate/aggregations/percentiles.py#L43-L76",
+      "upstream_blob": "fa48bd077ac7ff708b9af0431aff6798a46d2a7e",
+      "sha256": "b4ab78bf723d684dc98893f0042a85c5c9e26a0ee66d4a883cee9e840d4233e1"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_aggregations.py.L372-L387.txt",
+      "upstream_path": "tests/test_aggregations.py",
+      "lines": [
+        372,
+        387
+      ],
+      "symbol": "TestNumberAggregation.test_median",
+      "url": "https://github.com/wireservice/agate/blob/2717a5c6de4cfe7ff7fba344bc0ad2bc462c451f/tests/test_aggregations.py#L372-L387",
+      "upstream_blob": "3f003960c387f22f62dd389ff84aa02ff508bdd6",
+      "sha256": "5e31414e972e557e0f6c3f4d671b88e88fa779733280fed5963d59743dcf1518"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "COPYING",
+      "url": "https://github.com/wireservice/agate/blob/2717a5c6de4cfe7ff7fba344bc0ad2bc462c451f/COPYING",
+      "sha256": "6e77598cff42e03907e1e7b16c8a996fcb5150a17c56ecd2b00caaa45589fa9c"
+    }
+  ]
+}

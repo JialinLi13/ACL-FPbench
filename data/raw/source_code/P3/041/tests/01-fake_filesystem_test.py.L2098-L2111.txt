@@ -1,0 +1,14 @@
+    def test_that_hard_link_does_not_change_used_size(self):
+        file1_path = "test_file1"
+        file2_path = "test_file2"
+        self.fs.create_file(file1_path, st_size=20)
+        self.assertEqual(20, self.fs.get_disk_usage().used)
+        # creating a hard link shall not increase used space
+        self.os.link(file1_path, file2_path)
+        self.assertEqual(20, self.fs.get_disk_usage().used)
+        # removing a file shall not decrease used space
+        # if a hard link still exists
+        self.os.unlink(file1_path)
+        self.assertEqual(20, self.fs.get_disk_usage().used)
+        self.os.unlink(file2_path)
+        self.assertEqual(0, self.fs.get_disk_usage().used)

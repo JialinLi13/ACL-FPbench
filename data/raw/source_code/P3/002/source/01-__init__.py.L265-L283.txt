@@ -1,0 +1,19 @@
+    async def _shield_and_handle_cancelled_error(
+        self, cache_item: _CacheItem[_T], key: Hashable
+    ) -> _T:
+        task = cache_item.task
+        try:
+            # All waiters await the same shielded task.
+            return await asyncio.shield(task)
+        except asyncio.CancelledError:
+            # If this is the last waiter and the underlying task is not done,
+            # cancel the underlying task and remove the cache entry.
+            if cache_item.waiters == 1 and not task.done():
+                cache_item.cancel()  # Cancel TTL expiration
+                cache_item.cancel_task()  # Cancel the running coroutine once
+                if self.__cache.get(key) is cache_item:
+                    self.__cache.pop(key, None)  # Remove from cache
+            raise
+        finally:
+            # Each logical waiter decrements waiters on exit (normal or cancelled).
+            cache_item.waiters -= 1

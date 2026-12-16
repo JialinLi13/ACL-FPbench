@@ -1,0 +1,38 @@
+    def as_list(self, *, flatten: bool = False) -> list:
+        """
+        Returns the parse results as a nested list of matching tokens, all converted to strings.
+        If ``flatten`` is True, all the nesting levels in the returned list are collapsed.
+
+        Example:
+
+        .. doctest::
+
+           >>> patt = Word(alphas)[1, ...]
+           >>> result = patt.parse_string("sldkj lsdkj sldkj")
+           >>> # even though the result prints in string-like form,
+           >>> # it is actually a pyparsing ParseResults
+           >>> type(result)
+           <class 'pyparsing.results.ParseResults'>
+           >>> print(result)
+           ['sldkj', 'lsdkj', 'sldkj']
+
+        .. doctest::
+
+           >>> # Use as_list() to create an actual list
+           >>> result_list = result.as_list()
+           >>> type(result_list)
+           <class 'list'>
+           >>> print(result_list)
+           ['sldkj', 'lsdkj', 'sldkj']
+
+        .. versionchanged:: 3.2.0
+           New ``flatten`` argument.
+        """
+
+        if flatten:
+            return [*_flatten(self)]
+        else:
+            return [
+                res.as_list() if isinstance(res, ParseResults) else res
+                for res in self._toklist
+            ]

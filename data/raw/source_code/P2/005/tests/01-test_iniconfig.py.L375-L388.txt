@@ -1,0 +1,14 @@
+def test_constructor_preserves_inline_comments_for_backward_compatibility() -> None:
+    """Test that IniConfig() constructor preserves old behavior (no stripping)."""
+    config = IniConfig(
+        "test.ini",
+        data=dedent(
+            """
+            [section1]
+            name1 = value1 # this is a comment
+            name2 = value2 ; this is also a comment
+            """
+        ),
+    )
+    assert config["section1"]["name1"] == "value1 # this is a comment"
+    assert config["section1"]["name2"] == "value2 ; this is also a comment"

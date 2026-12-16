@@ -1,0 +1,25 @@
+    @contextmanager
+    @invalidates_cache
+    def fresh(self):
+        """
+        this context manager force the load of a key direct from the store::
+
+            $ export DYNACONF_VALUE='Original'
+            >>> from dynaconf import settings
+            >>> print settings.VALUE
+            'Original'
+            $ export DYNACONF_VALUE='Changed Value'
+            >>> print settings.VALUE  # will not be reloaded from env vars
+            'Original
+            >>> with settings.fresh(): # inside this context all is reloaded
+            ...    print settings.VALUE
+            'Changed Value'
+
+        an alternative is using `settings.get_fresh(key)`
+
+        :return: context
+        """
+
+        self.__core__.config.fresh = True
+        yield
+        self.__core__.config.fresh = False

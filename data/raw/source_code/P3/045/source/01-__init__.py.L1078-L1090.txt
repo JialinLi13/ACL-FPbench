@@ -1,0 +1,13 @@
+    def _find_match(
+        self, request: "PreparedRequest"
+    ) -> Tuple[Optional["BaseResponse"], List[str]]:
+        """
+        Iterates through all available matches and validates if any of them matches the request
+
+        :param request: (PreparedRequest), request object
+        :return:
+            (Response) found match. If multiple found, then remove & return the first match.
+            (list) list with reasons why other matches don't match
+        """
+        with self._thread_lock:
+            return self._registry.find(request)

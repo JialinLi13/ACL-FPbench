@@ -1,0 +1,15 @@
+def convert(value: str, as_type: TypeData, source: str) -> Any:  # ruff:ignore[any-type]
+    """Convert the value as a given type where the value comes from the given source.
+
+    :param value: the raw value to convert
+    :param as_type: the type to convert the value to
+    :param source: where the value comes from, used when logging a failed conversion
+
+    :returns: the converted value
+
+    """
+    try:
+        return as_type.convert(value)
+    except Exception as exception:
+        LOGGER.warning("%s failed to convert %r as %r because %r", source, value, as_type, exception)
+        raise

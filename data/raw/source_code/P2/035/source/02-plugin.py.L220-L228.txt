@@ -1,0 +1,9 @@
+def _get_asyncio_debug(config: Config) -> bool:
+    val = config.getoption("asyncio_debug")
+    if val is None:
+        val = config.getini("asyncio_debug")
+
+    if isinstance(val, bool):
+        return val
+    else:
+        return val == "true"

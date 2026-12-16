@@ -1,0 +1,10 @@
+@pytest.mark.parametrize('cluster', [
+    '\u0600a\u0301',
+    '\u0600\u0600a\u0301',
+    '\u0600a\u0301\u0308',
+])
+def test_reverse_prepend_ascii_with_extenders(cluster):
+    """Keep prepends with ASCII bases and trailing extenders."""
+    text = 'x' + cluster
+    assert list(iter_graphemes_reverse(text)) == [cluster, 'x']
+    assert grapheme_boundary_before(text, len(text)) == 1

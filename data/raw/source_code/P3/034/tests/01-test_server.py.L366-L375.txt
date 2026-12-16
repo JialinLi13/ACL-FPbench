@@ -1,0 +1,10 @@
+    def test_close_all_sockets(self):
+        s = server.Server()
+        mock_sockets = {}
+        for sid in ['foo', 'bar', 'baz']:
+            mock_sockets[sid] = self._get_mock_socket()
+            s.sockets[sid] = mock_sockets[sid]
+        s.disconnect()
+        for socket in mock_sockets.values():
+            assert socket.close.call_count == 1
+        assert s.sockets == {}

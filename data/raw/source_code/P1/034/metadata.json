@@ -1,0 +1,78 @@
+{
+  "id": "P1-034",
+  "repository": "jsonpath-ng/jsonpath-ng",
+  "repository_id": 84568162,
+  "commit": "799b30e7b3cc03b6a0bffa109f55803fc0fc27e2",
+  "committed_at": "2026-12-14T12:30:36-06:00",
+  "documentation": "https://github.com/jsonpath-ng/jsonpath-ng/blob/799b30e7b3cc03b6a0bffa109f55803fc0fc27e2/README.rst",
+  "license": "Apache-2.0",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-filter.py.L320-L367.txt",
+      "upstream_path": "src/jsonpath_ng/ext/filter.py",
+      "lines": [
+        320,
+        367
+      ],
+      "symbol": "Expression.find",
+      "url": "https://github.com/jsonpath-ng/jsonpath-ng/blob/799b30e7b3cc03b6a0bffa109f55803fc0fc27e2/src/jsonpath_ng/ext/filter.py#L320-L367",
+      "upstream_blob": "6ff22cc5a7791104fe2100c21133506dc3766f1e",
+      "sha256": "88241a1faf45f85b95362be2a8305fd70d3e53c4e055e37f5d30062aa7828ac5",
+      "upstream_notice_lines": [
+        "# Licensed under the Apache License, Version 2.0 (the \"License\"); you may",
+        "# not use this file except in compliance with the License. You may obtain",
+        "# a copy of the License at",
+        "#      http://www.apache.org/licenses/LICENSE-2.0",
+        "# distributed under the License is distributed on an \"AS IS\" BASIS, WITHOUT",
+        "# License for the specific language governing permissions and limitations",
+        "# under the License."
+      ]
+    },
+    {
+      "file": "source/02-filter.py.L369-L391.txt",
+      "upstream_path": "src/jsonpath_ng/ext/filter.py",
+      "lines": [
+        369,
+        391
+      ],
+      "symbol": "Expression._find_with_query_operand",
+      "url": "https://github.com/jsonpath-ng/jsonpath-ng/blob/799b30e7b3cc03b6a0bffa109f55803fc0fc27e2/src/jsonpath_ng/ext/filter.py#L369-L391",
+      "upstream_blob": "6ff22cc5a7791104fe2100c21133506dc3766f1e",
+      "sha256": "7e98c85b9a4e6ed2a892336eab7e592ed6f5ced526e828e7b918e2f74d993ae3"
+    },
+    {
+      "file": "source/03-filter.py.L108-L119.txt",
+      "upstream_path": "src/jsonpath_ng/ext/filter.py",
+      "lines": [
+        108,
+        119
+      ],
+      "symbol": "_compare",
+      "url": "https://github.com/jsonpath-ng/jsonpath-ng/blob/799b30e7b3cc03b6a0bffa109f55803fc0fc27e2/src/jsonpath_ng/ext/filter.py#L108-L119",
+      "upstream_blob": "6ff22cc5a7791104fe2100c21133506dc3766f1e",
+      "sha256": "a46d24a7e6f558c897eb04e460d257d904b2526c605abf4a98560b5aeccc6e93"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_filter_query_operands.py.L265-L287.txt",
+      "upstream_path": "tests/jsonpath/test_filter_query_operands.py",
+      "lines": [
+        265,
+        287
+      ],
+      "symbol": "test_query_operand_with_null_value_is_not_missing",
+      "url": "https://github.com/jsonpath-ng/jsonpath-ng/blob/799b30e7b3cc03b6a0bffa109f55803fc0fc27e2/tests/jsonpath/test_filter_query_operands.py#L265-L287",
+      "upstream_blob": "04d5f0f74eeb2fdd0f8cc52547ad099a35d91d11",
+      "sha256": "406f26ae684f2e7bf6ddd1aac9167679e6522c46af378b6a40e25fd59e7735ac"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/jsonpath-ng/jsonpath-ng/blob/799b30e7b3cc03b6a0bffa109f55803fc0fc27e2/LICENSE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    }
+  ]
+}

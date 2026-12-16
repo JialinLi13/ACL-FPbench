@@ -1,0 +1,6 @@
+    def __sub__(self, arg):
+        if isinstance(arg, AudioSegment):
+            raise TypeError("AudioSegment objects can't be subtracted from "
+                            "each other")
+        else:
+            return self.apply_gain(-arg)

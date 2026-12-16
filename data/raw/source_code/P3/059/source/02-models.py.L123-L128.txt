@@ -1,0 +1,6 @@
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        """
+        This ensures that all pending operations are committed when
+        the context is exited
+        """
+        return self.commit()

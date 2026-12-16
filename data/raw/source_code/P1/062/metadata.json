@@ -1,0 +1,121 @@
+{
+  "id": "P1-062",
+  "repository": "executablebooks/markdown-it-py",
+  "repository_id": 249956697,
+  "commit": "a805451ce8463d8c31e44bdc6bedeb3cae714577",
+  "committed_at": "2026-12-16T01:59:38+01:00",
+  "documentation": "https://github.com/executablebooks/markdown-it-py/blob/a805451ce8463d8c31e44bdc6bedeb3cae714577/README.md",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-utils.py.L117-L127.txt",
+      "upstream_path": "markdown_it/common/utils.py",
+      "lines": [
+        117,
+        127
+      ],
+      "symbol": "unescapeAll",
+      "url": "https://github.com/executablebooks/markdown-it-py/blob/a805451ce8463d8c31e44bdc6bedeb3cae714577/markdown_it/common/utils.py#L117-L127",
+      "upstream_blob": "841a1106074a9712a210ad64a1f6c69c26a41775",
+      "sha256": "60cf76d8235c394224ffc0de5981905c65af6af51e8cc5b4926d66b0f6117112"
+    },
+    {
+      "file": "source/02-utils.py.L98-L114.txt",
+      "upstream_path": "markdown_it/common/utils.py",
+      "lines": [
+        98,
+        114
+      ],
+      "symbol": "replaceEntityPattern",
+      "url": "https://github.com/executablebooks/markdown-it-py/blob/a805451ce8463d8c31e44bdc6bedeb3cae714577/markdown_it/common/utils.py#L98-L114",
+      "upstream_blob": "841a1106074a9712a210ad64a1f6c69c26a41775",
+      "sha256": "6d9ddb2ce09c5e57c5c380859a09ee7e11f42cd73bd26fdd2eef672317a768d2"
+    },
+    {
+      "file": "source/03-utils.py.L56-L75.txt",
+      "upstream_path": "markdown_it/common/utils.py",
+      "lines": [
+        56,
+        75
+      ],
+      "symbol": "isValidEntityCode",
+      "url": "https://github.com/executablebooks/markdown-it-py/blob/a805451ce8463d8c31e44bdc6bedeb3cae714577/markdown_it/common/utils.py#L56-L75",
+      "upstream_blob": "841a1106074a9712a210ad64a1f6c69c26a41775",
+      "sha256": "8f5f2aea550695ec6a5c6e0331c90cb4a570743bbab959f45cc563838d40d96a"
+    },
+    {
+      "file": "source/04-utils.py.L78-L85.txt",
+      "upstream_path": "markdown_it/common/utils.py",
+      "lines": [
+        78,
+        85
+      ],
+      "symbol": "fromCodePoint",
+      "url": "https://github.com/executablebooks/markdown-it-py/blob/a805451ce8463d8c31e44bdc6bedeb3cae714577/markdown_it/common/utils.py#L78-L85",
+      "upstream_blob": "841a1106074a9712a210ad64a1f6c69c26a41775",
+      "sha256": "9907aa392be15573b552bdb004f2a2836c7cdeed4d8dd99b82a6a17339cd55c7"
+    },
+    {
+      "file": "source/05-utils.py.L90-L95.txt",
+      "upstream_path": "markdown_it/common/utils.py",
+      "lines": [
+        90,
+        95
+      ],
+      "url": "https://github.com/executablebooks/markdown-it-py/blob/a805451ce8463d8c31e44bdc6bedeb3cae714577/markdown_it/common/utils.py#L90-L95",
+      "upstream_blob": "841a1106074a9712a210ad64a1f6c69c26a41775",
+      "sha256": "101b9cb91f3aef09ded8d23d085bfcc15562a6954a8b9682092fe79c12df40fc"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_utils.py.L51-L53.txt",
+      "upstream_path": "tests/test_api/test_utils.py",
+      "lines": [
+        51,
+        53
+      ],
+      "symbol": "test_unescape_all_decimal_entity",
+      "url": "https://github.com/executablebooks/markdown-it-py/blob/a805451ce8463d8c31e44bdc6bedeb3cae714577/tests/test_api/test_utils.py#L51-L53",
+      "upstream_blob": "16de7a845c93c6f0367e355642c8429da75eeb02",
+      "sha256": "e41feff61a223d73ad3a970f4b4423ea4d4f3d687a009f41552559f36aab9787"
+    },
+    {
+      "file": "tests/02-test_utils.py.L12-L27.txt",
+      "upstream_path": "tests/test_api/test_utils.py",
+      "lines": [
+        12,
+        27
+      ],
+      "symbol": "test_is_valid_entity_code_invalid",
+      "url": "https://github.com/executablebooks/markdown-it-py/blob/a805451ce8463d8c31e44bdc6bedeb3cae714577/tests/test_api/test_utils.py#L12-L27",
+      "upstream_blob": "16de7a845c93c6f0367e355642c8429da75eeb02",
+      "sha256": "d0342675c02689f9282e8b3e7fb205ebcbcc13a965398a56fee2e2fefe7a87c2"
+    },
+    {
+      "file": "tests/03-test_utils.py.L30-L32.txt",
+      "upstream_path": "tests/test_api/test_utils.py",
+      "lines": [
+        30,
+        32
+      ],
+      "symbol": "test_is_valid_entity_code_valid",
+      "url": "https://github.com/executablebooks/markdown-it-py/blob/a805451ce8463d8c31e44bdc6bedeb3cae714577/tests/test_api/test_utils.py#L30-L32",
+      "upstream_blob": "16de7a845c93c6f0367e355642c8429da75eeb02",
+      "sha256": "adebecfb25ff9d17ee4995bb7f16bd15458bbedb526ebd092012150d92a6a903"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/executablebooks/markdown-it-py/blob/a805451ce8463d8c31e44bdc6bedeb3cae714577/LICENSE",
+      "sha256": "4a2260d6e2cd0f5a151a1e86dbfe7d3ed552b1e2beabf9941c1ba5c49cbce484"
+    },
+    {
+      "file": "LICENSE.markdown-it",
+      "url": "https://github.com/executablebooks/markdown-it-py/blob/a805451ce8463d8c31e44bdc6bedeb3cae714577/LICENSE.markdown-it",
+      "sha256": "792c48c5a849a15fdf9e37e8bcf9e6d1dd13b32b46c642a748a0a46a9919d473"
+    }
+  ]
+}

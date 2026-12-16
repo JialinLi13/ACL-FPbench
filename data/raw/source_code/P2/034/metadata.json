@@ -1,0 +1,116 @@
+{
+  "id": "P2-034",
+  "repository": "google/python-fire",
+  "repository_id": 82729529,
+  "commit": "716bbc23d7eca949fdb682172283c8d18f742cb6",
+  "committed_at": "2025-08-16T17:26:04-04:00",
+  "documentation": "https://github.com/google/python-fire/blob/716bbc23d7eca949fdb682172283c8d18f742cb6/README.md",
+  "license": "Apache-2.0",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-decorators.py.L52-L75.txt",
+      "upstream_path": "fire/decorators.py",
+      "lines": [
+        52,
+        75
+      ],
+      "symbol": "SetParseFns",
+      "url": "https://github.com/google/python-fire/blob/716bbc23d7eca949fdb682172283c8d18f742cb6/fire/decorators.py#L52-L75",
+      "upstream_blob": "547153c65a0ce5472641adc2d6563f4593807ff5",
+      "sha256": "38150b7fc2acff981bbafc80a9796aaef1b831d86f4ec666c7352127368512e6",
+      "upstream_notice_lines": [
+        "# Copyright (C) 2018 Google Inc.",
+        "# Licensed under the Apache License, Version 2.0 (the \"License\");",
+        "# you may not use this file except in compliance with the License.",
+        "# You may obtain a copy of the License at",
+        "# http://www.apache.org/licenses/LICENSE-2.0",
+        "# distributed under the License is distributed on an \"AS IS\" BASIS,",
+        "# See the License for the specific language governing permissions and",
+        "# limitations under the License."
+      ]
+    },
+    {
+      "file": "source/02-core.py.L763-L819.txt",
+      "upstream_path": "fire/core.py",
+      "lines": [
+        763,
+        819
+      ],
+      "symbol": "_ParseArgs",
+      "url": "https://github.com/google/python-fire/blob/716bbc23d7eca949fdb682172283c8d18f742cb6/fire/core.py#L763-L819",
+      "upstream_blob": "8e23e76b65ec7a8f217c21f9a85b0eda4fbc4dec",
+      "sha256": "5e6dffbcde4df3a29352f89fc9412c2488051019713327927a498c6de9e7736d",
+      "upstream_notice_lines": [
+        "# Copyright (C) 2018 Google Inc.",
+        "# Licensed under the Apache License, Version 2.0 (the \"License\");",
+        "# you may not use this file except in compliance with the License.",
+        "# You may obtain a copy of the License at",
+        "# http://www.apache.org/licenses/LICENSE-2.0",
+        "# distributed under the License is distributed on an \"AS IS\" BASIS,",
+        "# See the License for the specific language governing permissions and",
+        "# limitations under the License."
+      ]
+    },
+    {
+      "file": "source/03-core.py.L965-L994.txt",
+      "upstream_path": "fire/core.py",
+      "lines": [
+        965,
+        994
+      ],
+      "symbol": "_ParseValue",
+      "url": "https://github.com/google/python-fire/blob/716bbc23d7eca949fdb682172283c8d18f742cb6/fire/core.py#L965-L994",
+      "upstream_blob": "8e23e76b65ec7a8f217c21f9a85b0eda4fbc4dec",
+      "sha256": "8fb7f52c8e76efa5dc3a48529f1d4a2ed9bf63b017411506d24af8bfc679bfec"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-decorators_test.py.L74-L79.txt",
+      "upstream_path": "fire/decorators_test.py",
+      "lines": [
+        74,
+        79
+      ],
+      "symbol": "WithKwargs.example6",
+      "url": "https://github.com/google/python-fire/blob/716bbc23d7eca949fdb682172283c8d18f742cb6/fire/decorators_test.py#L74-L79",
+      "upstream_blob": "9988743cc84a9354eee153032e544414227266de",
+      "sha256": "000cdd5bfc7f57c85befacbc359fa76ab7997b39f4060a254c8b5eec9d09ee61",
+      "upstream_notice_lines": [
+        "# Copyright (C) 2018 Google Inc.",
+        "# Licensed under the Apache License, Version 2.0 (the \"License\");",
+        "# you may not use this file except in compliance with the License.",
+        "# You may obtain a copy of the License at",
+        "# http://www.apache.org/licenses/LICENSE-2.0",
+        "# distributed under the License is distributed on an \"AS IS\" BASIS,",
+        "# See the License for the specific language governing permissions and",
+        "# limitations under the License."
+      ]
+    },
+    {
+      "file": "tests/02-decorators_test.py.L143-L160.txt",
+      "upstream_path": "fire/decorators_test.py",
+      "lines": [
+        143,
+        160
+      ],
+      "symbol": "FireDecoratorsTest.testSetParseFnsForKeywordArgs",
+      "url": "https://github.com/google/python-fire/blob/716bbc23d7eca949fdb682172283c8d18f742cb6/fire/decorators_test.py#L143-L160",
+      "upstream_blob": "9988743cc84a9354eee153032e544414227266de",
+      "sha256": "396b82a9d709e2cf06f5a76b9d90dbf8a167175c8704361f4932334fa5522306"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/google/python-fire/blob/716bbc23d7eca949fdb682172283c8d18f742cb6/LICENSE",
+      "sha256": "a5de77b62266bca0bb97bf058992f0b0f308a83a8ca55ee10fbf6bd8ed8f7ed0"
+    },
+    {
+      "file": "Apache-2.0.txt",
+      "url": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+    def __deepcopy__(self, memodict=None):
+        config = self.__box_config()
+        out = self.__class__(**config)
+        memodict = memodict if memodict is not None else {}
+        memodict[id(self)] = out
+        # Fill it like __init__ does, still "being created", so nested Boxes get the frozen config too
+        frozen = self._box_config["frozen_box"]
+        if frozen:
+            out._box_config["__created"] = False
+        for k, v in self.items():
+            out[copy.deepcopy(k, memodict)] = copy.deepcopy(v, memodict)
+        out._box_config["__created"] = True
+        self.__copy_internals(out, deep=True, memo=memodict)
+        return out

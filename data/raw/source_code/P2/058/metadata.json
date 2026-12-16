@@ -1,0 +1,69 @@
+{
+  "id": "P2-058",
+  "repository": "pydantic/pydantic-settings",
+  "repository_id": 533720106,
+  "commit": "d70bba160dd4e50da9267c92c7a28d84ba78e2dd",
+  "committed_at": "2026-12-11T17:31:13+01:00",
+  "documentation": "https://github.com/pydantic/pydantic-settings/blob/d70bba160dd4e50da9267c92c7a28d84ba78e2dd/README.md",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-json.py.L28-L39.txt",
+      "upstream_path": "pydantic_settings/sources/providers/json.py",
+      "lines": [
+        28,
+        39
+      ],
+      "symbol": "JsonConfigSettingsSource.__init__",
+      "url": "https://github.com/pydantic/pydantic-settings/blob/d70bba160dd4e50da9267c92c7a28d84ba78e2dd/pydantic_settings/sources/providers/json.py#L28-L39",
+      "upstream_blob": "27bd6544aa9d0bd5c6501f13062d7b9b4b7f39cf",
+      "sha256": "b2c4482ab854aa8effee638af17bd9ac34a13032651059d6913d2665b81cda84"
+    },
+    {
+      "file": "source/02-json.py.L41-L51.txt",
+      "upstream_path": "pydantic_settings/sources/providers/json.py",
+      "lines": [
+        41,
+        51
+      ],
+      "symbol": "JsonConfigSettingsSource._read_file",
+      "url": "https://github.com/pydantic/pydantic-settings/blob/d70bba160dd4e50da9267c92c7a28d84ba78e2dd/pydantic_settings/sources/providers/json.py#L41-L51",
+      "upstream_blob": "27bd6544aa9d0bd5c6501f13062d7b9b4b7f39cf",
+      "sha256": "184468d1c22a7187ae78ed3120d57b2fc147e6ed8163455e7f5fa21c27a26d2e"
+    },
+    {
+      "file": "source/03-base.py.L240-L248.txt",
+      "upstream_path": "pydantic_settings/sources/base.py",
+      "lines": [
+        240,
+        248
+      ],
+      "symbol": "ConfigFileSourceMixin._read_files",
+      "url": "https://github.com/pydantic/pydantic-settings/blob/d70bba160dd4e50da9267c92c7a28d84ba78e2dd/pydantic_settings/sources/base.py#L240-L248",
+      "upstream_blob": "821aea81db498e3ae78ad37d927106fb8cd49a8c",
+      "sha256": "03fb684837c3d2aa748633c304e5d4b3f6b4e30b1c34c4e5a07de265413422b9"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_source_json.py.L130-L150.txt",
+      "upstream_path": "tests/test_source_json.py",
+      "lines": [
+        130,
+        150
+      ],
+      "symbol": "test_json_empty_file",
+      "url": "https://github.com/pydantic/pydantic-settings/blob/d70bba160dd4e50da9267c92c7a28d84ba78e2dd/tests/test_source_json.py#L130-L150",
+      "upstream_blob": "4f3d8bb931c0e61d2a5de4a969c3fdf6db57b7bf",
+      "sha256": "6b6ff4570988911da8d75b85eb5ba418d831e5a51071f430c30f93b66df5f63a"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/pydantic/pydantic-settings/blob/d70bba160dd4e50da9267c92c7a28d84ba78e2dd/LICENSE",
+      "sha256": "eb355a753e020346d33d83bf9769135b89fc610568ac531a01c295bcee7fd998"
+    }
+  ]
+}

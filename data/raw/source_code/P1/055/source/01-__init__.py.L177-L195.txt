@@ -1,0 +1,19 @@
+def loads(
+    text: str,
+    encoding: str = "utf-8",
+    handler: BaseHandler | None = None,
+    **defaults: object,
+) -> Post:
+    """
+    Parse text (binary or unicode) and return a :py:class:`post <frontmatter.Post>`.
+
+    .. doctest::
+
+        >>> with open('tests/yaml/hello-world.txt') as f:
+        ...     post = frontmatter.loads(f.read())
+
+    """
+    text = u(text, encoding)
+    handler = handler or detect_format(text, handlers)
+    metadata, content = parse(text, encoding, handler, **defaults)
+    return Post(content, handler, **metadata)

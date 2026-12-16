@@ -1,0 +1,69 @@
+{
+  "id": "P3-026",
+  "repository": "dynaconf/dynaconf",
+  "repository_id": 40736676,
+  "commit": "db44f4ad21d36f25add485f1d1665edf9ba7b2ba",
+  "committed_at": "2026-11-09T09:03:14-03:00",
+  "documentation": "https://github.com/dynaconf/dynaconf/blob/db44f4ad21d36f25add485f1d1665edf9ba7b2ba/README.md",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-base.py.L861-L885.txt",
+      "upstream_path": "dynaconf/base.py",
+      "lines": [
+        861,
+        885
+      ],
+      "symbol": "Settings.fresh",
+      "url": "https://github.com/dynaconf/dynaconf/blob/db44f4ad21d36f25add485f1d1665edf9ba7b2ba/dynaconf/base.py#L861-L885",
+      "upstream_blob": "2b962338d2b2abc4993f6e7444e3960eb2c5da53",
+      "sha256": "af4f3d064d68bc8970a8d7b52595bf9298094fb60546e7df1378e3d87d75d27c"
+    },
+    {
+      "file": "source/02-base.py.L566-L658.txt",
+      "upstream_path": "dynaconf/base.py",
+      "lines": [
+        566,
+        658
+      ],
+      "symbol": "Settings.get",
+      "url": "https://github.com/dynaconf/dynaconf/blob/db44f4ad21d36f25add485f1d1665edf9ba7b2ba/dynaconf/base.py#L566-L658",
+      "upstream_blob": "2b962338d2b2abc4993f6e7444e3960eb2c5da53",
+      "sha256": "2c2416f5531081f239e55e166b9956337bc622222ce6a7e173d88b5ef626d725"
+    },
+    {
+      "file": "source/03-base.py.L269-L281.txt",
+      "upstream_path": "dynaconf/base.py",
+      "lines": [
+        269,
+        281
+      ],
+      "symbol": "invalidates_cache",
+      "url": "https://github.com/dynaconf/dynaconf/blob/db44f4ad21d36f25add485f1d1665edf9ba7b2ba/dynaconf/base.py#L269-L281",
+      "upstream_blob": "2b962338d2b2abc4993f6e7444e3960eb2c5da53",
+      "sha256": "e4b7372fc8b2704d2f5b8415709ba2c34eea10dba1ef1b1c1ce45babad63abc7"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_env_loader.py.L152-L158.txt",
+      "upstream_path": "tests/test_env_loader.py",
+      "lines": [
+        152,
+        158
+      ],
+      "symbol": "test_fresh_context",
+      "url": "https://github.com/dynaconf/dynaconf/blob/db44f4ad21d36f25add485f1d1665edf9ba7b2ba/tests/test_env_loader.py#L152-L158",
+      "upstream_blob": "7934f834a062151c06c96cc4e67e51beadb61a18",
+      "sha256": "8041893006f9d8565806855b00be7bd60e26ed49d956aaa5b8174fd8374a533f"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/dynaconf/dynaconf/blob/db44f4ad21d36f25add485f1d1665edf9ba7b2ba/LICENSE",
+      "sha256": "5571dfd391f3eeec1374b910105cb8b3b2f871bde627a25ceb2be844f0a0eb97"
+    }
+  ]
+}

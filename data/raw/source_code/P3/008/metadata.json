@@ -1,0 +1,57 @@
+{
+  "id": "P3-008",
+  "repository": "spulec/freezegun",
+  "repository_id": 7106250,
+  "commit": "92d61b3f5c31942a1039713574487bdcfcdbbfff",
+  "committed_at": "2025-08-19T19:29:42Z",
+  "documentation": "https://github.com/spulec/freezegun/blob/92d61b3f5c31942a1039713574487bdcfcdbbfff/README.rst",
+  "license": "Apache-2.0",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-config.py.L32-L38.txt",
+      "upstream_path": "freezegun/config.py",
+      "lines": [
+        32,
+        38
+      ],
+      "symbol": "configure",
+      "url": "https://github.com/spulec/freezegun/blob/92d61b3f5c31942a1039713574487bdcfcdbbfff/freezegun/config.py#L32-L38",
+      "upstream_blob": "fc2cf98b230591fb5c5a65e5604196050a81cbc0",
+      "sha256": "32118418e6f094ae20c42dcb065ea597cc5c06f1505403d9c24610a1d0cd2090"
+    },
+    {
+      "file": "source/02-api.py.L956-L1016.txt",
+      "upstream_path": "freezegun/api.py",
+      "lines": [
+        956,
+        1016
+      ],
+      "symbol": "freeze_time",
+      "url": "https://github.com/spulec/freezegun/blob/92d61b3f5c31942a1039713574487bdcfcdbbfff/freezegun/api.py#L956-L1016",
+      "upstream_blob": "5ba9f40f8de4c23f230325cb16578b63d3771a12",
+      "sha256": "117c69b533b305d1091ea3cbbfc74660f819cf3f5ccccda4d4200d08f737a3da"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_configure.py.L71-L106.txt",
+      "upstream_path": "tests/test_configure.py",
+      "lines": [
+        71,
+        106
+      ],
+      "symbol": "test_extend_default_ignore_list_duplicate_items",
+      "url": "https://github.com/spulec/freezegun/blob/92d61b3f5c31942a1039713574487bdcfcdbbfff/tests/test_configure.py#L71-L106",
+      "upstream_blob": "3877d062d3d6a727a2fc34151e3250b2e128ed41",
+      "sha256": "388bb8dc064ed38e6db4195b3ae416c0e8cae0370f6bea670471320e05b06e12"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/spulec/freezegun/blob/92d61b3f5c31942a1039713574487bdcfcdbbfff/LICENSE",
+      "sha256": "f12ef9fd396a13e90878630b1b4fab471c6ed9cb7a48cf2abb2516281632218e"
+    }
+  ]
+}

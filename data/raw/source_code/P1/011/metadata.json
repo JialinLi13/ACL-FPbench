@@ -1,0 +1,69 @@
+{
+  "id": "P1-011",
+  "repository": "un33k/python-slugify",
+  "repository_id": 6220331,
+  "commit": "1993bc32d58d5ef1d4dcd3aaf740369c9671cdb2",
+  "committed_at": "2026-12-07T09:00:02-05:00",
+  "documentation": "https://github.com/un33k/python-slugify/blob/1993bc32d58d5ef1d4dcd3aaf740369c9671cdb2/README.md",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-slugify.py.L82-L106.txt",
+      "upstream_path": "slugify/slugify.py",
+      "lines": [
+        82,
+        106
+      ],
+      "symbol": "_replace_disallowed_unicode",
+      "url": "https://github.com/un33k/python-slugify/blob/1993bc32d58d5ef1d4dcd3aaf740369c9671cdb2/slugify/slugify.py#L82-L106",
+      "upstream_blob": "2a591e8cdc5b23420c254ba60f2fd5cc64308e4a",
+      "sha256": "cf45f04dc21f0836421c2678f778ebc8dba254e79e5a00d7234472c666e16087"
+    },
+    {
+      "file": "source/02-slugify.py.L75-L79.txt",
+      "upstream_path": "slugify/slugify.py",
+      "lines": [
+        75,
+        79
+      ],
+      "symbol": "_is_combining_mark",
+      "url": "https://github.com/un33k/python-slugify/blob/1993bc32d58d5ef1d4dcd3aaf740369c9671cdb2/slugify/slugify.py#L75-L79",
+      "upstream_blob": "2a591e8cdc5b23420c254ba60f2fd5cc64308e4a",
+      "sha256": "f09caa4a4e465af434fac552997abf37e2acee15fdd6ac4b426bb18556767ad2"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_modern_combining_marks.py.L9-L10.txt",
+      "upstream_path": "tests/test_modern_combining_marks.py",
+      "lines": [
+        9,
+        10
+      ],
+      "symbol": "modern",
+      "url": "https://github.com/un33k/python-slugify/blob/1993bc32d58d5ef1d4dcd3aaf740369c9671cdb2/tests/test_modern_combining_marks.py#L9-L10",
+      "upstream_blob": "b1c590026e2b19c93e2b7093d49106578316caa4",
+      "sha256": "39a1b7c4d6782664d0d809534da14a5d22052264a1ed358828025f4a25cd53d6"
+    },
+    {
+      "file": "tests/02-test_modern_combining_marks.py.L35-L40.txt",
+      "upstream_path": "tests/test_modern_combining_marks.py",
+      "lines": [
+        35,
+        40
+      ],
+      "symbol": "ModernCombiningMarkTests.test_joiners_are_kept_only_inside_words",
+      "url": "https://github.com/un33k/python-slugify/blob/1993bc32d58d5ef1d4dcd3aaf740369c9671cdb2/tests/test_modern_combining_marks.py#L35-L40",
+      "upstream_blob": "b1c590026e2b19c93e2b7093d49106578316caa4",
+      "sha256": "58b631caacce5d759f7fd0910c91d0c0db5cc10bf1715783da320de9f8f75714"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/un33k/python-slugify/blob/1993bc32d58d5ef1d4dcd3aaf740369c9671cdb2/LICENSE",
+      "sha256": "30ba4dc69a9f4dce132dd703937c7a93b573e2524604d2d5f92c5066514c0d4f"
+    }
+  ]
+}

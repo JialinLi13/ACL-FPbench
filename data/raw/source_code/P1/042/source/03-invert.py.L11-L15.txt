@@ -1,0 +1,5 @@
+def _invert_item(d: MutableMapping[Any, Any], key: _K, value: _V, flat: bool) -> None:
+    if flat:
+        d.setdefault(value, key)
+    else:
+        d.setdefault(value, []).append(key)

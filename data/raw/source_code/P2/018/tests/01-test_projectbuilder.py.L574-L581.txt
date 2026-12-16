@@ -1,0 +1,8 @@
+def test_prepare_no_hook(mocker: pytest_mock.MockerFixture, tmp_dir: str, package_test_flit: str) -> None:
+    hook = mocker.patch('pyproject_hooks.BuildBackendHookCaller', autospec=True).return_value
+
+    builder = build.ProjectBuilder(package_test_flit)
+    failure = pyproject_hooks.HookMissing('prepare_metadata_for_build_wheel')
+    hook.prepare_metadata_for_build_wheel.side_effect = failure
+
+    assert builder.prepare('wheel', tmp_dir) is None

@@ -1,0 +1,87 @@
+{
+  "id": "P2-020",
+  "repository": "pypa/build",
+  "repository_id": 262827329,
+  "commit": "acd4701f6321b91023ed912f3719124413e0c376",
+  "committed_at": "2026-12-07T22:33:14-05:00",
+  "documentation": "https://github.com/pypa/build/blob/acd4701f6321b91023ed912f3719124413e0c376/README.md",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-_builder.py.L284-L299.txt",
+      "upstream_path": "src/build/_builder.py",
+      "lines": [
+        284,
+        299
+      ],
+      "symbol": "ProjectBuilder.check_dependencies",
+      "url": "https://github.com/pypa/build/blob/acd4701f6321b91023ed912f3719124413e0c376/src/build/_builder.py#L284-L299",
+      "upstream_blob": "65e3dc66e412addfa4cc8e540a3bc13298287a89",
+      "sha256": "a846f6f86ef67506bdd3a3984e88f613c32048477a73a6a1174e75b5501a9f0a",
+      "upstream_notice_lines": [
+        "# SPDX-License-Identifier: MIT"
+      ]
+    },
+    {
+      "file": "source/02-_builder.py.L259-L282.txt",
+      "upstream_path": "src/build/_builder.py",
+      "lines": [
+        259,
+        282
+      ],
+      "symbol": "ProjectBuilder.get_requires_for_build",
+      "url": "https://github.com/pypa/build/blob/acd4701f6321b91023ed912f3719124413e0c376/src/build/_builder.py#L259-L282",
+      "upstream_blob": "65e3dc66e412addfa4cc8e540a3bc13298287a89",
+      "sha256": "f4d03bc99a61971275500c214aa10e471a7b64878137e89a4fbbd81ef94878eb"
+    },
+    {
+      "file": "source/03-_builder.py.L250-L257.txt",
+      "upstream_path": "src/build/_builder.py",
+      "lines": [
+        250,
+        257
+      ],
+      "symbol": "ProjectBuilder.build_system_requires",
+      "url": "https://github.com/pypa/build/blob/acd4701f6321b91023ed912f3719124413e0c376/src/build/_builder.py#L250-L257",
+      "upstream_blob": "65e3dc66e412addfa4cc8e540a3bc13298287a89",
+      "sha256": "789f8fdece12d4e45699721159accffd62a761b6c9862869953ae83063d61a4a"
+    },
+    {
+      "file": "source/04-_builder.py.L415-L424.txt",
+      "upstream_path": "src/build/_builder.py",
+      "lines": [
+        415,
+        424
+      ],
+      "symbol": "ProjectBuilder._handle_backend",
+      "url": "https://github.com/pypa/build/blob/acd4701f6321b91023ed912f3719124413e0c376/src/build/_builder.py#L415-L424",
+      "upstream_blob": "65e3dc66e412addfa4cc8e540a3bc13298287a89",
+      "sha256": "bdfeb77d0272bc42b45d37f6d232e14a44398c4733a9d5205f65a782c9c627bd"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_projectbuilder.py.L351-L382.txt",
+      "upstream_path": "tests/test_projectbuilder.py",
+      "lines": [
+        351,
+        382
+      ],
+      "symbol": "test_check_dependencies",
+      "url": "https://github.com/pypa/build/blob/acd4701f6321b91023ed912f3719124413e0c376/tests/test_projectbuilder.py#L351-L382",
+      "upstream_blob": "3326c4dd80a5e1188c5a0dd3013c2b9dcc82e3e0",
+      "sha256": "275239e1264678a91f602b5a7843c5efd538171226627e0f37dde6f581b15715",
+      "upstream_notice_lines": [
+        "# SPDX-License-Identifier: MIT"
+      ]
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/pypa/build/blob/acd4701f6321b91023ed912f3719124413e0c376/LICENSE",
+      "sha256": "aaf9a29ca5907971ccf07de025375db34539a8d5eeebce20b46099805722106f"
+    }
+  ]
+}

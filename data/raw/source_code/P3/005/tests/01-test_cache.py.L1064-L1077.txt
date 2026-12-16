@@ -1,0 +1,14 @@
+def test_cache_expire_does_not_change_replacement_inserted_by_deletion_callback():
+    now = [0]
+    cache = Cache(timer=lambda: now[0])
+    cache.set("key", "old", ttl=1)
+
+    def replace(key, value, cause):
+        assert (key, value, cause) == ("key", "old", RemovalCause.EXPIRED)
+        cache.set(key, "new", ttl=3)
+
+    cache.on_delete = replace
+    now[0] = 1
+    assert cache.expire("key", 100) is False
+    assert cache.copy() == {"key": "new"}
+    assert cache.expire_times() == {"key": 4}

@@ -1,0 +1,7 @@
+def test_fresh_context():
+    assert settings.SHOULDBEFRESHINCONTEXT == "first"
+    environ["DYNACONF_SHOULDBEFRESHINCONTEXT"] = "second"
+    assert settings.SHOULDBEFRESHINCONTEXT == "first"
+    with settings.fresh():
+        assert settings.get("DOTENV_INT") == 1
+        assert settings.SHOULDBEFRESHINCONTEXT == "second"

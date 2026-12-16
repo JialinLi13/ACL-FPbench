@@ -1,0 +1,12 @@
+def _compare(op: StringOperator | t.Literal["=~"], left: t.Any, right: t.Any) -> bool:
+    """Compare two JSON values as defined by RFC 9535 section 2.3.5.2.2.
+
+    Only two numbers or two strings are ordered.
+    For all other values, the ordering comparisons reduce to equality.
+    """
+
+    if (_is_number(left) and _is_number(right)) or (
+        isinstance(left, str) and isinstance(right, str)
+    ):
+        return OPERATOR_MAP[op](left, right)
+    return EQUALITY_ONLY_OPERATOR_MAP[op](_equal(left, right))

@@ -1,0 +1,17 @@
+def test_cache_evict(cache: Cache):
+    """Test that cache.evict() will remove cache keys to make room."""
+    maxsize = 5
+    cache.configure(maxsize=maxsize)
+
+    for key in range(maxsize):
+        cache.set(key, key)
+
+    assert len(cache) == maxsize
+    assert cache.has(0)
+
+    for key in range(maxsize):
+        next_key = -(key + 1)
+        cache.set(next_key, next_key)
+
+        assert len(cache) == maxsize
+        assert not cache.has(key)

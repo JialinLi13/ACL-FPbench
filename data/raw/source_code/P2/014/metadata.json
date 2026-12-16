@@ -1,0 +1,69 @@
+{
+  "id": "P2-014",
+  "repository": "pypa/wheel",
+  "repository_id": 98346885,
+  "commit": "f5ccd6db79dd9f1de9497ddb72bc022583a5c51c",
+  "committed_at": "2026-12-01T23:07:46+02:00",
+  "documentation": "https://github.com/pypa/wheel/blob/f5ccd6db79dd9f1de9497ddb72bc022583a5c51c/README.rst",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-wheelfile.py.L238-L252.txt",
+      "upstream_path": "src/wheel/wheelfile.py",
+      "lines": [
+        238,
+        252
+      ],
+      "symbol": "WheelFile.close",
+      "url": "https://github.com/pypa/wheel/blob/f5ccd6db79dd9f1de9497ddb72bc022583a5c51c/src/wheel/wheelfile.py#L238-L252",
+      "upstream_blob": "a0a209e1ac6b9234414bc5e4018229b7d561c164",
+      "sha256": "b7052289373a68b5afc19da45fb6c3706e7dcfd2d05baf644decdcb2edb6839a"
+    },
+    {
+      "file": "source/02-wheelfile.py.L207-L236.txt",
+      "upstream_path": "src/wheel/wheelfile.py",
+      "lines": [
+        207,
+        236
+      ],
+      "symbol": "WheelFile.writestr",
+      "url": "https://github.com/pypa/wheel/blob/f5ccd6db79dd9f1de9497ddb72bc022583a5c51c/src/wheel/wheelfile.py#L207-L236",
+      "upstream_blob": "a0a209e1ac6b9234414bc5e4018229b7d561c164",
+      "sha256": "01eb4b66bf7ae21de176b089ad7620f612d6985b5617053b5707eed1c7cc4b06"
+    },
+    {
+      "file": "source/03-wheelfile.py.L37-L39.txt",
+      "upstream_path": "src/wheel/wheelfile.py",
+      "lines": [
+        37,
+        39
+      ],
+      "symbol": "urlsafe_b64encode",
+      "url": "https://github.com/pypa/wheel/blob/f5ccd6db79dd9f1de9497ddb72bc022583a5c51c/src/wheel/wheelfile.py#L37-L39",
+      "upstream_blob": "a0a209e1ac6b9234414bc5e4018229b7d561c164",
+      "sha256": "bf6ed672cfb857237ef52aa2c1c7af7304abb608893c7dd73cde96ec738136d6"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_wheelfile.py.L165-L184.txt",
+      "upstream_path": "tests/test_wheelfile.py",
+      "lines": [
+        165,
+        184
+      ],
+      "symbol": "test_write_str",
+      "url": "https://github.com/pypa/wheel/blob/f5ccd6db79dd9f1de9497ddb72bc022583a5c51c/tests/test_wheelfile.py#L165-L184",
+      "upstream_blob": "d7fa45bcbefd230cd3e05e50f9919855ba7d0603",
+      "sha256": "ae23eb440e235babd7e0dac49d29a2e785f42006645cd110d486298e9e388cf4"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE.txt",
+      "url": "https://github.com/pypa/wheel/blob/f5ccd6db79dd9f1de9497ddb72bc022583a5c51c/LICENSE.txt",
+      "sha256": "30c23618679108f3e8ea1d2a658c7ca417bdfc891c98ef1a89fa4ff0c9828654"
+    }
+  ]
+}

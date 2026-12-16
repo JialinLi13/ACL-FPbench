@@ -1,0 +1,9 @@
+def _clean_tuple(
+    values: tuple[_T, ...], strings: bool, collections: bool
+) -> tuple[_T, ...]:
+    return tuple(
+        cleaned
+        for value in values
+        if (cleaned := _clean_value(value, strings=strings, collections=collections))
+        is not None
+    )

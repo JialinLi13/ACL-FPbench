@@ -1,0 +1,105 @@
+{
+  "id": "P3-056",
+  "repository": "python-openxml/python-docx",
+  "repository_id": 13592924,
+  "commit": "e45454602b53e8e572b179ccf1c91093ec9f4ed7",
+  "committed_at": "2025-06-16T14:24:39-07:00",
+  "documentation": "https://github.com/python-openxml/python-docx/blob/e45454602b53e8e572b179ccf1c91093ec9f4ed7/README.md",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-section.py.L302-L314.txt",
+      "upstream_path": "src/docx/section.py",
+      "lines": [
+        302,
+        314
+      ],
+      "symbol": "_BaseHeaderFooter.is_linked_to_previous",
+      "url": "https://github.com/python-openxml/python-docx/blob/e45454602b53e8e572b179ccf1c91093ec9f4ed7/src/docx/section.py#L302-L314",
+      "upstream_blob": "982a143705c49f5b42e8cf1422fb289555e12b39",
+      "sha256": "4245345de09264073ec76393e0c54cebf19e7f41db837b8e1402de8db358fef9"
+    },
+    {
+      "file": "source/02-section.py.L316-L325.txt",
+      "upstream_path": "src/docx/section.py",
+      "lines": [
+        316,
+        325
+      ],
+      "symbol": "_BaseHeaderFooter.is_linked_to_previous.setter",
+      "url": "https://github.com/python-openxml/python-docx/blob/e45454602b53e8e572b179ccf1c91093ec9f4ed7/src/docx/section.py#L316-L325",
+      "upstream_blob": "982a143705c49f5b42e8cf1422fb289555e12b39",
+      "sha256": "81ad1289d3f29d4732b793b597fcb18b7199875fb7538d895b5fd560798e5300"
+    },
+    {
+      "file": "source/03-section.py.L446-L450.txt",
+      "upstream_path": "src/docx/section.py",
+      "lines": [
+        446,
+        450
+      ],
+      "symbol": "_Header._add_definition",
+      "url": "https://github.com/python-openxml/python-docx/blob/e45454602b53e8e572b179ccf1c91093ec9f4ed7/src/docx/section.py#L446-L450",
+      "upstream_blob": "982a143705c49f5b42e8cf1422fb289555e12b39",
+      "sha256": "c610c547a304ad04fa3e531868974dd5ba27cb1530bad891aa1f868182c3218c"
+    },
+    {
+      "file": "source/04-section.py.L460-L463.txt",
+      "upstream_path": "src/docx/section.py",
+      "lines": [
+        460,
+        463
+      ],
+      "symbol": "_Header._drop_definition",
+      "url": "https://github.com/python-openxml/python-docx/blob/e45454602b53e8e572b179ccf1c91093ec9f4ed7/src/docx/section.py#L460-L463",
+      "upstream_blob": "982a143705c49f5b42e8cf1422fb289555e12b39",
+      "sha256": "a3e2dc13891b4c105e9a46cbd60142cd8f5175febc6606d3823879f1463bf3d2"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_section.py.L560-L585.txt",
+      "upstream_path": "tests/test_section.py",
+      "lines": [
+        560,
+        585
+      ],
+      "symbol": "Describe_BaseHeaderFooter.it_can_change_whether_it_is_linked_to_previous_header_or_footer",
+      "url": "https://github.com/python-openxml/python-docx/blob/e45454602b53e8e572b179ccf1c91093ec9f4ed7/tests/test_section.py#L560-L585",
+      "upstream_blob": "54d6657685ad247dae9d82ce52d67f95521ffd80",
+      "sha256": "365030113ac3cddde6eeed76dad1cd69d5bd63628c6c390381f764605396555c"
+    },
+    {
+      "file": "tests/02-test_section.py.L794-L803.txt",
+      "upstream_path": "tests/test_section.py",
+      "lines": [
+        794,
+        803
+      ],
+      "symbol": "Describe_Header.it_can_add_a_header_part_to_help",
+      "url": "https://github.com/python-openxml/python-docx/blob/e45454602b53e8e572b179ccf1c91093ec9f4ed7/tests/test_section.py#L794-L803",
+      "upstream_blob": "54d6657685ad247dae9d82ce52d67f95521ffd80",
+      "sha256": "e2937bb2c81073256a9d4f2756ff0545a44dce980bf6c0ef76231e42123a1352"
+    },
+    {
+      "file": "tests/03-test_section.py.L817-L826.txt",
+      "upstream_path": "tests/test_section.py",
+      "lines": [
+        817,
+        826
+      ],
+      "symbol": "Describe_Header.it_can_drop_the_related_header_part_to_help",
+      "url": "https://github.com/python-openxml/python-docx/blob/e45454602b53e8e572b179ccf1c91093ec9f4ed7/tests/test_section.py#L817-L826",
+      "upstream_blob": "54d6657685ad247dae9d82ce52d67f95521ffd80",
+      "sha256": "69b0604ca642b2b2ebcecc74a8318dfebb183182e4ee6fdba2f89c90518a9341"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/python-openxml/python-docx/blob/e45454602b53e8e572b179ccf1c91093ec9f4ed7/LICENSE",
+      "sha256": "7652f271e46d0d533e9dc463f3b5fcbdcacf4d6a9c8d6b554d15efd0f37f6132"
+    }
+  ]
+}

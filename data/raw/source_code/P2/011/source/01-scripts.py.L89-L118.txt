@@ -1,0 +1,30 @@
+    def generate(self, executable: str, kind: "LauncherKind") -> tuple[str, bytes]:
+        """Generate a launcher for this script.
+
+        :param executable: Path to the executable to invoke.
+        :param kind: Which launcher template should be used.
+            Valid values are ``"posix"``, ``"win-ia32"``, ``"win-amd64"`` and
+            ``"win-arm"``.
+        :type kind: str
+
+        :raises InvalidScript: if no appropriate template is available.
+        :return: The name and contents of the launcher file.
+        """
+        launcher = self._get_launcher_data(kind)
+        executable = self._get_alternate_executable(executable, kind)
+        shebang = self._build_shebang(executable, forlauncher=bool(launcher))
+        code = _SCRIPT_TEMPLATE.format(
+            module=self.module,
+            import_name=self.attr.split(".")[0],
+            func_path=self.attr,
+        ).encode("utf-8")
+
+        if launcher is None:
+            return self.name, shebang + b"\n" + code
+
+        stream = io.BytesIO()
+        with zipfile.ZipFile(stream, "w") as zf:
+            zf.writestr("__main__.py", code)
+        name = f"{self.name}.exe"
+        data = launcher + shebang + b"\n" + stream.getvalue()
+        return name, data

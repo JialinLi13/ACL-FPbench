@@ -1,0 +1,33 @@
+    def add_entry(self, path_object: FakeFile) -> None:
+        """Adds a child FakeFile to this directory.
+
+        Args:
+            path_object: FakeFile instance to add as a child of this directory.
+
+        Raises:
+            OSError: if the directory has no write permission (Posix only)
+            OSError: if the file or directory to be added already exists
+        """
+        if (
+            not helpers.is_root()
+            and not self.filesystem.is_windows_fs
+            and not self.has_permission(helpers.PERM_WRITE)
+        ):
+            self.filesystem.raise_os_error(errno.EACCES, self.path)
+
+        path_object_name: str = to_string(path_object.name)
+        if path_object_name in self.entries:
+            self.filesystem.raise_os_error(errno.EEXIST, self.path)
+
+        self._entries[path_object_name] = path_object
+        path_object.parent_dir = weakref.ref(self)
+        if path_object.st_ino is None:
+            self.filesystem.last_ino += 1
+            path_object.st_ino = self.filesystem.last_ino
+        self.st_nlink += 1
+        path_object.st_nlink += 1
+        path_object.st_dev = self.st_dev
+        if path_object.st_nlink == 1:
+            self.filesystem.change_disk_usage(
+                path_object.size, path_object.name, self.st_dev
+            )

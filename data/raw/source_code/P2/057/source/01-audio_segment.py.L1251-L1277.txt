@@ -1,0 +1,27 @@
+    def append(self, seg, crossfade=100):
+        seg1, seg2 = AudioSegment._sync(self, seg)
+
+        if not crossfade:
+            return seg1._spawn(seg1._data + seg2._data)
+        elif crossfade > len(self):
+            raise ValueError("Crossfade is longer than the original AudioSegment ({}ms > {}ms)".format(
+                crossfade, len(self)
+            ))
+        elif crossfade > len(seg):
+            raise ValueError("Crossfade is longer than the appended AudioSegment ({}ms > {}ms)".format(
+                crossfade, len(seg)
+            ))
+
+        xf = seg1[-crossfade:].fade(to_gain=-120, start=0, end=float('inf'))
+        xf *= seg2[:crossfade].fade(from_gain=-120, start=0, end=float('inf'))
+
+        output = BytesIO()
+
+        output.write(seg1[:-crossfade]._data)
+        output.write(xf._data)
+        output.write(seg2[crossfade:]._data)
+
+        output.seek(0)
+        obj = seg1._spawn(data=output)
+        output.close()
+        return obj

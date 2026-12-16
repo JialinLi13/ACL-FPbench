@@ -1,0 +1,22 @@
+    @pytest.mark.parametrize(
+        ("tc_cxml", "new_text", "expected_cxml"),
+        [
+            ("w:tc/w:p", "foobar", 'w:tc/w:p/w:r/w:t"foobar"'),
+            (
+                "w:tc/w:p",
+                "fo\tob\rar\n",
+                'w:tc/w:p/w:r/(w:t"fo",w:tab,w:t"ob",w:br,w:t"ar",w:br)',
+            ),
+            (
+                "w:tc/(w:tcPr, w:p, w:tbl, w:p)",
+                "foobar",
+                'w:tc/(w:tcPr, w:p/w:r/w:t"foobar")',
+            ),
+        ],
+    )
+    def it_can_replace_its_content_with_a_string_of_text(
+        self, tc_cxml: str, new_text: str, expected_cxml: str, parent_: Mock
+    ):
+        cell = _Cell(cast(CT_Tc, element(tc_cxml)), parent_)
+        cell.text = new_text
+        assert cell._tc.xml == xml(expected_cxml)

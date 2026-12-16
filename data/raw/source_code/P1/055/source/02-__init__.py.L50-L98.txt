@@ -1,0 +1,49 @@
+def parse(
+    text: str,
+    encoding: str = "utf-8",
+    handler: BaseHandler | None = None,
+    **defaults: object,
+) -> tuple[dict[str, object], str]:
+    """
+    Parse text with frontmatter, return metadata and content.
+    Pass in optional metadata defaults as keyword args.
+
+    If frontmatter is not found, returns an empty metadata dictionary
+    (or defaults) and original text content.
+
+    .. testsetup:: *
+
+        >>> import frontmatter
+
+    .. doctest::
+
+        >>> with open('tests/yaml/hello-world.txt') as f:
+        ...     metadata, content = frontmatter.parse(f.read())
+        >>> print(metadata['title'])
+        Hello, world!
+
+    """
+    # ensure unicode first
+    text = u(text, encoding).strip()
+
+    # metadata starts with defaults
+    metadata = defaults.copy()
+
+    # this will only run if a handler hasn't been set higher up
+    handler = handler or detect_format(text, handlers)
+    if handler is None:
+        return metadata, text
+
+    # split on the delimiters
+    try:
+        fm, content = handler.split(text)
+    except ValueError:
+        # if we can't split, bail
+        return metadata, text
+
+    # parse, now that we have frontmatter
+    fm_data = handler.load(fm)
+    if isinstance(fm_data, dict):
+        metadata.update(fm_data)
+
+    return metadata, content.strip()

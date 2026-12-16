@@ -1,0 +1,26 @@
+    @pytest.mark.parametrize(
+        ("has_definition", "value", "drop_calls", "add_calls"),
+        [
+            (False, True, 0, 0),
+            (True, False, 0, 0),
+            (True, True, 1, 0),
+            (False, False, 0, 1),
+        ],
+    )
+    def it_can_change_whether_it_is_linked_to_previous_header_or_footer(
+        self,
+        has_definition: bool,
+        value: bool,
+        drop_calls: int,
+        add_calls: int,
+        header: _BaseHeaderFooter,
+        _has_definition_prop_: Mock,
+        _drop_definition_: Mock,
+        _add_definition_: Mock,
+    ):
+        _has_definition_prop_.return_value = has_definition
+
+        header.is_linked_to_previous = value
+
+        assert _drop_definition_.call_args_list == [call(header)] * drop_calls
+        assert _add_definition_.call_args_list == [call(header)] * add_calls

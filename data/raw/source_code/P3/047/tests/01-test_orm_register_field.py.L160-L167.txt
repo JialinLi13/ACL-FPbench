@@ -1,0 +1,8 @@
+def test_class_registration_wins_over_internal_type():
+    register_field("UUIDField", int)  # by name - would hit all UUIDFields
+    register_field(PrefixedIDField, PrefixedIDStr)
+    Schema = create_schema(RfLocation, name="RfLocationPriority")
+    types = json_types(Schema)
+    assert types["id"] == "string"  # PrefixedIDField - class registration
+    assert types["other"] == "string"  # subclass of PrefixedIDField
+    assert types["plain_uuid"] == "integer"  # plain UUIDField - by name

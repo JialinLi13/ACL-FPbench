@@ -1,0 +1,5 @@
+def test_wcswidth_mixed_ambiguous_and_wide():
+    """Mixed CJK and ambiguous characters."""
+    text = '\u4e2d\u00b1'  # CJK (wide=2) + PLUS-MINUS (ambiguous)
+    assert wcwidth.wcswidth(text) == 3
+    assert wcwidth.wcswidth(text, ambiguous_width=2) == 4

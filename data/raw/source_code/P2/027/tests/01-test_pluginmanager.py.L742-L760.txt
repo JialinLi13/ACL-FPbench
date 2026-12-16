@@ -1,0 +1,19 @@
+def test_call_with_too_few_args(pm: PluginManager) -> None:
+    class Hooks:
+        @hookspec
+        def he_method1(self, arg):
+            pass
+
+    pm.add_hookspecs(Hooks)
+
+    class Plugin1:
+        @hookimpl
+        def he_method1(self, arg):
+            raise ZeroDivisionError
+
+    pm.register(Plugin1())
+    with pytest.raises(ZeroDivisionError):
+        pm.hook.he_method1(arg="works")
+
+    with pytest.raises(HookCallError), pytest.warns(UserWarning):
+        pm.hook.he_method1()

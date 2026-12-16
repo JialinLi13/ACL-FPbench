@@ -1,0 +1,10 @@
+    def test_raw_set_item(self):
+        item = AttributeTestModel()
+        item.raw_map_attr = {}
+        item.raw_map_attr['foo'] = 'bar'
+        item.raw_map_attr['num'] = 3
+        item.raw_map_attr['nested'] = {'nestedfoo': 'nestedbar'}
+
+        assert item.raw_map_attr['foo'] == 'bar'
+        assert item.raw_map_attr['num'] == 3
+        assert item.raw_map_attr['nested']['nestedfoo'] == 'nestedbar'

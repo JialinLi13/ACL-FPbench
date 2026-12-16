@@ -1,0 +1,69 @@
+{
+  "id": "P3-022",
+  "repository": "redis/redis-py",
+  "repository_id": 363150,
+  "commit": "f91284b348b8e86c48a5ad563fd3b8f75f65ada5",
+  "committed_at": "2026-12-15T17:26:57+02:00",
+  "documentation": "https://github.com/redis/redis-py/blob/f91284b348b8e86c48a5ad563fd3b8f75f65ada5/README.md",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-client.py.L187-L204.txt",
+      "upstream_path": "redis/client.py",
+      "lines": [
+        187,
+        204
+      ],
+      "symbol": "_cached_default_response_callbacks",
+      "url": "https://github.com/redis/redis-py/blob/f91284b348b8e86c48a5ad563fd3b8f75f65ada5/redis/client.py#L187-L204",
+      "upstream_blob": "e4606c16f8fda8c7846ead49356613a6e6e8a3de",
+      "sha256": "540f87e7686003da3fdaffcfcc5cbc2aa02bc736b3b353151fca1758564e68e1"
+    },
+    {
+      "file": "source/02-client.py.L207-L219.txt",
+      "upstream_path": "redis/client.py",
+      "lines": [
+        207,
+        219
+      ],
+      "symbol": "default_response_callbacks",
+      "url": "https://github.com/redis/redis-py/blob/f91284b348b8e86c48a5ad563fd3b8f75f65ada5/redis/client.py#L207-L219",
+      "upstream_blob": "e4606c16f8fda8c7846ead49356613a6e6e8a3de",
+      "sha256": "d6ee55909ae0bfde2fd5909e3d4a46d12071dffca2f9ce1b15e013209d833576"
+    },
+    {
+      "file": "source/03-client.py.L710-L712.txt",
+      "upstream_path": "redis/client.py",
+      "lines": [
+        710,
+        712
+      ],
+      "symbol": "Redis.set_response_callback",
+      "url": "https://github.com/redis/redis-py/blob/f91284b348b8e86c48a5ad563fd3b8f75f65ada5/redis/client.py#L710-L712",
+      "upstream_blob": "e4606c16f8fda8c7846ead49356613a6e6e8a3de",
+      "sha256": "e7e810892fe49fe48e40f45727e11c333d83199752026c551f4091e0d539c230"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_response_callbacks_cache.py.L106-L136.txt",
+      "upstream_path": "tests/test_response_callbacks_cache.py",
+      "lines": [
+        106,
+        136
+      ],
+      "symbol": "test_mutation_isolation_between_clients_and_canonical",
+      "url": "https://github.com/redis/redis-py/blob/f91284b348b8e86c48a5ad563fd3b8f75f65ada5/tests/test_response_callbacks_cache.py#L106-L136",
+      "upstream_blob": "63dc7c884bfbbde63be3b952bb72575208bb0660",
+      "sha256": "7bc1d8340b00728a5b5ca1ae435e5a105fe5172b9e2aadf09eb594588e89d7fc"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/redis/redis-py/blob/f91284b348b8e86c48a5ad563fd3b8f75f65ada5/LICENSE",
+      "sha256": "a57b250a5bf03d7afe55b74063313f2adb7b00d546c0ab149a89398333fe3cc8"
+    }
+  ]
+}

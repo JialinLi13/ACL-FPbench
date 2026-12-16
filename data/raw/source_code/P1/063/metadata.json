@@ -1,0 +1,107 @@
+{
+  "id": "P1-063",
+  "repository": "executablebooks/markdown-it-py",
+  "repository_id": 249956697,
+  "commit": "a805451ce8463d8c31e44bdc6bedeb3cae714577",
+  "committed_at": "2026-12-16T01:59:38+01:00",
+  "documentation": "https://github.com/executablebooks/markdown-it-py/blob/a805451ce8463d8c31e44bdc6bedeb3cae714577/README.md",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-utils.py.L293-L341.txt",
+      "upstream_path": "markdown_it/common/utils.py",
+      "lines": [
+        293,
+        341
+      ],
+      "symbol": "normalizeReference",
+      "url": "https://github.com/executablebooks/markdown-it-py/blob/a805451ce8463d8c31e44bdc6bedeb3cae714577/markdown_it/common/utils.py#L293-L341",
+      "upstream_blob": "841a1106074a9712a210ad64a1f6c69c26a41775",
+      "sha256": "954944ac60c8f9922f870865940d56a2d610d298b49833461a354178e76f8004"
+    },
+    {
+      "file": "source/02-utils.py.L214-L216.txt",
+      "upstream_path": "markdown_it/common/utils.py",
+      "lines": [
+        214,
+        216
+      ],
+      "symbol": "mdTrim",
+      "url": "https://github.com/executablebooks/markdown-it-py/blob/a805451ce8463d8c31e44bdc6bedeb3cae714577/markdown_it/common/utils.py#L214-L216",
+      "upstream_blob": "841a1106074a9712a210ad64a1f6c69c26a41775",
+      "sha256": "efe8efe430ae2988290259e1fca2dfca4ded9dbb0ac0daa8081fc44e313307f5"
+    },
+    {
+      "file": "source/03-utils.py.L172-L184.txt",
+      "upstream_path": "markdown_it/common/utils.py",
+      "lines": [
+        172,
+        184
+      ],
+      "url": "https://github.com/executablebooks/markdown-it-py/blob/a805451ce8463d8c31e44bdc6bedeb3cae714577/markdown_it/common/utils.py#L172-L184",
+      "upstream_blob": "841a1106074a9712a210ad64a1f6c69c26a41775",
+      "sha256": "41fcc5e0c84c211c51e34d3f3b88d340bf719f4a22c949b30fb592ea963bf3e8"
+    },
+    {
+      "file": "source/04-utils.py.L204-L211.txt",
+      "upstream_path": "markdown_it/common/utils.py",
+      "lines": [
+        204,
+        211
+      ],
+      "url": "https://github.com/executablebooks/markdown-it-py/blob/a805451ce8463d8c31e44bdc6bedeb3cae714577/markdown_it/common/utils.py#L204-L211",
+      "upstream_blob": "841a1106074a9712a210ad64a1f6c69c26a41775",
+      "sha256": "552a715fa67b94a60f985ae8f7a45b1c9ebda16d675be0e29c76de1d0f865642"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_whitespace.py.L20-L20.txt",
+      "upstream_path": "tests/test_port/test_whitespace.py",
+      "lines": [
+        20,
+        20
+      ],
+      "url": "https://github.com/executablebooks/markdown-it-py/blob/a805451ce8463d8c31e44bdc6bedeb3cae714577/tests/test_port/test_whitespace.py#L20-L20",
+      "upstream_blob": "307379f25c7f65e5ce7dbf066b7e11aa402442f3",
+      "sha256": "0383411540db747bc4f5b091634902387386db4d4ae030e6d873ee850ae92785"
+    },
+    {
+      "file": "tests/02-test_whitespace.py.L23-L34.txt",
+      "upstream_path": "tests/test_port/test_whitespace.py",
+      "lines": [
+        23,
+        34
+      ],
+      "symbol": "test_reference_label_is_not_folded",
+      "url": "https://github.com/executablebooks/markdown-it-py/blob/a805451ce8463d8c31e44bdc6bedeb3cae714577/tests/test_port/test_whitespace.py#L23-L34",
+      "upstream_blob": "307379f25c7f65e5ce7dbf066b7e11aa402442f3",
+      "sha256": "4c32c74573708179305aa063bbdad0795c4791aa510c294295f1c7d95fe026a9"
+    },
+    {
+      "file": "tests/03-test_whitespace.py.L37-L43.txt",
+      "upstream_path": "tests/test_port/test_whitespace.py",
+      "lines": [
+        37,
+        43
+      ],
+      "symbol": "test_reference_label_still_collapses_real_whitespace",
+      "url": "https://github.com/executablebooks/markdown-it-py/blob/a805451ce8463d8c31e44bdc6bedeb3cae714577/tests/test_port/test_whitespace.py#L37-L43",
+      "upstream_blob": "307379f25c7f65e5ce7dbf066b7e11aa402442f3",
+      "sha256": "dfae255e023343517e465878e40d97fb58c483e8fc8dd485b54f4ee02c68bdd0"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/executablebooks/markdown-it-py/blob/a805451ce8463d8c31e44bdc6bedeb3cae714577/LICENSE",
+      "sha256": "4a2260d6e2cd0f5a151a1e86dbfe7d3ed552b1e2beabf9941c1ba5c49cbce484"
+    },
+    {
+      "file": "LICENSE.markdown-it",
+      "url": "https://github.com/executablebooks/markdown-it-py/blob/a805451ce8463d8c31e44bdc6bedeb3cae714577/LICENSE.markdown-it",
+      "sha256": "792c48c5a849a15fdf9e37e8bcf9e6d1dd13b32b46c642a748a0a46a9919d473"
+    }
+  ]
+}

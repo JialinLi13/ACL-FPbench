@@ -1,0 +1,57 @@
+{
+  "id": "P3-016",
+  "repository": "msiemens/tinydb",
+  "repository_id": 11380094,
+  "commit": "a8307cbd5281b6662de56a709473ba3bb7842dbc",
+  "committed_at": "2026-12-06T17:18:44+01:00",
+  "documentation": "https://github.com/msiemens/tinydb/blob/a8307cbd5281b6662de56a709473ba3bb7842dbc/README.rst",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-middlewares.py.L108-L118.txt",
+      "upstream_path": "tinydb/middlewares.py",
+      "lines": [
+        108,
+        118
+      ],
+      "symbol": "CachingMiddleware.write",
+      "url": "https://github.com/msiemens/tinydb/blob/a8307cbd5281b6662de56a709473ba3bb7842dbc/tinydb/middlewares.py#L108-L118",
+      "upstream_blob": "ba6a6c2263a1553b794865505170b87b2d7abe79",
+      "sha256": "d85724faa71ff667398045c656208fae54c0fd575b4ceee6dbede528212a3531"
+    },
+    {
+      "file": "source/02-middlewares.py.L120-L130.txt",
+      "upstream_path": "tinydb/middlewares.py",
+      "lines": [
+        120,
+        130
+      ],
+      "symbol": "CachingMiddleware.flush",
+      "url": "https://github.com/msiemens/tinydb/blob/a8307cbd5281b6662de56a709473ba3bb7842dbc/tinydb/middlewares.py#L120-L130",
+      "upstream_blob": "ba6a6c2263a1553b794865505170b87b2d7abe79",
+      "sha256": "baa88f256c1dd90bd81a58990f0d781518c5298524f9d2ab9dc2933e949c3124"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_middlewares.py.L45-L56.txt",
+      "upstream_path": "tests/test_middlewares.py",
+      "lines": [
+        45,
+        56
+      ],
+      "symbol": "test_caching_flush",
+      "url": "https://github.com/msiemens/tinydb/blob/a8307cbd5281b6662de56a709473ba3bb7842dbc/tests/test_middlewares.py#L45-L56",
+      "upstream_blob": "acef56594171cd688edb388f06c69ab521092249",
+      "sha256": "7315e29292ea7885039a28c0dd3c968b478f86f0c9ba6173f89cf5df1c6ff157"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/msiemens/tinydb/blob/a8307cbd5281b6662de56a709473ba3bb7842dbc/LICENSE",
+      "sha256": "b0e2a2d39271e3d96b717d7be8235ac413d74797bf7f742f0801cfaad6c8c912"
+    }
+  ]
+}

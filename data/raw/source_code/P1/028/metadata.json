@@ -1,0 +1,57 @@
+{
+  "id": "P1-028",
+  "repository": "python-attrs/cattrs",
+  "repository_id": 66779450,
+  "commit": "150d96fa9ed27bafd5e7be744e236e6e1efc214d",
+  "committed_at": "2026-11-26T08:00:16+01:00",
+  "documentation": "https://github.com/python-attrs/cattrs/blob/150d96fa9ed27bafd5e7be744e236e6e1efc214d/README.md",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-v.py.L56-L106.txt",
+      "upstream_path": "src/cattrs/v.py",
+      "lines": [
+        56,
+        106
+      ],
+      "symbol": "transform_error",
+      "url": "https://github.com/python-attrs/cattrs/blob/150d96fa9ed27bafd5e7be744e236e6e1efc214d/src/cattrs/v.py#L56-L106",
+      "upstream_blob": "78361aab0ef4865c6f5d301e3c49edbd5a70cccc",
+      "sha256": "07a4190c09450d73b4db999a43ee275e8ca20a1a1015f141622c6d7b33ec1c75"
+    },
+    {
+      "file": "source/02-v.py.L14-L53.txt",
+      "upstream_path": "src/cattrs/v.py",
+      "lines": [
+        14,
+        53
+      ],
+      "symbol": "format_exception",
+      "url": "https://github.com/python-attrs/cattrs/blob/150d96fa9ed27bafd5e7be744e236e6e1efc214d/src/cattrs/v.py#L14-L53",
+      "upstream_blob": "78361aab0ef4865c6f5d301e3c49edbd5a70cccc",
+      "sha256": "59fd85b17a89a2ab41ac1d1c9b3d4e46dcc7376a780af7a7b5a5ee53191fec78"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_v.py.L109-L127.txt",
+      "upstream_path": "tests/test_v.py",
+      "lines": [
+        109,
+        127
+      ],
+      "symbol": "test_extra_keys_are_sorted",
+      "url": "https://github.com/python-attrs/cattrs/blob/150d96fa9ed27bafd5e7be744e236e6e1efc214d/tests/test_v.py#L109-L127",
+      "upstream_blob": "4456b60e32e40ca271e09768b89b36f886c5349c",
+      "sha256": "aece09f1c1cb76cb1bb948f1b4cec498d4987cf57899fcd8ac2df4af4137076c"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/python-attrs/cattrs/blob/150d96fa9ed27bafd5e7be744e236e6e1efc214d/LICENSE",
+      "sha256": "f5fb9d1ede37a88ca47f420c499dca0f4a05bc993e12c77d23520aad291c01bf"
+    }
+  ]
+}

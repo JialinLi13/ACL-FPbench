@@ -1,0 +1,57 @@
+{
+  "id": "P1-012",
+  "repository": "un33k/python-slugify",
+  "repository_id": 6220331,
+  "commit": "1993bc32d58d5ef1d4dcd3aaf740369c9671cdb2",
+  "committed_at": "2026-12-07T09:00:02-05:00",
+  "documentation": "https://github.com/un33k/python-slugify/blob/1993bc32d58d5ef1d4dcd3aaf740369c9671cdb2/README.md",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-slugify.py.L57-L72.txt",
+      "upstream_path": "slugify/slugify.py",
+      "lines": [
+        57,
+        72
+      ],
+      "symbol": "_transliterate",
+      "url": "https://github.com/un33k/python-slugify/blob/1993bc32d58d5ef1d4dcd3aaf740369c9671cdb2/slugify/slugify.py#L57-L72",
+      "upstream_blob": "2a591e8cdc5b23420c254ba60f2fd5cc64308e4a",
+      "sha256": "0adb8c2dfd9a6357e9903a8a3182f2fedc9a02402ac4f29cb36f1b4bfdea2a86"
+    },
+    {
+      "file": "source/02-slugify.py.L178-L243.txt",
+      "upstream_path": "slugify/slugify.py",
+      "lines": [
+        178,
+        243
+      ],
+      "symbol": "_modern_slugify",
+      "url": "https://github.com/un33k/python-slugify/blob/1993bc32d58d5ef1d4dcd3aaf740369c9671cdb2/slugify/slugify.py#L178-L243",
+      "upstream_blob": "2a591e8cdc5b23420c254ba60f2fd5cc64308e4a",
+      "sha256": "3ba92abcc39dc95bc46b9491b1b897412ae19aa3836ed980b2759f1361fee9a6"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_release.py.L262-L293.txt",
+      "upstream_path": "tests/test_release.py",
+      "lines": [
+        262,
+        293
+      ],
+      "symbol": "ReleaseRegressionTests.test_ascii_input_skips_backend_import",
+      "url": "https://github.com/un33k/python-slugify/blob/1993bc32d58d5ef1d4dcd3aaf740369c9671cdb2/tests/test_release.py#L262-L293",
+      "upstream_blob": "594a9e973001cad1aab6824f6d25bab1494c1f70",
+      "sha256": "bd6937fb7663c3049151ad14f3e624c5fa5850a1f50d1d9160aa93b8ad10de31"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/un33k/python-slugify/blob/1993bc32d58d5ef1d4dcd3aaf740369c9671cdb2/LICENSE",
+      "sha256": "30ba4dc69a9f4dce132dd703937c7a93b573e2524604d2d5f92c5066514c0d4f"
+    }
+  ]
+}

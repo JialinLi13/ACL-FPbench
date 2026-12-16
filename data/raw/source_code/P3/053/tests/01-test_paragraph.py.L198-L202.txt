@@ -1,0 +1,5 @@
+    def it_can_remove_its_content_while_preserving_formatting(self, clear_fixture):
+        paragraph, expected_xml = clear_fixture
+        _paragraph = paragraph.clear()
+        assert paragraph._p.xml == expected_xml
+        assert _paragraph is paragraph

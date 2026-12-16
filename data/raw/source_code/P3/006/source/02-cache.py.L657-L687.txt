@@ -1,0 +1,31 @@
+    def evict(self) -> int:
+        """
+        Perform cache eviction per the cache replacement policy:
+
+        - First, remove **all** expired entries.
+        - Then, remove non-TTL entries using the cache replacement policy.
+
+        When removing non-TTL entries, this method will only remove the minimum number of entries to
+        reduce the number of entries below :attr:`maxsize`. If :attr:`maxsize` is ``0``, then only
+        expired entries will be removed.
+
+        Returns:
+            Number of cache entries evicted.
+        """
+        count = self.delete_expired()
+
+        if not self.full():
+            return count
+
+        with self._lock:
+            while self.full():
+                try:
+                    self._popitem(RemovalCause.FULL)
+                except _EmptyCacheError:  # pragma: no cover
+                    break
+                except _MissingCacheKeyError:  # pragma: no cover
+                    pass
+                else:
+                    count += 1
+
+        return count

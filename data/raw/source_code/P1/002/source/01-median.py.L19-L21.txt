@@ -1,0 +1,3 @@
+    def __init__(self, column_name):
+        self._column_name = column_name
+        self._percentiles = Percentiles(column_name)

@@ -1,0 +1,27 @@
+    def update(self, *args, **kwargs):
+        if self._box_config["frozen_box"]:
+            raise BoxError("Box is frozen")
+        if len(args) > 1:
+            raise BoxTypeError(f"update expected at most 1 argument, got {len(args)}")
+        pairs = []
+        single_arg = next(iter(args), None)
+        if single_arg is not None:
+            if hasattr(single_arg, "keys"):
+                # By keys(), as dict.update does: iterating the object need not yield its keys (a sqlite3.Row
+                # yields its values)
+                pairs.extend((k, single_arg[k]) for k in single_arg.keys())
+            else:
+                pairs.extend(single_arg)
+        pairs.extend(kwargs.items())
+        # One pair at a time so a later spelling of the same key replaces an earlier one
+        for k, v in pairs:
+            undo = self._ci_take_over(k)
+            len_before = dict.__len__(self)
+            was_present = dict.__contains__(self, k)
+            try:
+                super().update(((k, v),))
+            except Exception:
+                if undo is not None:
+                    undo()  # a rejected value must not drop the key it was replacing (#377)
+                raise
+            self._ci_after_write(k, len_before, was_present)

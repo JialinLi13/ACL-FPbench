@@ -1,0 +1,9 @@
+    def _update_attribute_paths(self, path_segment):
+        # WARNING! This function is only intended to be called from the __set_name__ function.
+        if self._is_attribute_container():
+            raise AssertionError("MapAttribute._update_attribute_paths called before MapAttribute._make_attribute")
+        for name in self.get_attributes().keys():
+            local_attr = self.__dict__[name]
+            local_attr.attr_path.insert(0, path_segment)
+            if isinstance(local_attr, MapAttribute):
+                local_attr._update_attribute_paths(path_segment)

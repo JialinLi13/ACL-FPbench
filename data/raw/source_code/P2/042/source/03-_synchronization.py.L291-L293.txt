@@ -1,0 +1,3 @@
+    def _check_acquired(self) -> None:
+        if self._lock.statistics().owner != get_current_task():
+            raise RuntimeError("The current task is not holding the underlying lock")

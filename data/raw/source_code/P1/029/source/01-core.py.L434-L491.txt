@@ -1,0 +1,58 @@
+    def parse(
+        self,
+        argmap: ArgMap[Request],
+        req: Request | None = None,
+        *,
+        location: str | None = None,
+        unknown: str | None = _UNKNOWN_DEFAULT_PARAM,
+        validate: ValidateArg = None,
+        error_status_code: int | None = None,
+        error_headers: typing.Mapping[str, str] | None = None,
+    ) -> typing.Any:
+        """Main request parsing method.
+
+        :param argmap: Either a `marshmallow.Schema`, a `dict`
+            of argname -> `marshmallow.fields.Field` pairs, or a callable
+            which accepts a request and returns a `marshmallow.Schema`.
+        :param req: The request object to parse.
+        :param str location: Where on the request to load values.
+            Can be any of the values in :py:attr:`~__location_map__`. By
+            default, that means one of ``('json', 'query', 'querystring',
+            'form', 'headers', 'cookies', 'files', 'json_or_form')``.
+        :param str unknown: A value to pass for ``unknown`` when calling the
+            schema's ``load`` method. Defaults to ``marshmallow.EXCLUDE`` for non-body
+            locations and ``marshmallow.RAISE`` for request bodies. Pass ``None`` to use
+            the schema's setting instead.
+        :param callable validate: Validation function or list of validation functions
+            that receives the dictionary of parsed arguments. Validator either returns a
+            boolean or raises a :exc:`ValidationError`.
+        :param int error_status_code: Status code passed to error handler functions when
+            a `ValidationError` is raised.
+        :param dict error_headers: Headers passed to error handler functions when a
+            a `ValidationError` is raised.
+
+         :return: A dictionary of parsed arguments
+        """
+        data, req, location, validators, schema = self._prepare_for_parse(
+            argmap, req, location, unknown, validate
+        )
+        try:
+            location_data = self._load_location_data(
+                schema=schema, req=req, location=location
+            )
+            data = self._process_location_data(
+                location_data, schema, req, location, unknown, validators
+            )
+        except ma.exceptions.ValidationError as error:
+            self._on_validation_error(
+                error,
+                req,
+                schema,
+                location,
+                error_status_code=error_status_code,
+                error_headers=error_headers,
+            )
+            raise ValueError(
+                "_on_validation_error hook did not raise an exception"
+            ) from error
+        return data

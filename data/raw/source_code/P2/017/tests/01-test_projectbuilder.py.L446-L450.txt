@@ -1,0 +1,5 @@
+def test_build_system_typo(mocker: pytest_mock.MockerFixture, package_test_typo: str) -> None:
+    mocker.patch('pyproject_hooks.BuildBackendHookCaller', autospec=True)
+
+    with pytest.warns(build.TypoWarning):
+        build.ProjectBuilder(package_test_typo)

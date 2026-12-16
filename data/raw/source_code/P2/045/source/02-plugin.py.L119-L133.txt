@@ -1,0 +1,15 @@
+@pytest.hookimpl
+def pytest_xdist_auto_num_workers(config: pytest.Config) -> int:
+    providers: list[Callable[[pytest.Config], int | None]] = [
+        _auto_num_workers_envvar,
+        _auto_num_workers_x_option_python_cpu_count,
+        _auto_num_workers_os_process_cpu_count,
+        _auto_num_workers_psutil,
+        _auto_num_workers_os_sched_getaffinity,
+        _auto_num_workers_os_multiprocessing_cpu_count,
+    ]
+    for provider in providers:
+        result = provider(config)
+        if result is not None:
+            return result
+    return 1

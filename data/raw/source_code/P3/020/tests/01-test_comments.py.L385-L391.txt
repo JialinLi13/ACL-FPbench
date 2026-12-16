@@ -1,0 +1,7 @@
+    def test_slice_delete_drops_removed_comments_and_moves_the_rest(self):
+        bl = BoxList([1, 2, 3])
+        bl.set_comment(0, "gone")
+        bl.set_comment(2, "x")
+        del bl[0:1]
+        assert bl.get_comment(0) is None
+        assert bl.get_comment(1) == {"eol": "x"}

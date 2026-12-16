@@ -1,0 +1,57 @@
+{
+  "id": "P3-029",
+  "repository": "miguelgrinberg/python-socketio",
+  "repository_id": 39119843,
+  "commit": "807ff1f7779f8942ff2bdc834381cb4d609605ff",
+  "committed_at": "2026-12-14T11:57:20Z",
+  "documentation": "https://github.com/miguelgrinberg/python-socketio/blob/807ff1f7779f8942ff2bdc834381cb4d609605ff/README.md",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-base_manager.py.L214-L220.txt",
+      "upstream_path": "src/socketio/base_manager.py",
+      "lines": [
+        214,
+        220
+      ],
+      "symbol": "BaseManager._generate_ack_id",
+      "url": "https://github.com/miguelgrinberg/python-socketio/blob/807ff1f7779f8942ff2bdc834381cb4d609605ff/src/socketio/base_manager.py#L214-L220",
+      "upstream_blob": "d1454c346285c39496e3bbaefe6852146c86aeee",
+      "sha256": "ca3840d6559ee33547484c17505468f1a6697614e860fac2b2d1f09caa8766e7"
+    },
+    {
+      "file": "source/02-base_manager.py.L146-L166.txt",
+      "upstream_path": "src/socketio/base_manager.py",
+      "lines": [
+        146,
+        166
+      ],
+      "symbol": "BaseManager.basic_disconnect",
+      "url": "https://github.com/miguelgrinberg/python-socketio/blob/807ff1f7779f8942ff2bdc834381cb4d609605ff/src/socketio/base_manager.py#L146-L166",
+      "upstream_blob": "d1454c346285c39496e3bbaefe6852146c86aeee",
+      "sha256": "2933b50bc4b2ea7b4367a84e05c2e22c52fed98b00afc3b88d06d61ab9fb9aa1"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_manager.py.L143-L154.txt",
+      "upstream_path": "tests/common/test_manager.py",
+      "lines": [
+        143,
+        154
+      ],
+      "symbol": "TestBaseManager.test_disconnect_with_callbacks",
+      "url": "https://github.com/miguelgrinberg/python-socketio/blob/807ff1f7779f8942ff2bdc834381cb4d609605ff/tests/common/test_manager.py#L143-L154",
+      "upstream_blob": "7e81bc55286f9df21591a90326a0ba4c4d38bee9",
+      "sha256": "d1379315d41819abbe646a3720347a50cd451594729826f242ee5140129b03bf"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/miguelgrinberg/python-socketio/blob/807ff1f7779f8942ff2bdc834381cb4d609605ff/LICENSE",
+      "sha256": "c9e97d3dbc1fbbcdb4f7808b282cd646db887aff4f5313fe6bbe8d4c31405a9c"
+    }
+  ]
+}

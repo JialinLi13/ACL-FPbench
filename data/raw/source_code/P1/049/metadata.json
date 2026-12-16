@@ -1,0 +1,60 @@
+{
+  "id": "P1-049",
+  "repository": "pyparsing/pyparsing",
+  "repository_id": 91262163,
+  "commit": "6154477d81df3b978ca97fc812f3b96b4b0dba2e",
+  "committed_at": "2026-12-15T07:06:09-06:00",
+  "documentation": "https://github.com/pyparsing/pyparsing/blob/6154477d81df3b978ca97fc812f3b96b4b0dba2e/README.rst",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-helpers.py.L731-L759.txt",
+      "upstream_path": "pyparsing/helpers.py",
+      "lines": [
+        731,
+        759
+      ],
+      "symbol": "make_html_tags",
+      "url": "https://github.com/pyparsing/pyparsing/blob/6154477d81df3b978ca97fc812f3b96b4b0dba2e/pyparsing/helpers.py#L731-L759",
+      "upstream_blob": "fffed418ed89126b0049fe25af95343c9bd0b92a",
+      "sha256": "92089b29201baac57083ead6e88a580173558a81be0237208a64b972bc7b23ab"
+    },
+    {
+      "file": "source/02-helpers.py.L672-L728.txt",
+      "upstream_path": "pyparsing/helpers.py",
+      "lines": [
+        672,
+        728
+      ],
+      "symbol": "_makeTags",
+      "url": "https://github.com/pyparsing/pyparsing/blob/6154477d81df3b978ca97fc812f3b96b4b0dba2e/pyparsing/helpers.py#L672-L728",
+      "upstream_blob": "fffed418ed89126b0049fe25af95343c9bd0b92a",
+      "sha256": "70dcd689afa46a73bf3191916a522692098b1886992548660c5f0769ff82a87a"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_unit.py.L4626-L4672.txt",
+      "upstream_path": "tests/test_unit.py",
+      "lines": [
+        4626,
+        4672
+      ],
+      "symbol": "Test02_WithoutPackrat.testParseHTMLTags",
+      "url": "https://github.com/pyparsing/pyparsing/blob/6154477d81df3b978ca97fc812f3b96b4b0dba2e/tests/test_unit.py#L4626-L4672",
+      "upstream_blob": "3dcd2dd328bf55e015dd3bbdb265da6c01164ef1",
+      "sha256": "0be69f7cf04d9d8717e25b74593fa25d1704881002dd6a809cfe62bad905fd2f",
+      "upstream_notice_lines": [
+        "# Copyright 2002-2021, Paul McGuire"
+      ]
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/pyparsing/pyparsing/blob/6154477d81df3b978ca97fc812f3b96b4b0dba2e/LICENSE",
+      "sha256": "a5425f9dc14ac74d4c5f0b679e941f2442e32cca7452a4418d5b1a49893ebe4e"
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "id": "P1-031",
+  "repository": "marshmallow-code/webargs",
+  "repository_id": 16899445,
+  "commit": "40fc5f2754983c021d99a1da667a32115ba05423",
+  "committed_at": "2026-12-14T10:59:10-06:00",
+  "documentation": "https://github.com/marshmallow-code/webargs/blob/40fc5f2754983c021d99a1da667a32115ba05423/README.rst",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-core.py.L379-L395.txt",
+      "upstream_path": "src/webargs/core.py",
+      "lines": [
+        379,
+        395
+      ],
+      "symbol": "Parser._prepare_for_parse",
+      "url": "https://github.com/marshmallow-code/webargs/blob/40fc5f2754983c021d99a1da667a32115ba05423/src/webargs/core.py#L379-L395",
+      "upstream_blob": "12ce6aef01a4d43df6edf2f4f09fae8ba1aa8346",
+      "sha256": "465e96e336d8f4521b780732b69d4ca817a0b506a2582370f1a7cd3a4a604f12"
+    },
+    {
+      "file": "source/02-core.py.L119-L129.txt",
+      "upstream_path": "src/webargs/core.py",
+      "lines": [
+        119,
+        129
+      ],
+      "symbol": "_ensure_list_of_callables",
+      "url": "https://github.com/marshmallow-code/webargs/blob/40fc5f2754983c021d99a1da667a32115ba05423/src/webargs/core.py#L119-L129",
+      "upstream_blob": "12ce6aef01a4d43df6edf2f4f09fae8ba1aa8346",
+      "sha256": "616ac5be54228b3efc4b7c79b2e033a92d4d6699c0b1c525cd6689362ab030a7"
+    },
+    {
+      "file": "source/03-core.py.L348-L354.txt",
+      "upstream_path": "src/webargs/core.py",
+      "lines": [
+        348,
+        354
+      ],
+      "symbol": "Parser._validate_arguments",
+      "url": "https://github.com/marshmallow-code/webargs/blob/40fc5f2754983c021d99a1da667a32115ba05423/src/webargs/core.py#L348-L354",
+      "upstream_blob": "12ce6aef01a4d43df6edf2f4f09fae8ba1aa8346",
+      "sha256": "d67b20d27269a965fba6c4e6f7da5e78afcd1aaf2623633e32f8831ddce29aa7"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_core.py.L523-L540.txt",
+      "upstream_path": "tests/test_core.py",
+      "lines": [
+        523,
+        540
+      ],
+      "symbol": "test_full_input_validation_with_multiple_validators",
+      "url": "https://github.com/marshmallow-code/webargs/blob/40fc5f2754983c021d99a1da667a32115ba05423/tests/test_core.py#L523-L540",
+      "upstream_blob": "c0fd1c062b251c7b20413673ec09dceea8af7070",
+      "sha256": "b19c194695247b69e609911d0ad8d800cbad068112160425ded79cd3fcf17170"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/marshmallow-code/webargs/blob/40fc5f2754983c021d99a1da667a32115ba05423/LICENSE",
+      "sha256": "906b5d9051e426144cb173ad911667b8ebd05a9c584c2c26c135b32a3ed12001"
+    },
+    {
+      "file": "NOTICE",
+      "url": "https://github.com/marshmallow-code/webargs/blob/40fc5f2754983c021d99a1da667a32115ba05423/NOTICE",
+      "sha256": "4a1265dbb898700f455e745f2a89ce4003ffede297198d8f5ea13a040de6f2fa"
+    }
+  ]
+}

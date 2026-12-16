@@ -1,0 +1,69 @@
+{
+  "id": "P3-057",
+  "repository": "pynamodb/PynamoDB",
+  "repository_id": 16058979,
+  "commit": "1dbfb9abbe15675e4325da4b267d5a243c4eef9a",
+  "committed_at": "2026-12-15T13:26:51Z",
+  "documentation": "https://github.com/pynamodb/PynamoDB/blob/1dbfb9abbe15675e4325da4b267d5a243c4eef9a/README.rst",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-attributes.py.L1119-L1130.txt",
+      "upstream_path": "pynamodb/attributes.py",
+      "lines": [
+        1119,
+        1130
+      ],
+      "symbol": "MapAttribute.__set_name__",
+      "url": "https://github.com/pynamodb/PynamoDB/blob/1dbfb9abbe15675e4325da4b267d5a243c4eef9a/pynamodb/attributes.py#L1119-L1130",
+      "upstream_blob": "e9b9a58b91542095611a0d9d1c9338dc1e6e3e86",
+      "sha256": "3b3c0af8a13154105ca5ffc7f665841fb74eb469b3efe3e41709374bc18bf84e"
+    },
+    {
+      "file": "source/02-attributes.py.L1004-L1018.txt",
+      "upstream_path": "pynamodb/attributes.py",
+      "lines": [
+        1004,
+        1018
+      ],
+      "symbol": "MapAttribute._make_attribute",
+      "url": "https://github.com/pynamodb/PynamoDB/blob/1dbfb9abbe15675e4325da4b267d5a243c4eef9a/pynamodb/attributes.py#L1004-L1018",
+      "upstream_blob": "e9b9a58b91542095611a0d9d1c9338dc1e6e3e86",
+      "sha256": "1f7d100a4a1ca7a446bec40006fa4621e8896e59e01cf2602f45ada97bfab794"
+    },
+    {
+      "file": "source/03-attributes.py.L1020-L1028.txt",
+      "upstream_path": "pynamodb/attributes.py",
+      "lines": [
+        1020,
+        1028
+      ],
+      "symbol": "MapAttribute._update_attribute_paths",
+      "url": "https://github.com/pynamodb/PynamoDB/blob/1dbfb9abbe15675e4325da4b267d5a243c4eef9a/pynamodb/attributes.py#L1020-L1028",
+      "upstream_blob": "e9b9a58b91542095611a0d9d1c9338dc1e6e3e86",
+      "sha256": "6d5ffb08303317f08d4f59d9aa777ec8b14869200ead9f01548f829fe558b02c"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_attributes.py.L895-L919.txt",
+      "upstream_path": "tests/test_attributes.py",
+      "lines": [
+        895,
+        919
+      ],
+      "symbol": "TestMapAttribute.test_attribute_paths_wrapping",
+      "url": "https://github.com/pynamodb/PynamoDB/blob/1dbfb9abbe15675e4325da4b267d5a243c4eef9a/tests/test_attributes.py#L895-L919",
+      "upstream_blob": "9f6df57411b3aa912987f949706ea8dd3d6b73c7",
+      "sha256": "8df8dfbb3d2caef70ff1d0dbe9d1f7024032a1fe0c5cd6014d02a5d346e4f559"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/pynamodb/PynamoDB/blob/1dbfb9abbe15675e4325da4b267d5a243c4eef9a/LICENSE",
+      "sha256": "7c35664498bf1850e6ed73313aa33648118f85acbde9552f46ae7888745d4cc8"
+    }
+  ]
+}

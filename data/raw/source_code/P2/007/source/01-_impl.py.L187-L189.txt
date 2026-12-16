@@ -1,0 +1,3 @@
+    async def asend(self, agen: AsyncGenerator[ResultT, ValueT]) -> ResultT:
+        self._set_unwrapped()
+        return await agen.asend(self.value)

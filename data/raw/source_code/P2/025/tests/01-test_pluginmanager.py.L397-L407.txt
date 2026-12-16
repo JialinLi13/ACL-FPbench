@@ -1,0 +1,11 @@
+def test_register_mismatch_arg(he_pm: PluginManager) -> None:
+    class hello:
+        @hookimpl
+        def he_method1(self, qlwkje):
+            pass  # pragma: no cover
+
+    plugin = hello()
+
+    with pytest.raises(PluginValidationError) as excinfo:
+        he_pm.register(plugin)
+    assert excinfo.value.plugin is plugin

@@ -1,0 +1,5 @@
+    def _find_index(self, mock: MockType) -> int:
+        for index in reversed(range(len(self.cache))):
+            if self.cache[index].mock is mock:
+                return index
+        raise ValueError("This mock object is not registered")

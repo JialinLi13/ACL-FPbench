@@ -1,0 +1,24 @@
+    def get_requires_for_build(
+        self,
+        distribution: Distribution,
+        config_settings: ConfigSettings | None = None,
+    ) -> set[str]:
+        """
+        Return the dependencies defined by the backend in addition to
+        :attr:`build_system_requires` for a given distribution.
+
+        :param distribution: Distribution to get the dependencies of
+            (``sdist`` or ``wheel``)
+        :param config_settings: Config settings for the build backend
+        """
+        _ctx.log(f'Getting build dependencies for {distribution}...', kind=('step',))
+        hook_name = f'get_requires_for_build_{distribution}'
+
+        with self._handle_backend(hook_name):
+            if distribution == 'editable':
+                requires = self._hook.get_requires_for_build_editable(config_settings)
+            elif distribution == 'sdist':
+                requires = self._hook.get_requires_for_build_sdist(config_settings)
+            else:
+                requires = self._hook.get_requires_for_build_wheel(config_settings)
+            return set(requires)

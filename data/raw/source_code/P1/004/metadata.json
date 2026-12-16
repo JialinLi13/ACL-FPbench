@@ -1,0 +1,69 @@
+{
+  "id": "P1-004",
+  "repository": "wireservice/agate",
+  "repository_id": 19147961,
+  "commit": "2717a5c6de4cfe7ff7fba344bc0ad2bc462c451f",
+  "committed_at": "2026-11-08T23:53:04-05:00",
+  "documentation": "https://github.com/wireservice/agate/blob/2717a5c6de4cfe7ff7fba344bc0ad2bc462c451f/README.rst",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-order_by.py.L4-L47.txt",
+      "upstream_path": "agate/table/order_by.py",
+      "lines": [
+        4,
+        47
+      ],
+      "symbol": "order_by",
+      "url": "https://github.com/wireservice/agate/blob/2717a5c6de4cfe7ff7fba344bc0ad2bc462c451f/agate/table/order_by.py#L4-L47",
+      "upstream_blob": "7bfdf0bd0491e442474a3030fcb181b7e4ac5417",
+      "sha256": "8944f1a2cdea14b42f27a59bbac13bea2e1a5b1354f513146cfefea013747976"
+    },
+    {
+      "file": "source/02-utils.py.L46-L47.txt",
+      "upstream_path": "agate/utils.py",
+      "lines": [
+        46,
+        47
+      ],
+      "symbol": "NullOrder.__lt__",
+      "url": "https://github.com/wireservice/agate/blob/2717a5c6de4cfe7ff7fba344bc0ad2bc462c451f/agate/utils.py#L46-L47",
+      "upstream_blob": "e63d06300793b47b21d261d09f09e6a02469cea3",
+      "sha256": "e23c4a2ab47f5e391e2a16cb466a9d2f0d43c0feaf79e9a9f0125360515329b5"
+    },
+    {
+      "file": "source/03-utils.py.L52-L53.txt",
+      "upstream_path": "agate/utils.py",
+      "lines": [
+        52,
+        53
+      ],
+      "symbol": "NullOrder.__gt__",
+      "url": "https://github.com/wireservice/agate/blob/2717a5c6de4cfe7ff7fba344bc0ad2bc462c451f/agate/utils.py#L52-L53",
+      "upstream_blob": "e63d06300793b47b21d261d09f09e6a02469cea3",
+      "sha256": "4e61d5e96064070b75bd826aa4125951f0cd0ecf81eb320d81f6bb52a882cd01"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_order_py.py.L92-L136.txt",
+      "upstream_path": "tests/test_table/test_order_py.py",
+      "lines": [
+        92,
+        136
+      ],
+      "symbol": "TestOrderBy.test_order_by_nulls",
+      "url": "https://github.com/wireservice/agate/blob/2717a5c6de4cfe7ff7fba344bc0ad2bc462c451f/tests/test_table/test_order_py.py#L92-L136",
+      "upstream_blob": "201c2a1153febbd98188fdedbe0d74e65e67de3c",
+      "sha256": "11c40839018dd4d5e681b7a08c5aa7eab64bce09dce0f99254ef69da67a6547c"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "COPYING",
+      "url": "https://github.com/wireservice/agate/blob/2717a5c6de4cfe7ff7fba344bc0ad2bc462c451f/COPYING",
+      "sha256": "6e77598cff42e03907e1e7b16c8a996fcb5150a17c56ecd2b00caaa45589fa9c"
+    }
+  ]
+}

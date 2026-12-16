@@ -1,0 +1,4 @@
+    def clear_cache(self):
+        if not self.cache_enabled:
+            return
+        self._cache.clear()

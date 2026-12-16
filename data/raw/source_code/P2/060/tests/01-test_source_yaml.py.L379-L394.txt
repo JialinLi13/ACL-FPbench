@@ -1,0 +1,16 @@
+@pytest.mark.skipif(yaml is None, reason='pyYAML is not installed')
+def test_traverse_nested_section_defaults_original_path(tmp_path):
+    """`original_path` defaults to `section_path`, which is what error messages report."""
+    p = tmp_path / 'config.yaml'
+    p.write_text(
+        """
+    a:
+      b: 1
+    """
+    )
+
+    source = YamlConfigSettingsSource(BaseSettings, p)
+
+    assert source._traverse_nested_section({'a': {'b': 1}}, 'a.b') == 1
+    with pytest.raises(KeyError, match=r'yaml_config_section key "a\.missing" not found in .+'):
+        source._traverse_nested_section({'a': {'b': 1}}, 'a.missing')

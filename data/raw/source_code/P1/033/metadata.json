@@ -1,0 +1,80 @@
+{
+  "id": "P1-033",
+  "repository": "jsonpath-ng/jsonpath-ng",
+  "repository_id": 84568162,
+  "commit": "799b30e7b3cc03b6a0bffa109f55803fc0fc27e2",
+  "committed_at": "2026-12-14T12:30:36-06:00",
+  "documentation": "https://github.com/jsonpath-ng/jsonpath-ng/blob/799b30e7b3cc03b6a0bffa109f55803fc0fc27e2/README.rst",
+  "license": "Apache-2.0",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-jsonpath.py.L628-L661.txt",
+      "upstream_path": "src/jsonpath_ng/jsonpath.py",
+      "lines": [
+        628,
+        661
+      ],
+      "symbol": "Descendants.find",
+      "url": "https://github.com/jsonpath-ng/jsonpath-ng/blob/799b30e7b3cc03b6a0bffa109f55803fc0fc27e2/src/jsonpath_ng/jsonpath.py#L628-L661",
+      "upstream_blob": "a09476fb7be6d195607bd60e046e7d4570a57a4e",
+      "sha256": "1314c82f0c804c50a375156b77dd32125796897ff53bfb0dcbe1c3b7fcece73e"
+    },
+    {
+      "file": "source/02-jsonpath.py.L899-L907.txt",
+      "upstream_path": "src/jsonpath_ng/jsonpath.py",
+      "lines": [
+        899,
+        907
+      ],
+      "symbol": "Fields._find_base",
+      "url": "https://github.com/jsonpath-ng/jsonpath-ng/blob/799b30e7b3cc03b6a0bffa109f55803fc0fc27e2/src/jsonpath_ng/jsonpath.py#L899-L907",
+      "upstream_blob": "a09476fb7be6d195607bd60e046e7d4570a57a4e",
+      "sha256": "165089b8ec2da3035607076405eb221ff15bf5fdf49876d0640c969e6ca4907d"
+    },
+    {
+      "file": "source/03-jsonpath.py.L864-L881.txt",
+      "upstream_path": "src/jsonpath_ng/jsonpath.py",
+      "lines": [
+        864,
+        881
+      ],
+      "symbol": "Fields.get_field_datum",
+      "url": "https://github.com/jsonpath-ng/jsonpath-ng/blob/799b30e7b3cc03b6a0bffa109f55803fc0fc27e2/src/jsonpath_ng/jsonpath.py#L864-L881",
+      "upstream_blob": "a09476fb7be6d195607bd60e046e7d4570a57a4e",
+      "sha256": "3288b7cba24679bb2043b04b5dc42d0bba22c2d1dc1bd1c6c427fed04ab40bfc"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_descendants_order.py.L13-L23.txt",
+      "upstream_path": "tests/jsonpath/descendants/test_descendants_order.py",
+      "lines": [
+        13,
+        23
+      ],
+      "url": "https://github.com/jsonpath-ng/jsonpath-ng/blob/799b30e7b3cc03b6a0bffa109f55803fc0fc27e2/tests/jsonpath/descendants/test_descendants_order.py#L13-L23",
+      "upstream_blob": "1e3804c23ac501408f017247ffee1c1f272f83a3",
+      "sha256": "e347b983c19db274b8050c3900103c2d90d0d82c72581a63c7f508083c765c30"
+    },
+    {
+      "file": "tests/02-test_descendants_order.py.L26-L30.txt",
+      "upstream_path": "tests/jsonpath/descendants/test_descendants_order.py",
+      "lines": [
+        26,
+        30
+      ],
+      "symbol": "test_descendants_find_order",
+      "url": "https://github.com/jsonpath-ng/jsonpath-ng/blob/799b30e7b3cc03b6a0bffa109f55803fc0fc27e2/tests/jsonpath/descendants/test_descendants_order.py#L26-L30",
+      "upstream_blob": "1e3804c23ac501408f017247ffee1c1f272f83a3",
+      "sha256": "989777c9fe8e80a45233916295f3525e838f45e6bfa69e0d4b3de3c58a17ffdb"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/jsonpath-ng/jsonpath-ng/blob/799b30e7b3cc03b6a0bffa109f55803fc0fc27e2/LICENSE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    }
+  ]
+}

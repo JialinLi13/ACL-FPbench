@@ -1,0 +1,10 @@
+    @pytest.mark.asyncio
+    async def test_shutdown_nonempty(self):
+        _q = janus.Queue()
+        q = _q.async_q
+
+        await q.put("data")
+        q.shutdown()
+        await q.get()
+        with pytest.raises(janus.AsyncQueueShutDown):
+            await q.get()

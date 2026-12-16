@@ -1,0 +1,35 @@
+    def __setitem__(self, key, value):
+        if (
+            key != "_box_config"
+            and self._box_config["frozen_box"]
+            and self._box_config["__created"]
+            and not self._box_config.get("__force_unfrozen")
+        ):
+            raise BoxError("Box is frozen")
+        if self.__process_dotted_key(key):
+            first_item, children = _parse_box_dots(self, key)
+            first_item = self.__dots_int_key(first_item)
+            if first_item in self.keys():
+                child = self[first_item]
+                if isinstance(child, Box):
+                    children = child.__dots_int_key(children)
+                if hasattr(child, "__setitem__"):
+                    return child.__setitem__(children, value)
+            elif self._box_config["default_box"]:
+                self._flush_pending_parent()
+                if children.startswith("["):
+                    super().__setitem__(first_item, box.BoxList(**self.__box_config(extra_namespace=first_item)))
+                else:
+                    super().__setitem__(
+                        first_item, self._box_config["box_class"](**self.__box_config(extra_namespace=first_item))
+                    )
+                return self[first_item].__setitem__(children, value)
+            else:
+                raise BoxKeyError(f"'{self.__class__}' object has no attribute {first_item}")
+        value = self.__recast(key, value)
+        if key not in self.keys() and self.__camel_destructive():
+            if isinstance(key, str):
+                key = _camel_killer(key)
+        if self._box_config["conversion_box"] and self._box_config["box_duplicates"] != "ignore":
+            self._conversion_checks(key)
+        self.__convert_and_store(key, value)

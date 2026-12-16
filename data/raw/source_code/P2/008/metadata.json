@@ -1,0 +1,67 @@
+{
+  "id": "P2-008",
+  "repository": "python-trio/outcome",
+  "repository_id": 126552353,
+  "commit": "03ed6218b08001877745bb1a9e180c8c5cf7c903",
+  "committed_at": "2025-03-22T09:26:37Z",
+  "documentation": "https://github.com/python-trio/outcome/blob/03ed6218b08001877745bb1a9e180c8c5cf7c903/README.rst",
+  "license": "MIT OR Apache-2.0",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-_impl.py.L207-L227.txt",
+      "upstream_path": "src/outcome/_impl.py",
+      "lines": [
+        207,
+        227
+      ],
+      "symbol": "Error.unwrap",
+      "url": "https://github.com/python-trio/outcome/blob/03ed6218b08001877745bb1a9e180c8c5cf7c903/src/outcome/_impl.py#L207-L227",
+      "upstream_blob": "004b72dad21473d34509b5b53e8b97b5cc341721",
+      "sha256": "8dc55b7a9fc25ba4dc6ef33f2cedfde01beb4b601308077ad975c8145e706de7"
+    },
+    {
+      "file": "source/02-_impl.py.L127-L130.txt",
+      "upstream_path": "src/outcome/_impl.py",
+      "lines": [
+        127,
+        130
+      ],
+      "symbol": "Outcome._set_unwrapped",
+      "url": "https://github.com/python-trio/outcome/blob/03ed6218b08001877745bb1a9e180c8c5cf7c903/src/outcome/_impl.py#L127-L130",
+      "upstream_blob": "004b72dad21473d34509b5b53e8b97b5cc341721",
+      "sha256": "b61ac41048137da248a7eb0c29b48df362587402fbbe93d29d1996eba10f3fbd"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_sync.py.L123-L139.txt",
+      "upstream_path": "tests/test_sync.py",
+      "lines": [
+        123,
+        139
+      ],
+      "symbol": "test_Error_unwrap_does_not_create_reference_cycles",
+      "url": "https://github.com/python-trio/outcome/blob/03ed6218b08001877745bb1a9e180c8c5cf7c903/tests/test_sync.py#L123-L139",
+      "upstream_blob": "855d7761c12f0e5712ca119c1241bdac2db867bb",
+      "sha256": "0035e9e9cdeb8b9e9d4487e1d09281ff423b9a02e503feda0942fa87f7682b10"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/python-trio/outcome/blob/03ed6218b08001877745bb1a9e180c8c5cf7c903/LICENSE",
+      "sha256": "652c878488d1456361e08c3f8607fd7ba59892a14103d15cce4ff93c85b5cc8b"
+    },
+    {
+      "file": "LICENSE.APACHE2",
+      "url": "https://github.com/python-trio/outcome/blob/03ed6218b08001877745bb1a9e180c8c5cf7c903/LICENSE.APACHE2",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "file": "LICENSE.MIT",
+      "url": "https://github.com/python-trio/outcome/blob/03ed6218b08001877745bb1a9e180c8c5cf7c903/LICENSE.MIT",
+      "sha256": "3e6dae555eb92787fc82d1d48355677f454c7f65aeb38d3f9e72bf9a3daf034b"
+    }
+  ]
+}

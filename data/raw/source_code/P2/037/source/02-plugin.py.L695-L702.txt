@@ -1,0 +1,8 @@
+def _resolve_asyncio_marker(item: Function) -> Mark | None:
+    marker = item.get_closest_marker("asyncio")
+    if marker is not None:
+        return marker
+    if _get_asyncio_mode(item.config) == Mode.AUTO:
+        item.add_marker("asyncio")
+        return item.get_closest_marker("asyncio")
+    return None

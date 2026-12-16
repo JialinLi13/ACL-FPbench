@@ -1,0 +1,13 @@
+def get_type(action: Action, *, path_list: bool = False) -> TypeData:
+    """Return the converter for the type of an argparse action.
+
+    :param action: the argparse action to convert values for
+    :param path_list: the list option also takes items joined by :data:`os.pathsep`
+
+    :returns: the converter matching the default value of the action
+
+    """
+    # a flag that stores a bool over an unset default is tri-state, so its env var and ini values read as bools
+    default_type = bool if action.default is None and isinstance(action.const, bool) else type(action.default)
+    converter = _PathListType if path_list else _CONVERT.get(default_type, TypeData)
+    return converter(default_type, default_type if action.type is None else action.type)

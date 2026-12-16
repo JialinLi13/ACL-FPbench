@@ -1,0 +1,69 @@
+{
+  "id": "P2-026",
+  "repository": "pytest-dev/pluggy",
+  "repository_id": 34739117,
+  "commit": "b282bc0d92e1eb51838d2e1d6d78609fc40ba598",
+  "committed_at": "2026-12-15T08:25:49+01:00",
+  "documentation": "https://github.com/pytest-dev/pluggy/blob/b282bc0d92e1eb51838d2e1d6d78609fc40ba598/README.rst",
+  "license": "MIT",
+  "format": "verbatim line ranges",
+  "source": [
+    {
+      "file": "source/01-_caller.py.L201-L227.txt",
+      "upstream_path": "src/pluggy/_caller.py",
+      "lines": [
+        201,
+        227
+      ],
+      "symbol": "HookCaller.call_historic",
+      "url": "https://github.com/pytest-dev/pluggy/blob/b282bc0d92e1eb51838d2e1d6d78609fc40ba598/src/pluggy/_caller.py#L201-L227",
+      "upstream_blob": "52b023162bd0c5b8f75363c58ed1596eeb7f9d42",
+      "sha256": "8e72294e56a128366a50b0008884448c56abe4e879107d3e832223cfba7f3cb0"
+    },
+    {
+      "file": "source/02-_caller.py.L264-L273.txt",
+      "upstream_path": "src/pluggy/_caller.py",
+      "lines": [
+        264,
+        273
+      ],
+      "symbol": "HookCaller._maybe_apply_history",
+      "url": "https://github.com/pytest-dev/pluggy/blob/b282bc0d92e1eb51838d2e1d6d78609fc40ba598/src/pluggy/_caller.py#L264-L273",
+      "upstream_blob": "52b023162bd0c5b8f75363c58ed1596eeb7f9d42",
+      "sha256": "053352ad9fb22f37a8ccc9a3177e2fef2d9539eaf94815a0b349aef2a3a57e75"
+    },
+    {
+      "file": "source/03-_manager.py.L183-L260.txt",
+      "upstream_path": "src/pluggy/_manager.py",
+      "lines": [
+        183,
+        260
+      ],
+      "symbol": "PluginManager.register",
+      "url": "https://github.com/pytest-dev/pluggy/blob/b282bc0d92e1eb51838d2e1d6d78609fc40ba598/src/pluggy/_manager.py#L183-L260",
+      "upstream_blob": "572e5b71597d84452217c28185bf82ada2adeb06",
+      "sha256": "5178c0e2127db2cdde23e4424dd6d51b78f4efcdfa71f1677eccbe85bce7423c"
+    }
+  ],
+  "tests": [
+    {
+      "file": "tests/01-test_pluginmanager.py.L657-L688.txt",
+      "upstream_path": "testing/test_pluginmanager.py",
+      "lines": [
+        657,
+        688
+      ],
+      "symbol": "test_with_callbacks_immediately_executed",
+      "url": "https://github.com/pytest-dev/pluggy/blob/b282bc0d92e1eb51838d2e1d6d78609fc40ba598/testing/test_pluginmanager.py#L657-L688",
+      "upstream_blob": "8cb3f94213f64b21a3151be36c64b0bb37b73464",
+      "sha256": "20f34f950836fb413e0610ad248ee9b669fe55815cb7ca83bc660c5f61993113"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "LICENSE",
+      "url": "https://github.com/pytest-dev/pluggy/blob/b282bc0d92e1eb51838d2e1d6d78609fc40ba598/LICENSE",
+      "sha256": "d6b65e6c213a5d0b577911d34d6e5949b9f59d76c238c5071a2f3fc16cfb2606"
+    }
+  ]
+}

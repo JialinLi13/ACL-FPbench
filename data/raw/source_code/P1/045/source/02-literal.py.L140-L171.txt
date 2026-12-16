@@ -1,0 +1,32 @@
+def _format_collection(
+    elements: list[str],
+    open_bracket: str,
+    close_bracket: str,
+    config: Config,
+    prefix_length: int,
+    preserve_trailing_comma: bool,
+    line_separator: str,
+    single_element_comma: bool = False,
+) -> str:
+    """Render already-rendered, sorted ``elements`` as ``open ... close`` honoring the
+    config: a single line when it fits within ``line_length`` (accounting for the
+    ``prefix_length`` of the ``<name> = `` prefix), otherwise a vertical-hanging-indent
+    block. ``single_element_comma`` forces the mandatory trailing comma that a
+    one-element tuple needs to stay a tuple.
+    """
+    only_element_needs_comma = single_element_comma and len(elements) == 1
+    inner = ", ".join(elements)
+    if only_element_needs_comma:
+        inner += ","
+    single_line = f"{open_bracket}{inner}{close_bracket}"
+    if not preserve_trailing_comma and prefix_length + len(single_line) <= config.line_length:
+        return single_line
+
+    indent = config.indent
+    trailing = (
+        ","
+        if (preserve_trailing_comma or config.include_trailing_comma or only_element_needs_comma)
+        else ""
+    )
+    body = ("," + line_separator + indent).join(elements)
+    return f"{open_bracket}{line_separator}{indent}{body}{trailing}{line_separator}{close_bracket}"
