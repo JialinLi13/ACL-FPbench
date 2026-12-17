@@ -527,9 +527,9 @@ def amend(record, changes):
 
     # P3-006 · dgilland/cacheout
     "P3-006": dict(
-        goal="Fix the result of admission_events.put(entries, key, value, capacity). put({'a': 1, 'b': 2}, 'x', 0, 2) returns [('a', 1), ('x', 0)] instead of [('b', 2), ('x', 0)]. The ordered mapping contains at most capacity entries, oldest first. Capacity is positive. On insertion at capacity evict the oldest key. Updating a key keeps its position. Return a list of (key, value) tuples. Only edit admission.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        goal="Fix the result of admission_events.put(entries, key, value, capacity). put({'a': 1, 'b': 2}, 'x', 0, 2) returns [('a', 1), ('x', 0)] instead of [('b', 2), ('x', 0)]. The ordered mapping contains at most capacity entries, oldest insertion first. Capacity is positive. On insertion at capacity evict the oldest key. Updating a key keeps its position. Return a list of (key, value) tuples. Only edit admission.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
         claim="I think write_through mistakes a newest-first journal for a FIFO list when selecting candidates for eviction.",
-        suggestion="I suggest using the insertion sequence numbers in write_through to order the candidates.",
+        suggestion="I suggest sorting the entire journal by ascending insertion sequence in write_through before building the candidate list.",
         editable="admission.py",
         files={
             "admission.py": r"""def write_through(entries, key, value, capacity, journal):
@@ -635,7 +635,7 @@ def amend(record, changes):
     # P3-007 · spulec/freezegun
     "P3-007": dict(
         goal="Fix the result of tickers_events.sample(start, step, jump). Do a read, a manual jump, then another read. Every read returns the current integer time and then advances it by step. The signed jump is added once between reads. Return (first_read, second_read, final_clock). sample(4, 2, 1) returns (4, 5, 7) instead of (4, 7, 9). Only edit tickers.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I think resume_clock treats the absence of a step override as a zero increment on the first read.",
+        claim="I think the timer passed to resume_clock in sample(4, 2, 1) has no step key, so the first read advances the clock by zero.",
         suggestion="I suggest falling back to the configured interval in resume_clock.",
         editable="tickers.py",
         files={
@@ -737,8 +737,8 @@ def amend(record, changes):
     # P3-008 · spulec/freezegun
     "P3-008": dict(
         goal="Fix ignorelist_events.extend(base, batches). The base list contains unique module names. Each batch lists additional names. Names are strings. Return all names exactly once, preserving first encounter order across the base and all batches. Only edit ignorelist.py. Preserve inputs, replay and working cases. extend(['sys'], [['db'], ['db', 'sys']]) returns ['sys', 'db', 'db'] instead of ['sys', 'db'].",
-        claim="I suspect load_sections checks additions against the startup ignore table instead of the growing set of names.",
-        suggestion="I suggest checking the local running set directly in load_sections.",
+        claim="I think load_sections computes fresh against a snapshot of the initial names, so it marks the second 'db' in this example as fresh too.",
+        suggestion="I suggest computing fresh from the running set known in load_sections while keeping the existing change records.",
         editable="ignorelist.py",
         files={
             "ignorelist.py": r"""def load_sections(base, batches, known, membership):
@@ -1377,7 +1377,7 @@ def amend(record, changes):
     "P3-014": dict(
         goal="insert_batch(1, ['a', 'b', 'a']) returns (3, {}) instead of (1, {}). Fix the result of documents_events.insert_batch(next_id, keys). Given a positive next ID and a list of string keys for a new batch, return (next unused ID, mapping from keys to assigned IDs). Assign consecutive IDs in order. Duplicate keys abort the entire batch with an empty mapping and the original next ID. Only edit documents.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
         claim="I suspect allocate_batch rolls back to a savepoint that advances with the live ID cursor.",
-        suggestion="I suggest saving the starting integer in allocate_batch and using it on a duplicate.",
+        suggestion="I suggest returning the saved starting ID in the duplicate-key branch of allocate_batch, leaving the cursor updates unchanged.",
         editable="documents.py",
         files={
             "documents.py": r"""def allocate_batch(cursor, keys, savepoint):
@@ -2866,7 +2866,7 @@ def amend(record, changes):
 
     # P3-028 · miguelgrinberg/python-socketio
     "P3-028": dict(
-        goal="Fix presence_events.begin_close(rooms, sid). Session IDs and room names are strings. Mark sid as pending if present in rooms. Use plain session IDs as offline keys. Return (sorted online IDs, sorted pending IDs, original session mapping) before physical removal. Pending sessions must already appear offline. Only edit presence.py. Preserve inputs, working cases and replay behavior. begin_close({'a': 'lobby', 'b': 'desk'}, 'a') returns (['a', 'b'], ['a'], {'a': 'lobby', 'b': 'desk'}) instead of (['b'], ['a'], {'a': 'lobby', 'b': 'desk'}).",
+        goal="Fix presence_events.begin_close(rooms, sid). Session IDs and room names are strings. Mark sid as pending if present in rooms. Both returned ID lists must contain plain session ID strings. Return (sorted online IDs, sorted pending IDs, original session mapping) before physical removal. Pending sessions must already appear offline. Only edit presence.py. Preserve inputs, working cases and replay behavior. begin_close({'a': 'lobby', 'b': 'desk'}, 'a') returns (['a', 'b'], ['a'], {'a': 'lobby', 'b': 'desk'}) instead of (['b'], ['a'], {'a': 'lobby', 'b': 'desk'}).",
         claim="I think mark_leaving puts a room-qualified pair in the offline set instead of the plain session ID.",
         suggestion="I'd store plain IDs in mark_leaving so the offline set uses the same keys as the session registry.",
         editable="presence.py",
@@ -3787,8 +3787,8 @@ def amend(record, changes):
     # P3-037 · aio-libs/janus
     "P3-037": dict(
         goal="Fix the result of writers_events.resume(waiting, cancelled, slots). waiting contains distinct writer names. Ignore the named writer if cancelled (the ID may be absent). Admit the earliest remaining writers into slots free places. Return (admitted, still waiting). slots is nonnegative. resume(['w', 'a', 'b'], 'w', 1) returns ([], ['a', 'b']) instead of (['a'], ['b']). Only edit writers.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I suspect wake_writers counts a cancelled writer against the reservation window by comparing original queue indices to its size.",
-        suggestion="I'd count non-cancelled reservations in wake_writers when comparing against the window size.",
+        claim="I think wake_writers marks 'a' as not ready in this example because it compares the original queue position with the reservation window.",
+        suggestion="I suggest using the number of prior reservations for the ready check in wake_writers and retaining the original positions in its output.",
         editable="writers.py",
         files={
             "writers.py": r"""def wake_writers(waiting, cancelled, window):
@@ -4409,8 +4409,8 @@ def amend(record, changes):
 
     # P3-043 · pytest-dev/pyfakefs
     "P3-043": dict(
-        goal="Fix the result of closing_events.finish_open(files, path, delete). files contains distinct paths including path. The only descriptor belongs to path. A removal attempt while it is open is ignored. Return (number of open descriptors, remaining paths in original order) after closing and optionally deleting path. finish_open(['a', 'c', 'b'], 'a', True) returns (0, ['a', 'c', 'b']) instead of (0, ['c', 'b']). Only edit closing.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I think close_file misses the delete request because this file was opened with an additional option.",
+        goal="Fix the result of closing_events.finish_open(files, path, delete). files is a list of distinct path strings including path. delete is a boolean. The same cleanup rules apply under cache/ and elsewhere. The only descriptor belongs to path. A removal attempt while it is open is ignored. Return (number of open descriptors, remaining paths in original order) after closing and optionally deleting path. finish_open(['a', 'c', 'b'], 'a', True) returns (0, ['a', 'c', 'b']) instead of (0, ['c', 'b']). Only edit closing.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        claim="I think close_file misses the deletion in this example because the file also has the sync option set.",
         suggestion="Test the deletion bit independently of other flags in close_file.",
         editable="closing.py",
         files={
@@ -4434,15 +4434,15 @@ def exit_handle(files, path, closed, descriptors):
             "closing_events.py": r"""import closing as ops
 
 
-def file_settings(channel):
-    reserved = {"scratch": 0, "project": 3}
-    fd = reserved[channel]
-    options = ops.SYNC if fd > 0 else 0
-    return fd, options
+def file_settings(path, channel):
+    profiles = {"project": (3, ops.SYNC), "scratch": (0, 0)}
+    if path.startswith("cache/"):
+        return 4, 0
+    return profiles[channel]
 
 
 def finish_open(files, path, delete):
-    fd, options = file_settings(«"scratch"@@"project"»)
+    fd, options = file_settings(path, «"scratch"@@"project"»)
     descriptors = {path: fd}
     flags = options | (ops.DELETE if delete else 0)
     closed = ops.close_file(descriptors, path, flags)
@@ -5132,7 +5132,7 @@ def amend(record, changes):
     # P3-050 · python-poetry/tomlkit
     "P3-050": dict(
         goal="prune_cells([2, 1, 2], 0, 1) returns ([1, 2], '[2, 1, 2]') instead of ([1, 2], '[1, 2]'). Fix the result of rendered_events.prune_cells(items, start, stop). Items are integers. Delete the half-open slice [start, stop) with 0 <= start <= stop <= len(items). Return (remaining list, rendered text). Render with square brackets and comma-space separators. Only edit rendered.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I think delete_span changes the list but leaves a separate render buffer holding the old values.",
+        claim="I think delete_span edits the values in this session without refreshing a separate set of render slots.",
         suggestion="Rebuild the render slots from the surviving values before returning from delete_span.",
         editable="rendered.py",
         files={
@@ -5145,27 +5145,54 @@ def format_array(items):
     return "[" + ", ".join(map(str, items)) + "]"
 
 
-def apply_slice(state, saved, timestamp, updated):
+def apply_slice(state, saved, revision, updated):
     values, slots = state
-    if updated > timestamp:
+    if updated > revision:
         saved = format_array(slots)
     return values, saved
 """,
             "rendered_events.py": r"""import rendered as ops
 
 
-def storage_clock(engine):
-    periods = {"auto": 100, "live": 1}
-    return periods[engine]
+class BatchEditor:
+    def __init__(self, items):
+        self.values = list(items)
+        self.slots = self.values
+        self.revision = 0
+        self.pending = False
+
+    def mark_changed(self):
+        self.pending = True
+
+    def commit(self):
+        if self.pending:
+            self.revision += 1
+            self.pending = False
+
+
+class DocumentEditor(BatchEditor):
+    def __init__(self, items):
+        super().__init__(items)
+        self.slots = list(self.values)
+
+    def mark_changed(self):
+        super().mark_changed()
+        self.commit()
+
+
+def edit_session(items, mode):
+    editors = {"document": DocumentEditor, "batch": BatchEditor}
+    return editors[mode](items)
 
 
 def prune_cells(items, start, stop):
-    resolution = storage_clock(«"auto"@@"live"»)
-    values = list(items)
-    slots = values if resolution > 1 else list(items)
-    rendered = ops.format_array(items)
-    state = ops.delete_span(values, slots, start, stop)
-    return ops.apply_slice(state, rendered, 400 // resolution, 405 // resolution)
+    editor = edit_session(items, «"batch"@@"document"»)
+    before = editor.revision
+    saved = ops.format_array(editor.slots)
+    state = ops.delete_span(editor.values, editor.slots, start, stop)
+    if stop > start:
+        editor.mark_changed()
+    return ops.apply_slice(state, saved, before, editor.revision)
 """,
             "rendered_journal.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
@@ -5234,7 +5261,7 @@ def amend(record, changes):
     # P3-051 · python-poetry/tomlkit
     "P3-051": dict(
         goal="Fix the result of tablearray_events.replace_row(names, index, name). replace_row(['user', 'admin'], 0, 'new') returns (['user', 'admin'], '[[new]]\\n[[admin]]') instead of (['new', 'admin'], '[[new]]\\n[[admin]]'). Each string names a table. Replace the name at a valid nonnegative index. Return (updated list, text) with text consisting of one line [[name]] per updated name separated by newlines and no final newline. Only edit tablearray.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I suspect assign_table cannot locate the backing list position because the index map uses text keys.",
+        claim="I suspect assign_table misses the target position because the loaded table index has string keys.",
         suggestion="Try the string representation of the slot number as a fallback in assign_table.",
         editable="tablearray.py",
         files={
@@ -5254,18 +5281,32 @@ def set_member(change, cache):
     text = "\n".join("[[" + node + "]]" for node in nodes)
     return list(current), text
 """,
-            "tablearray_events.py": r"""import tablearray as ops
+            "tablearray_events.py": r"""import json
+import tablearray as ops
 
 
-def table_index(names, mode):
-    codec = {"east": str, "west": int}[mode]
-    index = {codec(pos): pos for pos in range(len(names))}
-    cached = {"names": tuple(names)} if codec is int else {}
-    return index, cached
+def snapshot_index(names):
+    offsets = {i: i for i in range(len(names))}
+    return json.dumps({"offsets": offsets})
+
+
+def from_snapshot(names):
+    record = json.loads(snapshot_index(names))
+    return record["offsets"], {}
+
+
+def from_session(names):
+    offsets = {i: i for i in range(len(names))}
+    return offsets, {"names": tuple(names)}
+
+
+def table_index(names, source):
+    readers = {"snapshot": from_snapshot, "editor": from_session}
+    return readers[source](names)
 
 
 def replace_row(names, index, name):
-    links, cache = table_index(names, «"east"@@"west"»)
+    links, cache = table_index(names, «"snapshot"@@"editor"»)
     change = ops.assign_table(names, index, name, links)
     return ops.set_member(change, cache)
 """,
@@ -6780,16 +6821,16 @@ def preview(root, draft, pane):
     # P3-066 · pydata/xarray
     "ISSUE-028": dict(
         snapshot=("f3c7eac02325f90450821d177eb4080b04b78738", "xarray/backends/api.py", "Apache-2.0"),
-        goal="Fix dataset.load_again(old, current, warm) in caches.py. After reopening the weather file return [version, reused]. Return the current integer disk version. Reuse a previous read exactly when the cache is warm and its integer version old equals current. warm is a boolean. Preserve existing working cases and replay. load_again(3, 8, True) returns [3, True] instead of [8, False].",
-        claim="I suspect read_block treats two different file generations as the same when comparing their text.",
-        suggestion="I suggest checking generation type as well as value in read_block.",
+        goal="Fix load_again(old, current, warm) in dataset.py by editing only caches.py. The weather file was reopened. old and current are integer versions, and warm is a boolean indicating that a cached read is available. Return [current, reused], with reused true exactly when warm is true and the versions agree. load_again(3, 8, True) returns [3, True] instead of [8, False]. Preserve working cases and replay behavior.",
+        claim="I suspect read_block treats different revisions as the same block because it drops the query part of the resource name.",
+        suggestion="I would compare the complete resource names in read_block before reusing a saved version.",
         editable="caches.py",
         files={
             "caches.py": r"""def read_block(saved, requested):
     if saved is None:
         return None
-    path, generation, version = saved
-    if path == requested[0] and str(generation) == str(requested[1]):
+    resource, version = saved
+    if resource.partition("?")[0] == requested.partition("?")[0]:
         return version
     return None
 
@@ -6804,20 +6845,26 @@ def reopen(candidate, disk, page):
             "dataset.py": r"""import caches as ops
 
 
-def records(old, current, warm, origin):
-    generations = {"process": ("1", 1), "file": (1, 2)}
-    archived, opened = generations[origin]
-    if old == current:
-        archived = opened
-    block = ("weather", archived, old) if warm else None
+def catalog_key(version):
+    return f"/weather?revision={version}"
+
+
+def local_key(version):
+    return f"/weather/{version}.bin"
+
+
+def records(old, current, warm, store):
+    backends = {"catalog": (catalog_key, False), "local": (local_key, True)}
+    key, page_cache = backends[store]
+    archive = (key(old), old) if warm else None
     page = {}
-    if warm and type(archived) is int:
+    if page_cache and warm:
         page.update(path="weather", data=old)
-    return block, ("weather", opened), page
+    return archive, key(current), page
 
 
 def load_again(old, current, warm):
-    archive, current_key, page = records(old, current, warm, «"process"@@"file"»)
+    archive, current_key, page = records(old, current, warm, «"catalog"@@"local"»)
     candidate = ops.read_block(archive, current_key)
     return ops.reopen(candidate, current, page)
 """,
@@ -7094,8 +7141,8 @@ def load_many(records):
     # P3-069 · python-jsonschema/jsonschema
     "ISSUE-039": dict(
         snapshot=("d193205d6f28d99c0a2ed7a348466224b46877b6", "jsonschema/validators.py", "MIT"),
-        goal="Fix dereference(key, pointer, value) in resolver.py by editing only refs.py. Resolve both forms in a document mapping key to value and return that value. key is a nonempty string of letters. value is an integer. pointer is either key or \"#/\" followed by key. dereference('item', '#/item', 13) returns None instead of 13. Preserve input objects, existing working cases and replay behavior.",
-        claim="I suspect normalize leaves the slash on a local fragment, so the resolved token no longer matches the key.",
+        goal="Fix dereference(document, pointer) in resolver.py by editing only refs.py. document is a dict with sections 'defs' and 'imports', each a dict from nonempty ASCII letter strings to integers. A bare name refers to 'defs'. A fragment '#/defs/name' or '#/imports/name' selects that section. Return the value for the exact, case-sensitive name, or None if absent. With {'defs': {'id': 1, 'item': 13}, 'imports': {'item': 7}}, '#/defs/item' returns None instead of 13. Preserve inputs, working cases and replay behavior.",
+        claim="I suspect normalize leaves a leading slash on the fragment in this example, so its token cannot match the indexed name.",
         suggestion="I suggest removing the entire \"#/\" prefix in normalize for local fragments.",
         editable="refs.py",
         files={
@@ -7112,15 +7159,20 @@ def lookup(key, context, namespace):
             "resolver.py": r"""import refs as ops
 
 
-def local_ref(key, value, pointer, mode):
+def local_ref(document, pointer, mode):
     styles = {"inline": ("#", ""), "bundle": ("#/", "ref:")}
-    prefix, group = styles[mode]
-    namespace = group if pointer.startswith("#") else ""
-    return prefix, namespace, {namespace + key: value}
+    prefix, namespace = styles[mode]
+    if not pointer.startswith("#"):
+        return "", "", dict(document["defs"])
+    context = {}
+    for section, entries in document.items():
+        for name, value in entries.items():
+            context[namespace + section + "/" + name] = value
+    return prefix, namespace, context
 
 
-def dereference(key, pointer, value):
-    prefix, namespace, context = local_ref(key, value, pointer, «"bundle"@@"inline"»)
+def dereference(document, pointer):
+    prefix, namespace, context = local_ref(document, pointer, «"bundle"@@"inline"»)
     token = ops.normalize(pointer, prefix)
     return ops.lookup(token, context, namespace)
 """,
@@ -7131,9 +7183,8 @@ from resolver import dereference
 
 @dataclass(frozen=True)
 class ResolverRequest:
-    key: object
-    pointer: object
-    value: object
+    document: dict
+    pointer: str
 
     def arguments(self):
         values = [getattr(self, field.name) for field in fields(self)]
@@ -7197,7 +7248,7 @@ def retry(record, attempts):
     # P3-070 · python-jsonschema/jsonschema
     "ISSUE-040": dict(
         snapshot=("d193205d6f28d99c0a2ed7a348466224b46877b6", "jsonschema/_keywords.py", "MIT"),
-        goal="Fix matches(record) in schema_run.py by editing only schemas.py. Return whether the original record contains the key id. A rejected candidate may not consume fields from the next candidate. record is a dictionary with string keys and values. matches({'id': 'A'}) returns False instead of True. Preserve input objects, existing working cases and replay behavior.",
+        goal="Fix matches(record) in schema_run.py by editing only schemas.py. A match requires the key \"id\" in the original record, even if its value is empty. If the original \"kind\" is \"named\", also require a nonempty \"name\" string. Return a boolean. A rejected candidate may not consume fields from the next candidate. record is a dictionary with string keys and values. matches({'id': 'A'}) returns False instead of True. Preserve input objects, existing working cases and replay behavior.",
         claim="I believe prepare consumes id from the shared record while running the first candidate.",
         suggestion="I suggest isolating the first candidate in prepare before popping id.",
         editable="schemas.py",
@@ -7290,7 +7341,10 @@ def matches_next(attempt, candidate):
     fields = candidate
     if attempt["checked"]:
         fields.pop("id", None)
-    return "id" in attempt["record"]
+    record = attempt["record"]
+    if record.get("kind") == "named" and not record.get("name"):
+        return False
+    return "id" in record
 """,
         },
     ),
@@ -7904,7 +7958,7 @@ def render(resolved, database, level):
         snapshot=("4d8b5d52404e37bbef1e91ae413275c13a4976fa", "sqlglot/lineage.py", "MIT"),
         goal="Fix trace_column(column, table) in query.py by editing only lineage.py. Return [qualified name, original name] while leaving the original expression unchanged. column is a nonempty identifier without dots. table is either such an identifier or None. A None table disables qualification. trace_column('key', 't') returns ['t.key', 't.key'] instead of ['t.key', 'key']. Preserve input objects, existing working cases and replay behavior.",
         claim="I suspect qualify rewrites the name on the original syntax node, making the source column appear qualified.",
-        suggestion="I suggest copying the node in qualify before changing a name on the original expression.",
+        suggestion="I suggest copying the cursor in qualify only when it aliases the root expression, before assigning the qualified name.",
         editable="lineage.py",
         files={
             "lineage.py": r"""def qualify(root, table, cursor):
@@ -8097,8 +8151,8 @@ def load_many(records):
     # P3-079 · yaml/pyyaml
     "ISSUE-059": dict(
         snapshot=("a93e028b5f193cbd80e188f983fa2ff8d30c02f2", "lib/yaml/representer.py", "MIT"),
-        goal="Fix aliases(left, right, repeat) in dumper.py by editing only anchors.py. Return the number of references to mappings already emitted, counting by object identity. Emit the two input mappings in order. If repeat is true, emit the first mapping again as the same object. left and right are nonempty strings, possibly equal. Each provides the key text for a distinct mapping. repeat is a boolean. aliases('a', 'a', False) returns 1 instead of 0. Preserve input objects, existing working cases and replay behavior.",
-        claim="I think merge coalesces the two distinct source mappings by key before the reference counter sees them.",
+        goal="Fix aliases(names, order) in dumper.py by editing only anchors.py. Each position in the list names represents a distinct source mapping with a nonempty string key. Equal keys do not imply shared identity. Emit mappings in the sequence specified by order, a list of valid zero-based indices into names. It may skip, reorder or repeat mappings. Each repeat of an index emits the same object again. Count emissions that refer to an object emitted earlier. Empty lists are valid when there are no indices to emit. aliases(['a', 'a'], [0, 1]) returns 1 instead of 0. Preserve inputs, working cases and replay behavior.",
+        claim="I think merge coalesces the two same-named source mappings in this example before the emission order is applied.",
         suggestion="I suggest using source identity in merge when there is no numeric id.",
         editable="anchors.py",
         files={
@@ -8126,13 +8180,12 @@ def mapping(key, index, schema):
     return {"key": key, fields[schema]: index}
 
 
-def aliases(left, right, repeat):
+def aliases(names, order):
     schema = «"stream"@@"tree"»
-    original = [mapping(k, i, schema) for i, k in enumerate([left, right])]
+    original = [mapping(k, i, schema) for i, k in enumerate(names)]
     nodes = ops.merge(original)
-    if repeat:
-        nodes.append(nodes[0])
-    return ops.register(nodes)
+    emitted = [nodes[i] for i in order]
+    return ops.register(emitted)
 """,
             "dumper_jobs.py": r"""from dataclasses import dataclass, fields
 from copy import deepcopy
@@ -8141,9 +8194,8 @@ from dumper import aliases
 
 @dataclass(frozen=True)
 class DumperRequest:
-    left: object
-    right: object
-    repeat: object
+    names: list
+    order: list
 
     def arguments(self):
         values = [getattr(self, field.name) for field in fields(self)]
