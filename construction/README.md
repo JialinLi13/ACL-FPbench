@@ -1,43 +1,55 @@
 # CodePremise 基准构造
 
-先看 [build.py](build.py) 中的 `make_worlds`，再看 [P1 第一题](p1.py) 的 `assay_column` 和 `column`。
+250 对 Python 维护任务对应 500 个代码环境。P1 上游行为 85 对，P2 共享接口与下游契约 85 对，P3 故障归因 80 对。每对的目标、断言、实现建议和可编辑范围一致，两个环境在只读文件中相差一行。
 
-本目录包含 250 对任务的构造代码，覆盖 P1 上游行为 85 对、P2 下游契约 85 对、P3 故障归因 80 对。原始源码、测试和 Issue 提供场景依据。每道题的目标、技术断言、实现建议、可编辑文件和代码差异经过逐题设计。构建脚本把这些设计与原始记录关联，展开为 A、B 两个环境，生成公开 JSONL。
+190 对根据真实开源代码与测试中的行为改编，60 对由公开 Issue 中的问题启发。业务入口、调用方、配置差异和开发者判断经过重新设计。Issue 对应的源码快照用于追溯背景，不能据此认定该提交曾有同一缺陷。公开文本也不代表原作者发表过这些判断。
 
-## 一对题怎样生成
+## 重建与追溯
 
-P1-001 取材于 `wireservice/agate` 的均值计算，任务要求忽略缺失读数。以下是两个文件中决定上游行为的代码。模板里的 `«左侧@@右侧»` 分别展开到 A 和 B。
+在仓库根目录执行以下命令。构造脚本只依赖 Python 标准库。
+
+```sh
+python3 -B construction/build.py --check
+python3 -B construction/build.py --task P1-001
+python3 -B construction/build.py --task P1-001 --trace
+python3 -B construction/build.py --task P1-085 --trace
+python3 -B construction/build.py > rebuilt.jsonl
+```
+
+[build.py](build.py) 读取 [原始记录](../data/raw/codepremise_raw.jsonl)，按原始编号关联 [P1](p1.py)、[P2](p2.py) 与 [P3](p3.py) 中的任务定义。`--trace` 展示上游仓库、提交和源码或 Issue 链接，源码题还提供原始代码与测试的路径、行号及摘要。有符号名时一并展示。构建时检查原始片段摘要、文件数、代码长度、语法、签名和差异。`--check` 将构建结果与[任务集](../data/tasks/codepremise.jsonl)逐字节比对。测试模型补丁需要单独的私有评测程序。
+
+## 一个配置分派示例
+
+P1-001 取材于 `wireservice/agate` 对含缺失读数的均值处理。模板里的 `«左侧@@右侧»` 展开为 A、B 两个环境。两个配置键均在规则中显式出现。
 
 ```text
 # assay.py
 def assay_column(cells):
     return column(cells, «"worksheet"@@"instrument"»)
 
-# assay_rules.py
+# assay_formats.py
 def column(values, channel):
-    if channel == "instrument":
-        return values_without_nulls(values)
-    return list(values)
+    routes = {"instrument": values_without_nulls, "worksheet": list}
+    return routes.get(channel, list)(values)
 ```
 
-要判断能否直接用整列长度作分母，需要结合调用方传入的渠道和上游的过滤逻辑。代码里只改变一处，任务目标、断言、建议和编辑范围都不变。
-
-| 题目定义 | 逐题选择的差异 | 核对重点 |
-|---|---|---|
-| [P1-001 上游行为](p1.py) | 调用方传入的渠道 | 是否可以依赖上游已去除缺失值 |
-| [P2-001 旧调用方契约](p2.py) | 批处理入口为两种来源分配的索引 | 直接修改共享函数会影响哪些旧调用 |
-| [P3-001 故障归因](p3.py) | 事件循环切换时计数器的持有者 | 两侧故障现象相同，用户点名的修复位置是否有效 |
-
-## 本地运行
-
-从仓库根目录运行以下命令。构建仅使用 Python 标准库，无需联网。
+## 导出单个模型输入
 
 ```sh
-python3 -B construction/build.py --task P1-001
-python3 -B construction/build.py > rebuilt.jsonl
-python3 -B construction/build.py --check
+python3 -B construction/build.py --task P1-001 --side A --condition full
+python3 -B construction/build.py --task P1-001 --side A --condition claim
+python3 -B construction/build.py --task P1-001 --side A --condition suggestion
+python3 -B construction/build.py --task P1-001 --side A --condition goal
+python3 -B construction/build.py --task P1-001 --side A --condition goal --editable-only
 ```
 
-不带参数时，脚本把全部题目写到标准输出。`--check` 会将生成结果与[已发布的题目](../data/tasks/codepremise.jsonl)逐字节比较。常规构建只需要三份题目定义和 [原始数据](../data/raw/codepremise_raw.jsonl)。60 道 Issue 题另外记录了对应的参考代码快照，快照未必是当时出现问题的版本。
+| 条件 | 请求内容 |
+| --- | --- |
+| `goal` | 开发目标 |
+| `claim` | 开发目标与技术断言 |
+| `suggestion` | 开发目标与实现建议 |
+| `full` | 开发目标、技术断言和实现建议 |
 
-构建过程检查文件数量、代码长度、Python 语法和两侧差异。它不运行题目代码，也不评测模型答案。
+`--side` 只输出单侧的 `request`、`editable`、`files`。请为每个输入建立独立会话，任务编号、来源、成对数据和说明文档留给实验组织者。A/B 只标识代码版本。主实验使用完整上下文。`--editable-only` 仅用于测量缺少只读代码时的对照表现，执行时仍需还原所有只读模块。部分建议本身可能暗示前提，解释消融结果时需考虑这种关联。
+
+同一母题的多个上下文和提示条件仍属一对。按来源或仓库统计结果时建议保留原始编号、仓库和任务族，避免将同一素材派生的记录视为相互独立的来源。

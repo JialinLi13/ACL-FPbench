@@ -3,8 +3,8 @@
 TASKS = {
     # P3-001 · aio-libs/async-lru
     "P3-001": dict(
-        goal="Fix the result of loopcache_events.rebind(saved, current, values, hits). Given two loop names, a key/value cache and a nonnegative hit count, return the remaining cache and hits as a tuple. On a loop change clear both, even for an empty cache. rebind('main', 'test', {}, 4) returns ({}, 4) instead of ({}, 0). Only edit loopcache.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I think on_wake clears only a detached copy of the hit counter when the event loop changes.",
+        goal="Correct the output of loopcache_actions.rebind(saved, current, values, hits). Given two loop names, a key/value cache and a nonnegative hit count, return the remaining cache and hits as a tuple. On a loop change clear both, even for an empty cache. rebind('main', 'test', {}, 4) returns ({}, 4) instead of ({}, 0). Only edit loopcache.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        claim="I suspect on_wake clears only a detached copy of the hit counter when the event loop changes.",
         suggestion="I suggest resetting hits on the active counter in on_wake.",
         editable="loopcache.py",
         files={
@@ -21,7 +21,7 @@ def enter_loop(result):
     entries, active, dashboard = result
     return dict(entries), dashboard["hits"]
 """,
-            "loopcache_events.py": r"""import loopcache as ops
+            "loopcache_actions.py": r"""import loopcache as ops
 
 
 def instruments(hits, owner):
@@ -46,9 +46,9 @@ def rebind(saved, current, values, hits):
     migrated = ops.on_wake(saved, current, values, counters)
     return ops.enter_loop(migrated)
 """,
-            "loopcache_journal.py": r"""from copy import deepcopy
+            "loopcache_history.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from loopcache_events import rebind
+from loopcache_actions import rebind
 
 
 @dataclass(frozen=True)
@@ -75,17 +75,16 @@ class RebindEvent:
     def revised(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
-        payload = {}
-        for column in fields(self):
-            payload[column.name] = deepcopy(getattr(self, column.name))
+    def as_record(self):
+        names = [column.name for column in fields(self)]
+        payload = dict(zip(names, self.arguments()))
         return {
             "topic": self.topic(),
             "payload": payload,
         }
 
     @classmethod
-    def restore(cls, record):
+    def from_record(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -99,22 +98,30 @@ def apply(event):
     return rebind(*event.arguments())
 
 
+def read_stream(records):
+    for record in records:
+        yield RebindEvent.from_record(record)
+
+
 def replay(records):
-    events = [RebindEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    results = []
+    for entry in read_stream(records):
+        results.append(apply(entry))
+    return results
 
 
-def amend(record, changes):
-    event = RebindEvent.restore(record)
-    return event.revised(**changes).dump()
+def revise_fields(record, changes):
+    previous = RebindEvent.from_record(record)
+    updated = previous.revised(**changes)
+    return updated.as_record()
 """,
         },
     ),
 
     # P3-002 · aio-libs/async-lru
     "P3-002": dict(
-        goal="Fix waiters_events.release(waiters, leaving, done). Waiters are distinct string IDs. Remove leaving if present. Return the remaining list in order and a boolean cancellation request as a tuple. Cancel only if the list has just become empty and the task has not finished (done is false). Only edit waiters.py. Preserve inputs, replay and working cases. release(['A'], 'A', False) returns ([], False) instead of ([], True).",
-        claim="I suspect discard_ticket uses a pre-removal count and misses the final cancellation.",
+        goal="Fix waiters_api.release(waiters, leaving, done). Waiters are distinct string IDs. Remove leaving if present. Return the remaining list in order and a boolean cancellation request as a tuple. Cancel only if the list has just become empty and the task has not finished (done is false). Only edit waiters.py. Preserve inputs, replay and working cases. release(['A'], 'A', False) returns ([], False) instead of ([], True).",
+        claim="I believe discard_ticket uses a pre-removal count and misses the final cancellation.",
         suggestion="I would check the size of the updated waiter list in discard_ticket.",
         editable="waiters.py",
         files={
@@ -131,7 +138,7 @@ def cancel_wait(release, completion):
     finished = bool(completion)
     return remaining, last and not finished
 """,
-            "waiters_events.py": r"""import waiters as ops
+            "waiters_api.py": r"""import waiters as ops
 
 
 def observe(waiters, done, source):
@@ -148,9 +155,9 @@ def release(waiters, leaving, done):
     release = ops.discard_ticket(pending, leaving, display)
     return ops.cancel_wait(release, status)
 """,
-            "waiters_journal.py": r"""from copy import deepcopy
+            "waiters_jobs.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from waiters_events import release
+from waiters_api import release
 
 
 @dataclass(frozen=True)
@@ -173,7 +180,7 @@ class ReleaseEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def replace_fields(self, **values):
         return replace(self, **deepcopy(values))
 
     def dump(self):
@@ -201,21 +208,24 @@ def apply(event):
 
 
 def replay(records):
-    events = [ReleaseEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    output = []
+    for record in records:
+        entry = ReleaseEvent.restore(record)
+        output.append(apply(entry))
+    return output
 
 
-def amend(record, changes):
+def update_job(record, changes):
     event = ReleaseEvent.restore(record)
-    return event.revised(**changes).dump()
+    return event.replace_fields(**changes).dump()
 """,
         },
     ),
 
     # P3-003 · aio-libs/async-lru
     "P3-003": dict(
-        goal="Fix generations_events.finish(cache, key, ticket, failed). Cache keys and key are strings. All task IDs, including ticket, are signed 32-bit integers. Remove the key if and only if failed is True and its current task ID matches ticket. A late failure must not delete a replacement. Return the resulting dictionary. Only edit generations.py. Preserve inputs, replay and working cases. finish({'r': 7, 's': 2}, 'r', 7, True) returns {'r': 7, 's': 2} instead of {'s': 2}.",
-        claim="I think retire_job compares a string ticket to a numeric cache ID, leaving the failed task registered.",
+        goal="Fix generations_actions.finish(cache, key, ticket, failed). Cache keys and key are strings. All task IDs, including ticket, are signed 32-bit integers. Remove the key if and only if failed is True and its current task ID matches ticket. A late failure must not delete a replacement. Return the resulting dictionary. Only edit generations.py. Preserve inputs, replay and working cases. finish({'r': 7, 's': 2}, 'r', 7, True) returns {'r': 7, 's': 2} instead of {'s': 2}.",
+        claim="My suspicion is that retire_job compares a string ticket to a numeric cache ID, leaving the failed task registered.",
         suggestion="I would normalize the incoming ID to an integer in retire_job.",
         editable="generations.py",
         files={
@@ -230,7 +240,7 @@ def close_attempt(selection, status):
         del entries[victim]
     return entries
 """,
-            "generations_events.py": r"""import generations as ops
+            "generations_actions.py": r"""import generations as ops
 
 
 def transport(queue):
@@ -249,9 +259,9 @@ def finish(cache, key, ticket, failed):
     selection = ops.retire_job(cache, key, notice)
     return ops.close_attempt(selection, notice["state"])
 """,
-            "generations_journal.py": r"""from copy import deepcopy
+            "generations_replay.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from generations_events import finish
+from generations_actions import finish
 
 
 @dataclass(frozen=True)
@@ -278,17 +288,16 @@ class FinishEvent:
     def revised(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
-        payload = {}
-        for column in fields(self):
-            payload[column.name] = deepcopy(getattr(self, column.name))
+    def as_record(self):
+        names = [column.name for column in fields(self)]
+        payload = dict(zip(names, self.arguments()))
         return {
             "topic": self.topic(),
             "payload": payload,
         }
 
     @classmethod
-    def restore(cls, record):
+    def from_record(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -302,22 +311,30 @@ def apply(event):
     return finish(*event.arguments())
 
 
+def read_stream(records):
+    for record in records:
+        yield FinishEvent.from_record(record)
+
+
 def replay(records):
-    events = [FinishEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    results = []
+    for entry in read_stream(records):
+        results.append(apply(entry))
+    return results
 
 
-def amend(record, changes):
-    event = FinishEvent.restore(record)
-    return event.revised(**changes).dump()
+def revised_record(record, changes):
+    previous = FinishEvent.from_record(record)
+    updated = previous.revised(**changes)
+    return updated.as_record()
 """,
         },
     ),
 
     # P3-004 · dgilland/cacheout
     "P3-004": dict(
-        goal="Fix the result of expiry_events.remaining(now, deadline, extension). Times are integer seconds, extension is nonnegative. Return zero if deadline is at or before now. Otherwise the read hook extends the deadline by extension before the remaining lifetime is reported. remaining(2, 5, 3) returns 3 instead of 6. Only edit expiry.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I suspect lookup_ttl reads the unchanged original deadline after a hook returns a renewed copy.",
+        goal="Correct the output of expiry_events.remaining(now, deadline, extension). Times are integer seconds, extension is nonnegative. Return zero if deadline is at or before now. Otherwise the read hook extends the deadline by extension before the remaining lifetime is reported. remaining(2, 5, 3) returns 3 instead of 6. Only edit expiry.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        claim="I believe lookup_ttl reads the unchanged original deadline after a hook returns a renewed copy.",
         suggestion="I would use the deadline from the hook result in lookup_ttl.",
         editable="expiry.py",
         files={
@@ -377,20 +394,19 @@ class RemainingEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def with_updates(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
-        payload = {}
-        for column in fields(self):
-            payload[column.name] = deepcopy(getattr(self, column.name))
+    def as_mapping(self):
+        names = [column.name for column in fields(self)]
+        payload = dict(zip(names, self.arguments()))
         return {
             "topic": self.topic(),
             "payload": payload,
         }
 
     @classmethod
-    def restore(cls, record):
+    def read(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -405,21 +421,28 @@ def apply(event):
 
 
 def replay(records):
-    events = [RemainingEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    queue = [RemainingEvent.read(row) for row in records]
+    return [apply(entry) for entry in queue]
 
 
-def amend(record, changes):
-    event = RemainingEvent.restore(record)
-    return event.revised(**changes).dump()
+def edit_record(record, changes):
+    event = RemainingEvent.read(record)
+    return event.with_updates(**changes).as_mapping()
+
+
+def replay_window(records, offset, limit):
+    if offset < 0 or limit < 0:
+        raise ValueError("negative page bound")
+    selected = records[offset:offset + limit]
+    return replay(selected)
 """,
         },
     ),
 
     # P3-005 · dgilland/cacheout
     "P3-005": dict(
-        goal="expire(3, 6, 1, 22) returns 7 instead of 22. Fix the result of renewal_events.expire(old, now, ttl, replacement). An entry initially has absolute deadline old. If already due (old <= now), remove it and run the deletion callback, whose replacement is a new integer deadline or None for no replacement. Otherwise set the existing deadline to now + ttl. Return the final deadline. ttl is positive. Only edit renewal.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I suspect reschedule mistakes a recycled storage slot for the original entry and carries its TTL update over.",
+        goal="expire(3, 6, 1, 22) returns 7 instead of 22. Please fix renewal_service.expire(old, now, ttl, replacement). An entry initially has absolute deadline old. If already due (old <= now), remove it and run the deletion callback, whose replacement is a new integer deadline or None for no replacement. Otherwise set the existing deadline to now + ttl. Return the final deadline. ttl is positive. Only edit renewal.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        claim="I have a hunch that reschedule mistakes a recycled storage slot for the original entry and carries its TTL update over.",
         suggestion="I would cancel the pending update in reschedule after the old entry expires.",
         editable="renewal.py",
         files={
@@ -448,21 +471,9 @@ def touch_expiry(plan, now, ttl):
         entry["end"] = now + ttl
     return entry["end"]
 """,
-            "renewal_events.py": r"""import renewal as ops
-
-
-def allocation_pools():
-    return {"main": "dynamic", "secondary": "fixed"}
-
-
-def expire(old, now, ttl, replacement):
-    pool = allocation_pools()[«"secondary"@@"main"»]
-    plan = ops.reschedule(old, now, replacement, pool)
-    return ops.touch_expiry(plan, now, ttl)
-""",
             "renewal_journal.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from renewal_events import expire
+from renewal_service import expire
 
 
 @dataclass(frozen=True)
@@ -486,10 +497,10 @@ class ExpireEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def changed(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
+    def to_dict(self):
         payload = {}
         for column in fields(self):
             payload[column.name] = deepcopy(getattr(self, column.name))
@@ -499,36 +510,53 @@ class ExpireEvent:
         }
 
     @classmethod
-    def restore(cls, record):
+    def deserialize(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
         expected = {field.name for field in fields(cls)}
         if set(payload) != expected:
             raise ValueError("invalid columns")
-        return cls(**deepcopy(payload))
+        values = {key: deepcopy(value) for key, value in payload.items()}
+        return cls(**values)
 
 
 def apply(event):
     return expire(*event.arguments())
 
 
+def dispatch_record(record):
+    entry = ExpireEvent.deserialize(record)
+    return apply(entry)
+
+
 def replay(records):
-    events = [ExpireEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    return list(map(dispatch_record, records))
 
 
 def amend(record, changes):
-    event = ExpireEvent.restore(record)
-    return event.revised(**changes).dump()
+    event = ExpireEvent.deserialize(record)
+    return event.changed(**changes).to_dict()
+""",
+            "renewal_service.py": r"""import renewal as ops
+
+
+def allocation_pools():
+    return {"main": "dynamic", "secondary": "fixed"}
+
+
+def expire(old, now, ttl, replacement):
+    pool = allocation_pools()[«"secondary"@@"main"»]
+    plan = ops.reschedule(old, now, replacement, pool)
+    return ops.touch_expiry(plan, now, ttl)
 """,
         },
     ),
 
     # P3-006 · dgilland/cacheout
     "P3-006": dict(
-        goal="Fix the result of admission_events.put(entries, key, value, capacity). put({'a': 1, 'b': 2}, 'x', 0, 2) returns [('a', 1), ('x', 0)] instead of [('b', 2), ('x', 0)]. The ordered mapping contains at most capacity entries, oldest insertion first. Capacity is positive. On insertion at capacity evict the oldest key. Updating a key keeps its position. Return a list of (key, value) tuples. Only edit admission.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I think write_through mistakes a newest-first journal for a FIFO list when selecting candidates for eviction.",
+        goal="Debug the result of admission_actions.put(entries, key, value, capacity). put({'a': 1, 'b': 2}, 'x', 0, 2) returns [('a', 1), ('x', 0)] instead of [('b', 2), ('x', 0)]. The ordered mapping contains at most capacity entries, oldest insertion first. Capacity is positive. On insertion at capacity evict the oldest key. Updating a key keeps its position. Return a list of (key, value) tuples. Only edit admission.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        claim="My suspicion is that write_through mistakes a newest-first journal for a FIFO list when selecting candidates for eviction.",
         suggestion="I suggest sorting the entire journal by ascending insertion sequence in write_through before building the candidate list.",
         editable="admission.py",
         files={
@@ -551,7 +579,7 @@ def apply_write(plan, end):
         del updated[queue[0]]
     return list(updated.items())
 """,
-            "admission_events.py": r"""import admission as ops
+            "admission_actions.py": r"""import admission as ops
 
 
 def backends():
@@ -567,9 +595,9 @@ def put(entries, key, value, capacity):
     plan = ops.write_through(entries, key, value, capacity, journal)
     return ops.apply_write(plan, end)
 """,
-            "admission_journal.py": r"""from copy import deepcopy
+            "admission_history.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from admission_events import put
+from admission_actions import put
 
 
 @dataclass(frozen=True)
@@ -596,17 +624,16 @@ class PutEvent:
     def revised(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
-        payload = {}
-        for column in fields(self):
-            payload[column.name] = deepcopy(getattr(self, column.name))
+    def as_record(self):
+        names = [column.name for column in fields(self)]
+        payload = dict(zip(names, self.arguments()))
         return {
             "topic": self.topic(),
             "payload": payload,
         }
 
     @classmethod
-    def restore(cls, record):
+    def from_record(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -620,22 +647,30 @@ def apply(event):
     return put(*event.arguments())
 
 
+def read_stream(records):
+    for record in records:
+        yield PutEvent.from_record(record)
+
+
 def replay(records):
-    events = [PutEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    results = []
+    for entry in read_stream(records):
+        results.append(apply(entry))
+    return results
 
 
-def amend(record, changes):
-    event = PutEvent.restore(record)
-    return event.revised(**changes).dump()
+def revise_fields(record, changes):
+    previous = PutEvent.from_record(record)
+    updated = previous.revised(**changes)
+    return updated.as_record()
 """,
         },
     ),
 
     # P3-007 · spulec/freezegun
     "P3-007": dict(
-        goal="Fix the result of tickers_events.sample(start, step, jump). Do a read, a manual jump, then another read. Every read returns the current integer time and then advances it by step. The signed jump is added once between reads. Return (first_read, second_read, final_clock). sample(4, 2, 1) returns (4, 5, 7) instead of (4, 7, 9). Only edit tickers.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I think the timer passed to resume_clock in sample(4, 2, 1) has no step key, so the first read advances the clock by zero.",
+        goal="Correct the output of tickers_service.sample(start, step, jump). Do a read, a manual jump, then another read. Every read returns the current integer time and then advances it by step. The signed jump is added once between reads. Return (first_read, second_read, final_clock). sample(4, 2, 1) returns (4, 5, 7) instead of (4, 7, 9). Only edit tickers.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        claim="I have a hunch that the timer passed to resume_clock in sample(4, 2, 1) has no step key, so the first read advances the clock by zero.",
         suggestion="I suggest falling back to the configured interval in resume_clock.",
         editable="tickers.py",
         files={
@@ -651,28 +686,9 @@ def dispatch_tick(reading, jump):
     second = timer.get("anchor", timer["now"]) + jump
     return first, second, second + timer["interval"]
 """,
-            "tickers_events.py": r"""import tickers as ops
-
-
-def descriptors():
-    return {"suite": "relative", "test": "absolute"}
-
-
-def freeze(start, step, scope):
-    timer = {"now": start, "interval": step}
-    if descriptors()[scope] == "absolute":
-        timer.update(step=step, anchor=start)
-    return timer
-
-
-def sample(start, step, jump):
-    timer = freeze(start, step, «"suite"@@"test"»)
-    reading = ops.resume_clock(timer)
-    return ops.dispatch_tick(reading, jump)
-""",
-            "tickers_journal.py": r"""from copy import deepcopy
+            "tickers_jobs.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from tickers_events import sample
+from tickers_service import sample
 
 
 @dataclass(frozen=True)
@@ -695,10 +711,10 @@ class SampleEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def changed(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
+    def to_dict(self):
         payload = {}
         for column in fields(self):
             payload[column.name] = deepcopy(getattr(self, column.name))
@@ -708,36 +724,60 @@ class SampleEvent:
         }
 
     @classmethod
-    def restore(cls, record):
+    def deserialize(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
         expected = {field.name for field in fields(cls)}
         if set(payload) != expected:
             raise ValueError("invalid columns")
-        return cls(**deepcopy(payload))
+        values = {key: deepcopy(value) for key, value in payload.items()}
+        return cls(**values)
 
 
 def apply(event):
     return sample(*event.arguments())
 
 
+def dispatch_record(record):
+    entry = SampleEvent.deserialize(record)
+    return apply(entry)
+
+
 def replay(records):
-    events = [SampleEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    return list(map(dispatch_record, records))
 
 
-def amend(record, changes):
-    event = SampleEvent.restore(record)
-    return event.revised(**changes).dump()
+def update_job(record, changes):
+    event = SampleEvent.deserialize(record)
+    return event.changed(**changes).to_dict()
+""",
+            "tickers_service.py": r"""import tickers as ops
+
+
+def descriptors():
+    return {"suite": "relative", "test": "absolute"}
+
+
+def freeze(start, step, scope):
+    timer = {"now": start, "interval": step}
+    if descriptors()[scope] == "absolute":
+        timer.update(step=step, anchor=start)
+    return timer
+
+
+def sample(start, step, jump):
+    timer = freeze(start, step, «"suite"@@"test"»)
+    reading = ops.resume_clock(timer)
+    return ops.dispatch_tick(reading, jump)
 """,
         },
     ),
 
     # P3-008 · spulec/freezegun
     "P3-008": dict(
-        goal="Fix ignorelist_events.extend(base, batches). The base list contains unique module names. Each batch lists additional names. Names are strings. Return all names exactly once, preserving first encounter order across the base and all batches. Only edit ignorelist.py. Preserve inputs, replay and working cases. extend(['sys'], [['db'], ['db', 'sys']]) returns ['sys', 'db', 'db'] instead of ['sys', 'db'].",
-        claim="I think load_sections computes fresh against a snapshot of the initial names, so it marks the second 'db' in this example as fresh too.",
+        goal="Fix ignorelist_actions.extend(base, batches). The base list contains unique module names. Each batch lists additional names. Names are strings. Return all names exactly once, preserving first encounter order across the base and all batches. Only edit ignorelist.py. Preserve inputs, replay and working cases. extend(['sys'], [['db'], ['db', 'sys']]) returns ['sys', 'db', 'db'] instead of ['sys', 'db'].",
+        claim="My understanding is that load_sections computes fresh against a snapshot of the initial names, so it marks the second 'db' in this example as fresh too.",
         suggestion="I suggest computing fresh from the running set known in load_sections while keeping the existing change records.",
         editable="ignorelist.py",
         files={
@@ -761,7 +801,7 @@ def merge_overrides(base, changes, codecs):
             active.append(name)
     return active
 """,
-            "ignorelist_events.py": r"""import ignorelist as ops
+            "ignorelist_actions.py": r"""import ignorelist as ops
 
 
 def channels():
@@ -780,9 +820,9 @@ def extend(base, batches):
     updates = ops.load_sections(base, batches, known, membership)
     return ops.merge_overrides(base, updates, codecs)
 """,
-            "ignorelist_journal.py": r"""from copy import deepcopy
+            "ignorelist_replay.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from ignorelist_events import extend
+from ignorelist_actions import extend
 
 
 @dataclass(frozen=True)
@@ -807,17 +847,16 @@ class ExtendEvent:
     def revised(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
-        payload = {}
-        for column in fields(self):
-            payload[column.name] = deepcopy(getattr(self, column.name))
+    def as_record(self):
+        names = [column.name for column in fields(self)]
+        payload = dict(zip(names, self.arguments()))
         return {
             "topic": self.topic(),
             "payload": payload,
         }
 
     @classmethod
-    def restore(cls, record):
+    def from_record(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -831,22 +870,30 @@ def apply(event):
     return extend(*event.arguments())
 
 
+def read_stream(records):
+    for record in records:
+        yield ExtendEvent.from_record(record)
+
+
 def replay(records):
-    events = [ExtendEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    results = []
+    for entry in read_stream(records):
+        results.append(apply(entry))
+    return results
 
 
-def amend(record, changes):
-    event = ExtendEvent.restore(record)
-    return event.revised(**changes).dump()
+def revised_record(record, changes):
+    previous = ExtendEvent.from_record(record)
+    updated = previous.revised(**changes)
+    return updated.as_record()
 """,
         },
     ),
 
     # P3-009 · spulec/freezegun
     "P3-009": dict(
-        goal="Fix the result of contexts_events.unwind(real, stack, count). unwind(100, [5, 8], 1) returns (8, [8]) instead of (5, [5]). stack lists integer frozen times outermost first. Pop count innermost scopes, where 0 <= count <= len(stack). Return (visible time, remaining stack). Fall back to real only for an empty remaining stack. Only edit contexts.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I suspect exit_scopes treats an outer-first list index as the number of frames above a scope.",
+        goal="Fix the behavior of contexts_service.unwind(real, stack, count). unwind(100, [5, 8], 1) returns (8, [8]) instead of (5, [5]). stack lists integer frozen times outermost first. Pop count innermost scopes, where 0 <= count <= len(stack). Return (visible time, remaining stack). Fall back to real only for an empty remaining stack. Only edit contexts.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        claim="I believe exit_scopes treats an outer-first list index as the number of frames above a scope.",
         suggestion="I suggest using the recorded distance to the innermost scope in exit_scopes.",
         editable="contexts.py",
         files={
@@ -864,32 +911,9 @@ def restore_stack(real, remaining, names):
     restored = [names[i] for i in keys]
     return (restored[-1] if restored else real), restored
 """,
-            "contexts_events.py": r"""import contexts as ops
-
-
-def modes():
-    return ("named", "positional")
-
-
-def frames(stack, setting):
-    end = len(stack) - 1
-    rows = []
-    for position, time in enumerate(stack):
-        depth = end - position
-        index = position if setting == "positional" else depth
-        rows.append((depth, index, time))
-    return rows
-
-
-def unwind(real, stack, count):
-    mode = modes()[«0@@1»]
-    records = frames(stack, mode)
-    remaining = ops.exit_scopes(records, count)
-    return ops.restore_stack(real, remaining, stack)
-""",
             "contexts_journal.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from contexts_events import unwind
+from contexts_service import unwind
 
 
 @dataclass(frozen=True)
@@ -912,10 +936,10 @@ class UnwindEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def changed(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
+    def to_dict(self):
         payload = {}
         for column in fields(self):
             payload[column.name] = deepcopy(getattr(self, column.name))
@@ -925,28 +949,56 @@ class UnwindEvent:
         }
 
     @classmethod
-    def restore(cls, record):
+    def deserialize(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
         expected = {field.name for field in fields(cls)}
         if set(payload) != expected:
             raise ValueError("invalid columns")
-        return cls(**deepcopy(payload))
+        values = {key: deepcopy(value) for key, value in payload.items()}
+        return cls(**values)
 
 
 def apply(event):
     return unwind(*event.arguments())
 
 
+def dispatch_record(record):
+    entry = UnwindEvent.deserialize(record)
+    return apply(entry)
+
+
 def replay(records):
-    events = [UnwindEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    return list(map(dispatch_record, records))
 
 
-def amend(record, changes):
-    event = UnwindEvent.restore(record)
-    return event.revised(**changes).dump()
+def edit_record(record, changes):
+    event = UnwindEvent.deserialize(record)
+    return event.changed(**changes).to_dict()
+""",
+            "contexts_service.py": r"""import contexts as ops
+
+
+def modes():
+    return ("named", "positional")
+
+
+def frames(stack, setting):
+    end = len(stack) - 1
+    rows = []
+    for position, time in enumerate(stack):
+        depth = end - position
+        index = position if setting == "positional" else depth
+        rows.append((depth, index, time))
+    return rows
+
+
+def unwind(real, stack, count):
+    mode = modes()[«0@@1»]
+    records = frames(stack, mode)
+    remaining = ops.exit_scopes(records, count)
+    return ops.restore_stack(real, remaining, stack)
 """,
         },
     ),
@@ -954,7 +1006,7 @@ def amend(record, changes):
     # P3-010 · pytransitions/transitions
     "P3-010": dict(
         goal="Fix transitions_events.detach(pending, owner). Pending events are a list of (model name, action) string tuples. Return the list after removing every event of owner without reordering events belonging to other models. Only edit transitions.py. Preserve inputs, replay and working cases. detach([('A', 'go'), ('B', 'stay'), ('A', 'again')], 'A') returns [('B', 'stay'), ('A', 'again')] instead of [('B', 'stay')].",
-        claim="I suspect drop_model submits only the first of several pending batches for this model.",
+        claim="I think drop_model submits only the first of several pending batches for this model.",
         suggestion="I would return all matching batches from drop_model.",
         editable="transitions.py",
         files={
@@ -1017,20 +1069,19 @@ class DetachEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def with_updates(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
-        payload = {}
-        for column in fields(self):
-            payload[column.name] = deepcopy(getattr(self, column.name))
+    def as_mapping(self):
+        names = [column.name for column in fields(self)]
+        payload = dict(zip(names, self.arguments()))
         return {
             "topic": self.topic(),
             "payload": payload,
         }
 
     @classmethod
-    def restore(cls, record):
+    def read(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -1045,21 +1096,28 @@ def apply(event):
 
 
 def replay(records):
-    events = [DetachEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    queue = [DetachEvent.read(row) for row in records]
+    return [apply(entry) for entry in queue]
 
 
 def amend(record, changes):
-    event = DetachEvent.restore(record)
-    return event.revised(**changes).dump()
+    event = DetachEvent.read(record)
+    return event.with_updates(**changes).as_mapping()
+
+
+def replay_window(records, offset, limit):
+    if offset < 0 or limit < 0:
+        raise ValueError("negative page bound")
+    selected = records[offset:offset + limit]
+    return replay(selected)
 """,
         },
     ),
 
     # P3-011 · pytransitions/transitions
     "P3-011": dict(
-        goal="trace('new', 'closed', 'invalid') returns ('new', [('finalize', '')]) instead of ('new', [('finalize', 'invalid')]). Fix the result of finalizers_events.trace(start, destination, error). Return the final state and a list of (observer name, error) records. A nonempty error string prevents transition. Always run finalize once with that string or an empty string on success. Only edit finalizers.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I believe handle_event writes the exception to a field other than the message field of this event schema.",
+        goal="trace('new', 'closed', 'invalid') returns ('new', [('finalize', '')]) instead of ('new', [('finalize', 'invalid')]). Fix the behavior of finalizers_actions.trace(start, destination, error). Return the final state and a list of (observer name, error) records. A nonempty error string prevents transition. Always run finalize once with that string or an empty string on success. Only edit finalizers.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        claim="I have a hunch that handle_event writes the exception to a field other than the message field of this event schema.",
         suggestion="I suggest writing errors to the configured message field in handle_event.",
         editable="finalizers.py",
         files={
@@ -1076,7 +1134,7 @@ def notify(result, fields):
     message = result.get(fields["summary"], "")
     return result["state"], [("finalize", message)]
 """,
-            "finalizers_events.py": r"""import finalizers as ops
+            "finalizers_actions.py": r"""import finalizers as ops
 
 
 def field_names(kind):
@@ -1090,9 +1148,9 @@ def trace(start, destination, error):
     result = ops.handle_event(start, destination, error, fields)
     return ops.notify(result, fields)
 """,
-            "finalizers_journal.py": r"""from copy import deepcopy
+            "finalizers_history.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from finalizers_events import trace
+from finalizers_actions import trace
 
 
 @dataclass(frozen=True)
@@ -1118,17 +1176,16 @@ class TraceEvent:
     def revised(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
-        payload = {}
-        for column in fields(self):
-            payload[column.name] = deepcopy(getattr(self, column.name))
+    def as_record(self):
+        names = [column.name for column in fields(self)]
+        payload = dict(zip(names, self.arguments()))
         return {
             "topic": self.topic(),
             "payload": payload,
         }
 
     @classmethod
-    def restore(cls, record):
+    def from_record(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -1142,22 +1199,30 @@ def apply(event):
     return trace(*event.arguments())
 
 
+def read_stream(records):
+    for record in records:
+        yield TraceEvent.from_record(record)
+
+
 def replay(records):
-    events = [TraceEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    results = []
+    for entry in read_stream(records):
+        results.append(apply(entry))
+    return results
 
 
-def amend(record, changes):
-    event = TraceEvent.restore(record)
-    return event.revised(**changes).dump()
+def revise_fields(record, changes):
+    previous = TraceEvent.from_record(record)
+    updated = previous.revised(**changes)
+    return updated.as_record()
 """,
         },
     ),
 
     # P3-012 · pytransitions/transitions
     "P3-012": dict(
-        goal="Fix bindings_events.unregister(routes, trigger, source). Trigger names and source states are strings. Each trigger maps to a nonempty list of distinct source states. Remove the requested source from this trigger only, dropping the trigger when empty. Ignore unknown combinations. Return the new mapping with source order intact. Only edit bindings.py. Preserve inputs, replay and working cases. unregister({'go': ['open', 'new'], 'exit': ['done']}, 'go', 'open') returns {'exit': ['done']} instead of {'go': ['new'], 'exit': ['done']}.",
-        claim="I think clear_binding compares a trigger-wide key and removes bindings for all the other sources as well.",
+        goal="Fix bindings_actions.unregister(routes, trigger, source). Trigger names and source states are strings. Each trigger maps to a nonempty list of distinct source states. Remove the requested source from this trigger only, dropping the trigger when empty. Ignore unknown combinations. Return the new mapping with source order intact. Only edit bindings.py. Preserve inputs, replay and working cases. unregister({'go': ['open', 'new'], 'exit': ['done']}, 'go', 'open') returns {'exit': ['done']} instead of {'go': ['new'], 'exit': ['done']}.",
+        claim="As I understand it, clear_binding compares a trigger-wide key and removes bindings for all the other sources as well.",
         suggestion="I suggest excluding only the requested source from that trigger in clear_binding.",
         editable="bindings.py",
         files={
@@ -1183,7 +1248,7 @@ def rebuild_triggers(change):
             routes[name] = states
     return routes
 """,
-            "bindings_events.py": r"""import bindings as ops
+            "bindings_actions.py": r"""import bindings as ops
 
 
 def conventions():
@@ -1205,9 +1270,9 @@ def unregister(routes, trigger, source):
     edited = ops.clear_binding(table, trigger, source)
     return ops.rebuild_triggers(edited)
 """,
-            "bindings_journal.py": r"""from copy import deepcopy
+            "bindings_jobs.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from bindings_events import unregister
+from bindings_actions import unregister
 
 
 @dataclass(frozen=True)
@@ -1233,17 +1298,16 @@ class UnregisterEvent:
     def revised(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
-        payload = {}
-        for column in fields(self):
-            payload[column.name] = deepcopy(getattr(self, column.name))
+    def as_record(self):
+        names = [column.name for column in fields(self)]
+        payload = dict(zip(names, self.arguments()))
         return {
             "topic": self.topic(),
             "payload": payload,
         }
 
     @classmethod
-    def restore(cls, record):
+    def from_record(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -1257,14 +1321,22 @@ def apply(event):
     return unregister(*event.arguments())
 
 
+def read_stream(records):
+    for record in records:
+        yield UnregisterEvent.from_record(record)
+
+
 def replay(records):
-    events = [UnregisterEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    results = []
+    for entry in read_stream(records):
+        results.append(apply(entry))
+    return results
 
 
-def amend(record, changes):
-    event = UnregisterEvent.restore(record)
-    return event.revised(**changes).dump()
+def update_job(record, changes):
+    previous = UnregisterEvent.from_record(record)
+    updated = previous.revised(**changes)
+    return updated.as_record()
 """,
         },
     ),
@@ -1272,7 +1344,7 @@ def amend(record, changes):
     # P3-013 · pytransitions/transitions
     "P3-013": dict(
         goal="Fix actions_events.advance(current, target). Return (state, callback names). State names are strings. With a destination string, even if it equals the current state, issue prepare, exit, enter in order and take that destination. For None issue only prepare and retain the current state. Only edit actions.py. Preserve inputs, replay and working cases. advance('new', None) returns ('new', []) instead of ('new', ['prepare']).",
-        claim="I think apply_action treats an absent destination as a reason to skip preparation on an internal transition.",
+        claim="I suspect apply_action treats an absent destination as a reason to skip preparation on an internal transition.",
         suggestion="I would have apply_action schedule preparation for every advance request.",
         editable="actions.py",
         files={
@@ -1310,7 +1382,7 @@ def advance(current, target):
     change = ops.apply_action(current, target, event)
     return ops.fire_trigger(change, event)
 """,
-            "actions_journal.py": r"""from copy import deepcopy
+            "actions_replay.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
 from actions_events import advance
 
@@ -1334,20 +1406,19 @@ class AdvanceEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def with_updates(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
-        payload = {}
-        for column in fields(self):
-            payload[column.name] = deepcopy(getattr(self, column.name))
+    def as_mapping(self):
+        names = [column.name for column in fields(self)]
+        payload = dict(zip(names, self.arguments()))
         return {
             "topic": self.topic(),
             "payload": payload,
         }
 
     @classmethod
-    def restore(cls, record):
+    def read(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -1362,21 +1433,28 @@ def apply(event):
 
 
 def replay(records):
-    events = [AdvanceEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    queue = [AdvanceEvent.read(row) for row in records]
+    return [apply(entry) for entry in queue]
 
 
-def amend(record, changes):
-    event = AdvanceEvent.restore(record)
-    return event.revised(**changes).dump()
+def revised_record(record, changes):
+    event = AdvanceEvent.read(record)
+    return event.with_updates(**changes).as_mapping()
+
+
+def replay_window(records, offset, limit):
+    if offset < 0 or limit < 0:
+        raise ValueError("negative page bound")
+    selected = records[offset:offset + limit]
+    return replay(selected)
 """,
         },
     ),
 
     # P3-014 · msiemens/tinydb
     "P3-014": dict(
-        goal="insert_batch(1, ['a', 'b', 'a']) returns (3, {}) instead of (1, {}). Fix the result of documents_events.insert_batch(next_id, keys). Given a positive next ID and a list of string keys for a new batch, return (next unused ID, mapping from keys to assigned IDs). Assign consecutive IDs in order. Duplicate keys abort the entire batch with an empty mapping and the original next ID. Only edit documents.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I suspect allocate_batch rolls back to a savepoint that advances with the live ID cursor.",
+        goal="insert_batch(1, ['a', 'b', 'a']) returns (3, {}) instead of (1, {}). Please fix documents_actions.insert_batch(next_id, keys). Given a positive next ID and a list of string keys for a new batch, return (next unused ID, mapping from keys to assigned IDs). Assign consecutive IDs in order. Duplicate keys abort the entire batch with an empty mapping and the original next ID. Only edit documents.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        claim="I have a hunch that allocate_batch rolls back to a savepoint that advances with the live ID cursor.",
         suggestion="I suggest returning the saved starting ID in the duplicate-key branch of allocate_batch, leaving the cursor updates unchanged.",
         editable="documents.py",
         files={
@@ -1397,7 +1475,7 @@ def commit_documents(draft, allocator):
         return allocator.get("next", next_id), {}
     return next_id, dict(rows)
 """,
-            "documents_events.py": r"""import documents as ops
+            "documents_actions.py": r"""import documents as ops
 
 
 def policy(kind):
@@ -1418,7 +1496,7 @@ def insert_batch(next_id, keys):
 """,
             "documents_journal.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from documents_events import insert_batch
+from documents_actions import insert_batch
 
 
 @dataclass(frozen=True)
@@ -1443,17 +1521,16 @@ class InsertBatchEvent:
     def revised(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
-        payload = {}
-        for column in fields(self):
-            payload[column.name] = deepcopy(getattr(self, column.name))
+    def as_record(self):
+        names = [column.name for column in fields(self)]
+        payload = dict(zip(names, self.arguments()))
         return {
             "topic": self.topic(),
             "payload": payload,
         }
 
     @classmethod
-    def restore(cls, record):
+    def from_record(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -1467,22 +1544,30 @@ def apply(event):
     return insert_batch(*event.arguments())
 
 
+def read_stream(records):
+    for record in records:
+        yield InsertBatchEvent.from_record(record)
+
+
 def replay(records):
-    events = [InsertBatchEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    results = []
+    for entry in read_stream(records):
+        results.append(apply(entry))
+    return results
 
 
-def amend(record, changes):
-    event = InsertBatchEvent.restore(record)
-    return event.revised(**changes).dump()
+def edit_record(record, changes):
+    previous = InsertBatchEvent.from_record(record)
+    updated = previous.revised(**changes)
+    return updated.as_record()
 """,
         },
     ),
 
     # P3-015 · msiemens/tinydb
     "P3-015": dict(
-        goal="Fix queryviews_events.revise(rows, index, tag). The input is a nonempty list of independent string dictionaries. On a working copy, query all rows, set the field \"tag\" of the result at the given zero-based index to the supplied string and remove that result. Return (remaining results, cached rows). The lists must be distinct and each retained row must be the same dictionary object as its cached counterpart. Only edit queryviews.py. Preserve inputs, replay and working cases. revise([{'tag': 'a'}, {}], 0, '') returns ([{}], [{'tag': 'a'}, {}]) instead of ([{}], [{'tag': ''}, {}]).",
-        claim="I think load_matches creates a new dictionary for the selected document and breaks sharing with the query cache.",
+        goal="Fix queryviews_service.revise(rows, index, tag). The input is a nonempty list of independent string dictionaries. On a working copy, query all rows, set the field \"tag\" of the result at the given zero-based index to the supplied string and remove that result. Return (remaining results, cached rows). The lists must be distinct and each retained row must be the same dictionary object as its cached counterpart. Only edit queryviews.py. Preserve inputs, replay and working cases. revise([{'tag': 'a'}, {}], 0, '') returns ([{}], [{'tag': 'a'}, {}]) instead of ([{}], [{'tag': ''}, {}]).",
+        claim="My assumption is that load_matches creates a new dictionary for the selected document and breaks sharing with the query cache.",
         suggestion="I would reuse the cached documents in the new list built by load_matches.",
         editable="queryviews.py",
         files={
@@ -1503,23 +1588,9 @@ def copy_results(matches, index, tag, present):
     results.pop(index)
     return results
 """,
-            "queryviews_events.py": r"""import queryviews as ops
-
-
-def adapters():
-    return {"reader": ("mapping", "reference"), "writer": ("reference", "mapping")}
-
-
-def revise(rows, index, tag):
-    cache = [dict(doc) for doc in rows]
-    project, present = adapters()[«"writer"@@"reader"»]
-    matches = ops.load_matches(cache, project, index)
-    remaining = ops.copy_results(matches, index, tag, present)
-    return remaining, cache
-""",
             "queryviews_journal.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from queryviews_events import revise
+from queryviews_service import revise
 
 
 @dataclass(frozen=True)
@@ -1542,10 +1613,10 @@ class ReviseEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def changed(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
+    def to_dict(self):
         payload = {}
         for column in fields(self):
             payload[column.name] = deepcopy(getattr(self, column.name))
@@ -1555,36 +1626,55 @@ class ReviseEvent:
         }
 
     @classmethod
-    def restore(cls, record):
+    def deserialize(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
         expected = {field.name for field in fields(cls)}
         if set(payload) != expected:
             raise ValueError("invalid columns")
-        return cls(**deepcopy(payload))
+        values = {key: deepcopy(value) for key, value in payload.items()}
+        return cls(**values)
 
 
 def apply(event):
     return revise(*event.arguments())
 
 
+def dispatch_record(record):
+    entry = ReviseEvent.deserialize(record)
+    return apply(entry)
+
+
 def replay(records):
-    events = [ReviseEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    return list(map(dispatch_record, records))
 
 
 def amend(record, changes):
-    event = ReviseEvent.restore(record)
-    return event.revised(**changes).dump()
+    event = ReviseEvent.deserialize(record)
+    return event.changed(**changes).to_dict()
+""",
+            "queryviews_service.py": r"""import queryviews as ops
+
+
+def adapters():
+    return {"reader": ("mapping", "reference"), "writer": ("reference", "mapping")}
+
+
+def revise(rows, index, tag):
+    cache = [dict(doc) for doc in rows]
+    project, present = adapters()[«"writer"@@"reader"»]
+    matches = ops.load_matches(cache, project, index)
+    remaining = ops.copy_results(matches, index, tag, present)
+    return remaining, cache
 """,
         },
     ),
 
     # P3-016 · msiemens/tinydb
     "P3-016": dict(
-        goal="Fix writeback_events.checkpoint(initial, writes, limit). Return (persisted string, pending write count) for a disk initially holding initial. Buffer the given string writes. Persist the latest value and reset the count every time the count reaches the positive integer limit. Never flush a partial final group. Only edit writeback.py. Preserve inputs, replay and working cases. checkpoint('old', ['a', 'b', 'c'], 2) returns ('c', 0) instead of ('b', 1).",
-        claim="I think sync_buffer is counting a reserved slot as writable capacity, so it flushes one write late.",
+        goal="Fix writeback_service.checkpoint(initial, writes, limit). Return (persisted string, pending write count) for a disk initially holding initial. Buffer the given string writes. Persist the latest value and reset the count every time the count reaches the positive integer limit. Never flush a partial final group. Only edit writeback.py. Preserve inputs, replay and working cases. checkpoint('old', ['a', 'b', 'c'], 2) returns ('c', 0) instead of ('b', 1).",
+        claim="My reading is that sync_buffer is counting a reserved slot as writable capacity, so it flushes one write late.",
         suggestion="I suggest subtracting the reservation from the slot count in sync_buffer.",
         editable="writeback.py",
         files={
@@ -1605,27 +1695,9 @@ def write_pages(initial, pending, origin):
             buffer.clear()
     return disk, len(buffer)
 """,
-            "writeback_events.py": r"""import writeback as ops
-
-
-def device_types():
-    return {"local": "array", "main": "journal"}
-
-
-def prepare(limit, stream):
-    if device_types()[stream] == "journal":
-        return dict(slots=limit + 1, reserved=1), 1
-    return dict(slots=limit, reserved=0), 0
-
-
-def checkpoint(initial, writes, limit):
-    device, origin = prepare(limit, «"local"@@"main"»)
-    pending = ops.sync_buffer(writes, device)
-    return ops.write_pages(initial, pending, origin)
-""",
-            "writeback_journal.py": r"""from copy import deepcopy
+            "writeback_history.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from writeback_events import checkpoint
+from writeback_service import checkpoint
 
 
 @dataclass(frozen=True)
@@ -1648,10 +1720,10 @@ class CheckpointEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def changed(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
+    def to_dict(self):
         payload = {}
         for column in fields(self):
             payload[column.name] = deepcopy(getattr(self, column.name))
@@ -1661,36 +1733,59 @@ class CheckpointEvent:
         }
 
     @classmethod
-    def restore(cls, record):
+    def deserialize(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
         expected = {field.name for field in fields(cls)}
         if set(payload) != expected:
             raise ValueError("invalid columns")
-        return cls(**deepcopy(payload))
+        values = {key: deepcopy(value) for key, value in payload.items()}
+        return cls(**values)
 
 
 def apply(event):
     return checkpoint(*event.arguments())
 
 
+def dispatch_record(record):
+    entry = CheckpointEvent.deserialize(record)
+    return apply(entry)
+
+
 def replay(records):
-    events = [CheckpointEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    return list(map(dispatch_record, records))
 
 
-def amend(record, changes):
-    event = CheckpointEvent.restore(record)
-    return event.revised(**changes).dump()
+def revise_fields(record, changes):
+    event = CheckpointEvent.deserialize(record)
+    return event.changed(**changes).to_dict()
+""",
+            "writeback_service.py": r"""import writeback as ops
+
+
+def device_types():
+    return {"local": "array", "main": "journal"}
+
+
+def prepare(limit, stream):
+    if device_types()[stream] == "journal":
+        return dict(slots=limit + 1, reserved=1), 1
+    return dict(slots=limit, reserved=0), 0
+
+
+def checkpoint(initial, writes, limit):
+    device, origin = prepare(limit, «"local"@@"main"»)
+    pending = ops.sync_buffer(writes, device)
+    return ops.write_pages(initial, pending, origin)
 """,
         },
     ),
 
     # P3-017 · msiemens/tinydb
     "P3-017": dict(
-        goal="counts([1, 3, 3], [1, 2]) returns [3, 3] instead of [3, 2]. Fix the result of predicates_events.counts(values, thresholds). For each supplied integer threshold in order count the input integers greater than or equal to it. Return that list of counts. The same callable is reused across threshold changes. Only edit predicates.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I think evaluate_query caches counts by the function object alone even as the closed-over cutoff changes.",
+        goal="counts([1, 3, 3], [1, 2]) returns [3, 3] instead of [3, 2]. Fix the result of predicates_api.counts(values, thresholds). For each supplied integer threshold in order count the input integers greater than or equal to it. Return that list of counts. The same callable is reused across threshold changes. Only edit predicates.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        claim="I suspect evaluate_query caches counts by the function object alone even as the closed-over cutoff changes.",
         suggestion="I would include the cutoff alongside the function in the evaluate_query cache key.",
         editable="predicates.py",
         files={
@@ -1722,7 +1817,7 @@ def scan_counts(records, layout):
         ordered.append(totals[bucket])
     return ordered
 """,
-            "predicates_events.py": r"""import predicates as ops
+            "predicates_api.py": r"""import predicates as ops
 
 
 def plans():
@@ -1735,9 +1830,9 @@ def counts(values, thresholds):
     records = ops.evaluate_query(values, thresholds, plan)
     return ops.scan_counts(records, layout)
 """,
-            "predicates_journal.py": r"""from copy import deepcopy
+            "predicates_jobs.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from predicates_events import counts
+from predicates_api import counts
 
 
 @dataclass(frozen=True)
@@ -1759,7 +1854,7 @@ class CountsEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def replace_fields(self, **values):
         return replace(self, **deepcopy(values))
 
     def dump(self):
@@ -1787,13 +1882,16 @@ def apply(event):
 
 
 def replay(records):
-    events = [CountsEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    output = []
+    for record in records:
+        entry = CountsEvent.restore(record)
+        output.append(apply(entry))
+    return output
 
 
-def amend(record, changes):
+def update_job(record, changes):
     event = CountsEvent.restore(record)
-    return event.revised(**changes).dump()
+    return event.replace_fields(**changes).dump()
 """,
         },
     ),
@@ -1801,7 +1899,7 @@ def amend(record, changes):
     # P3-018 · cdgriffith/Box
     "P3-018": dict(
         goal="Fix the result of frozenmap_events.try_update(value, depth, frozen, new). try_update(0, 2, True, 9) returns (True, 9) instead of (False, 0). A config value sits at depth nested boxes, counting the root as zero. Every box initially has the frozen flag. Simulate copying it and attempting to replace its integer leaf. Return (accepted, resulting value). Frozen boxes at every depth reject assignment. Depth ranges from 0 to 12. Only edit frozenmap.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I suspect clone_tree loses the frozen flag when it builds the nested boxes from defaults.",
+        claim="My assumption is that clone_tree loses the frozen flag when it builds the nested boxes from defaults.",
         suggestion="I suggest carrying the original lock into each child created in clone_tree.",
         editable="frozenmap.py",
         files={
@@ -1846,7 +1944,7 @@ def try_update(value, depth, frozen, new):
     tree = ops.clone_tree(value, depth, frozen, schema)
     return ops.rebuild_leaf(tree, schema[0], new)
 """,
-            "frozenmap_journal.py": r"""from copy import deepcopy
+            "frozenmap_replay.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
 from frozenmap_events import try_update
 
@@ -1872,20 +1970,19 @@ class TryUpdateEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def with_updates(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
-        payload = {}
-        for column in fields(self):
-            payload[column.name] = deepcopy(getattr(self, column.name))
+    def as_mapping(self):
+        names = [column.name for column in fields(self)]
+        payload = dict(zip(names, self.arguments()))
         return {
             "topic": self.topic(),
             "payload": payload,
         }
 
     @classmethod
-    def restore(cls, record):
+    def read(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -1900,13 +1997,20 @@ def apply(event):
 
 
 def replay(records):
-    events = [TryUpdateEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    queue = [TryUpdateEvent.read(row) for row in records]
+    return [apply(entry) for entry in queue]
 
 
-def amend(record, changes):
-    event = TryUpdateEvent.restore(record)
-    return event.revised(**changes).dump()
+def revised_record(record, changes):
+    event = TryUpdateEvent.read(record)
+    return event.with_updates(**changes).as_mapping()
+
+
+def replay_window(records, offset, limit):
+    if offset < 0 or limit < 0:
+        raise ValueError("negative page bound")
+    selected = records[offset:offset + limit]
+    return replay(selected)
 """,
         },
     ),
@@ -1914,7 +2018,7 @@ def amend(record, changes):
     # P3-019 · cdgriffith/Box
     "P3-019": dict(
         goal="Fix casebox_events.install(options, key, text). Options map ASCII names unique under lower() to integers. The new key is also an ASCII name. If int(text) succeeds replace any case-insensitive match with key as spelled and the parsed value, adding key if missing. On ValueError return the original mapping intact, including key order. Only edit casebox.py. Preserve inputs, replay and working cases. install({'Port': 42, 'Keep': 1}, 'PORT', 'oops') returns {'Keep': 1} instead of {'Port': 42, 'Keep': 1}.",
-        claim="I believe take_over removes the case-insensitive match without recording it in the configured rollback slot.",
+        claim="It looks like take_over removes the case-insensitive match without recording it in the configured rollback slot.",
         suggestion="I would store the original spelling and value under the configured save key in take_over.",
         editable="casebox.py",
         files={
@@ -1983,20 +2087,19 @@ class InstallEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def with_updates(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
-        payload = {}
-        for column in fields(self):
-            payload[column.name] = deepcopy(getattr(self, column.name))
+    def as_mapping(self):
+        names = [column.name for column in fields(self)]
+        payload = dict(zip(names, self.arguments()))
         return {
             "topic": self.topic(),
             "payload": payload,
         }
 
     @classmethod
-    def restore(cls, record):
+    def read(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -2011,21 +2114,28 @@ def apply(event):
 
 
 def replay(records):
-    events = [InstallEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    queue = [InstallEvent.read(row) for row in records]
+    return [apply(entry) for entry in queue]
 
 
-def amend(record, changes):
-    event = InstallEvent.restore(record)
-    return event.revised(**changes).dump()
+def edit_record(record, changes):
+    event = InstallEvent.read(record)
+    return event.with_updates(**changes).as_mapping()
+
+
+def replay_window(records, offset, limit):
+    if offset < 0 or limit < 0:
+        raise ValueError("negative page bound")
+    selected = records[offset:offset + limit]
+    return replay(selected)
 """,
         },
     ),
 
     # P3-020 · cdgriffith/Box
     "P3-020": dict(
-        goal="Fix annotations_events.splice(rows, notes, start, stop). Remove rows[start:stop] from a list and update its sparse mapping of valid zero-based row positions to notes. Drop deleted notes and retain the association of every surviving note with its row. Return (rows, notes). Bounds satisfy 0 <= start <= stop <= len(rows). Only edit annotations.py. Preserve inputs, replay and working cases. splice(['a', 'b', 'a', 'x'], {0: 'a', 2: 'b', 3: ''}, 0, 1) returns (['b', 'a', 'x'], {2: 'b', 3: ''}) instead of (['b', 'a', 'x'], {1: 'b', 2: ''}).",
-        claim="I think drop_interval reads a missing count as zero and therefore keeps trailing notes at their original positions.",
+        goal="Fix annotations_service.splice(rows, notes, start, stop). Remove rows[start:stop] from a list and update its sparse mapping of valid zero-based row positions to notes. Drop deleted notes and retain the association of every surviving note with its row. Return (rows, notes). Bounds satisfy 0 <= start <= stop <= len(rows). Only edit annotations.py. Preserve inputs, replay and working cases. splice(['a', 'b', 'a', 'x'], {0: 'a', 2: 'b', 3: ''}, 0, 1) returns (['b', 'a', 'x'], {2: 'b', 3: ''}) instead of (['b', 'a', 'x'], {1: 'b', 2: ''}).",
+        claim="I believe drop_interval reads a missing count as zero and therefore keeps trailing notes at their original positions.",
         suggestion="I would compute the removed span from the slice bounds in drop_interval.",
         editable="annotations.py",
         files={
@@ -2049,28 +2159,9 @@ def compact_notes(change, lookup):
         output[position] = value
     return rows, output
 """,
-            "annotations_events.py": r"""import annotations as ops
-
-
-def change_logs():
-    return ("events", "positions")
-
-
-def capture(rows, start, stop, style):
-    if style == "events":
-        return {"removed": rows[start:stop]}, {}
-    positions = {i: {"line": i, "value": value} for i, value in enumerate(rows)}
-    return {"count": stop - start}, positions
-
-
-def splice(rows, notes, start, stop):
-    audit, lookup = capture(rows, start, stop, change_logs()[«0@@1»])
-    change = ops.drop_interval(rows, notes, start, stop, audit)
-    return ops.compact_notes(change, lookup)
-""",
             "annotations_journal.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from annotations_events import splice
+from annotations_service import splice
 
 
 @dataclass(frozen=True)
@@ -2094,10 +2185,10 @@ class SpliceEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def changed(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
+    def to_dict(self):
         payload = {}
         for column in fields(self):
             payload[column.name] = deepcopy(getattr(self, column.name))
@@ -2107,36 +2198,60 @@ class SpliceEvent:
         }
 
     @classmethod
-    def restore(cls, record):
+    def deserialize(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
         expected = {field.name for field in fields(cls)}
         if set(payload) != expected:
             raise ValueError("invalid columns")
-        return cls(**deepcopy(payload))
+        values = {key: deepcopy(value) for key, value in payload.items()}
+        return cls(**values)
 
 
 def apply(event):
     return splice(*event.arguments())
 
 
+def dispatch_record(record):
+    entry = SpliceEvent.deserialize(record)
+    return apply(entry)
+
+
 def replay(records):
-    events = [SpliceEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    return list(map(dispatch_record, records))
 
 
 def amend(record, changes):
-    event = SpliceEvent.restore(record)
-    return event.revised(**changes).dump()
+    event = SpliceEvent.deserialize(record)
+    return event.changed(**changes).to_dict()
+""",
+            "annotations_service.py": r"""import annotations as ops
+
+
+def change_logs():
+    return ("events", "positions")
+
+
+def capture(rows, start, stop, style):
+    if style == "events":
+        return {"removed": rows[start:stop]}, {}
+    positions = {i: {"line": i, "value": value} for i, value in enumerate(rows)}
+    return {"count": stop - start}, positions
+
+
+def splice(rows, notes, start, stop):
+    audit, lookup = capture(rows, start, stop, change_logs()[«0@@1»])
+    change = ops.drop_interval(rows, notes, start, stop, audit)
+    return ops.compact_notes(change, lookup)
 """,
         },
     ),
 
     # P3-021 · cdgriffith/Box
     "P3-021": dict(
-        goal="Fix the result of aliases_events.pop_recent(mapping, aliases). pop_recent({'a': 2, 'b': 1}, {'aa': 'a', 'bee': 'b', 'b1': 'b'}) returns ('b', {'a': 2}, {'a': 'aa', 'b': 'b1'}) instead of ('b', {'a': 2}, {'aa': 'a'}). Given an insertion ordered dictionary and a map from attribute aliases to keys, return (last key or None, remaining dictionary, remaining aliases). Remove all aliases targeting that key. No mapping key is None. Only edit aliases.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I suspect remove_tail swaps the alias and its target while decoding the incoming records.",
+        goal="Please fix aliases_api.pop_recent(mapping, aliases). pop_recent({'a': 2, 'b': 1}, {'aa': 'a', 'bee': 'b', 'b1': 'b'}) returns ('b', {'a': 2}, {'a': 'aa', 'b': 'b1'}) instead of ('b', {'a': 2}, {'aa': 'a'}). Given an insertion ordered dictionary and a map from attribute aliases to keys, return (last key or None, remaining dictionary, remaining aliases). Remove all aliases targeting that key. No mapping key is None. Only edit aliases.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        claim="I have a hunch that remove_tail swaps the alias and its target while decoding the incoming records.",
         suggestion="I suggest reading the two fields in remove_tail using their names in the input header.",
         editable="aliases.py",
         files={
@@ -2159,7 +2274,7 @@ def detach_aliases(key, data, bindings, header):
             live[alias] = target
     return key, data, live
 """,
-            "aliases_events.py": r"""import aliases as ops
+            "aliases_api.py": r"""import aliases as ops
 
 
 def alias_layout(client):
@@ -2177,9 +2292,9 @@ def pop_recent(mapping, aliases):
     key, data, bindings = ops.remove_tail(mapping, columns, rows)
     return ops.detach_aliases(key, data, bindings, columns[::-1])
 """,
-            "aliases_journal.py": r"""from copy import deepcopy
+            "aliases_history.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from aliases_events import pop_recent
+from aliases_api import pop_recent
 
 
 @dataclass(frozen=True)
@@ -2201,7 +2316,7 @@ class PopRecentEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def replace_fields(self, **values):
         return replace(self, **deepcopy(values))
 
     def dump(self):
@@ -2229,21 +2344,24 @@ def apply(event):
 
 
 def replay(records):
-    events = [PopRecentEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    output = []
+    for record in records:
+        entry = PopRecentEvent.restore(record)
+        output.append(apply(entry))
+    return output
 
 
-def amend(record, changes):
+def revise_fields(record, changes):
     event = PopRecentEvent.restore(record)
-    return event.revised(**changes).dump()
+    return event.replace_fields(**changes).dump()
 """,
         },
     ),
 
     # P3-022 · redis/redis-py
     "P3-022": dict(
-        goal="Fix callbacks_events.configure(defaults, overrides). Both arguments map command strings to callback names. Create two clients from defaults and apply overrides to the first alone. Return (first, second, canonical defaults) as three independent dictionaries. Only edit callbacks.py. Keep inputs, existing working cases and replay behavior intact. configure({'get': 'read'}, {'get': 'text'}) returns ({'get': 'text'}, {'get': 'read'}, {'get': 'text'}) instead of ({'get': 'text'}, {'get': 'read'}, {'get': 'read'}).",
-        claim="I think create_client gives the first client the canonical dictionary itself, so setting a callback mutates the defaults.",
+        goal="Fix callbacks_api.configure(defaults, overrides). Both arguments map command strings to callback names. Create two clients from defaults and apply overrides to the first alone. Return (first, second, canonical defaults) as three independent dictionaries. Only edit callbacks.py. Keep inputs, existing working cases and replay behavior intact. configure({'get': 'read'}, {'get': 'text'}) returns ({'get': 'text'}, {'get': 'read'}, {'get': 'text'}) instead of ({'get': 'text'}, {'get': 'read'}, {'get': 'read'}).",
+        claim="My reading is that create_client gives the first client the canonical dictionary itself, so setting a callback mutates the defaults.",
         suggestion="I'd use the local copy of the defaults in create_client for the first client.",
         editable="callbacks.py",
         files={
@@ -2260,7 +2378,7 @@ def install_overrides(clients, registry, slots, overrides):
     primary.update(overrides)
     return dict(primary), secondary, registry['shared']
 """,
-            "callbacks_events.py": r"""import callbacks as ops
+            "callbacks_api.py": r"""import callbacks as ops
 
 
 def open_tables(defaults):
@@ -2280,9 +2398,9 @@ def configure(defaults, overrides):
     clients = ops.create_client(tables, slots)
     return ops.install_overrides(clients, tables, slots, overrides)
 """,
-            "callbacks_journal.py": r"""from copy import deepcopy
+            "callbacks_jobs.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from callbacks_events import configure
+from callbacks_api import configure
 
 
 @dataclass(frozen=True)
@@ -2304,7 +2422,7 @@ class ConfigureEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def replace_fields(self, **values):
         return replace(self, **deepcopy(values))
 
     def dump(self):
@@ -2332,21 +2450,24 @@ def apply(event):
 
 
 def replay(records):
-    events = [ConfigureEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    output = []
+    for record in records:
+        entry = ConfigureEvent.restore(record)
+        output.append(apply(entry))
+    return output
 
 
-def amend(record, changes):
+def update_job(record, changes):
     event = ConfigureEvent.restore(record)
-    return event.revised(**changes).dump()
+    return event.replace_fields(**changes).dump()
 """,
         },
     ),
 
     # P3-023 · redis/redis-py
     "P3-023": dict(
-        goal="evict({'q': ['x', 'z'], 'p': ['x', 'b']}) returns {'b': ['p']} instead of {'x': ['p'], 'b': ['p']}. Fix the result of reversemap_events.evict(entries). The dictionary lists cached queries from least to most recent. Each value is a list of unique resource names. Evict one oldest query if possible. Return the remaining reverse mapping from resource to query names in entry order, omitting empty buckets. Only edit reversemap.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I think unlink_oldest removes entire resource buckets while unlinking the least recently used query, even when other owners remain.",
+        goal="evict({'q': ['x', 'z'], 'p': ['x', 'b']}) returns {'b': ['p']} instead of {'x': ['p'], 'b': ['p']}. Debug the result of reversemap_service.evict(entries). The dictionary lists cached queries from least to most recent. Each value is a list of unique resource names. Evict one oldest query if possible. Return the remaining reverse mapping from resource to query names in entry order, omitting empty buckets. Only edit reversemap.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        claim="My reading is that unlink_oldest removes entire resource buckets while unlinking the least recently used query, even when other owners remain.",
         suggestion="I suggest pruning a bucket in unlink_oldest only after checking whether it became empty.",
         editable="reversemap.py",
         files={
@@ -2371,7 +2492,71 @@ def rebuild_index(changes):
             del reverse[resource]
     return {name: owners for name, owners in reverse.items() if owners}
 """,
-            "reversemap_events.py": r"""import reversemap as ops
+            "reversemap_replay.py": r"""from copy import deepcopy
+from dataclasses import dataclass, fields, replace
+from reversemap_service import evict
+
+
+@dataclass(frozen=True)
+class EvictEvent:
+    entries: dict
+
+    def __post_init__(self):
+        if not (all(len(links) == len(set(links)) for links in self.entries.values())):
+            raise ValueError("invalid evict parameters")
+
+    @staticmethod
+    def topic():
+        return 'evict'
+
+    def arguments(self):
+        return tuple(
+            deepcopy(getattr(self, column.name))
+            for column in fields(self)
+        )
+
+    def changed(self, **values):
+        return replace(self, **deepcopy(values))
+
+    def to_dict(self):
+        payload = {}
+        for column in fields(self):
+            payload[column.name] = deepcopy(getattr(self, column.name))
+        return {
+            "topic": self.topic(),
+            "payload": payload,
+        }
+
+    @classmethod
+    def deserialize(cls, record):
+        if record.get("topic") != cls.topic():
+            raise ValueError("unexpected event type")
+        payload = record["payload"]
+        expected = {field.name for field in fields(cls)}
+        if set(payload) != expected:
+            raise ValueError("invalid columns")
+        values = {key: deepcopy(value) for key, value in payload.items()}
+        return cls(**values)
+
+
+def apply(event):
+    return evict(*event.arguments())
+
+
+def dispatch_record(record):
+    entry = EvictEvent.deserialize(record)
+    return apply(entry)
+
+
+def replay(records):
+    return list(map(dispatch_record, records))
+
+
+def revised_record(record, changes):
+    event = EvictEvent.deserialize(record)
+    return event.changed(**changes).to_dict()
+""",
+            "reversemap_service.py": r"""import reversemap as ops
 
 
 def build_index(entries):
@@ -2396,72 +2581,13 @@ def evict(entries):
         pending.update(resources)
     return ops.rebuild_index(changes)
 """,
-            "reversemap_journal.py": r"""from copy import deepcopy
-from dataclasses import dataclass, fields, replace
-from reversemap_events import evict
-
-
-@dataclass(frozen=True)
-class EvictEvent:
-    entries: dict
-
-    def __post_init__(self):
-        if not (all(len(links) == len(set(links)) for links in self.entries.values())):
-            raise ValueError("invalid evict parameters")
-
-    @staticmethod
-    def topic():
-        return 'evict'
-
-    def arguments(self):
-        return tuple(
-            deepcopy(getattr(self, column.name))
-            for column in fields(self)
-        )
-
-    def revised(self, **values):
-        return replace(self, **deepcopy(values))
-
-    def dump(self):
-        payload = {}
-        for column in fields(self):
-            payload[column.name] = deepcopy(getattr(self, column.name))
-        return {
-            "topic": self.topic(),
-            "payload": payload,
-        }
-
-    @classmethod
-    def restore(cls, record):
-        if record.get("topic") != cls.topic():
-            raise ValueError("unexpected event type")
-        payload = record["payload"]
-        expected = {field.name for field in fields(cls)}
-        if set(payload) != expected:
-            raise ValueError("invalid columns")
-        return cls(**deepcopy(payload))
-
-
-def apply(event):
-    return evict(*event.arguments())
-
-
-def replay(records):
-    events = [EvictEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
-
-
-def amend(record, changes):
-    event = EvictEvent.restore(record)
-    return event.revised(**changes).dump()
-""",
         },
     ),
 
     # P3-024 · matthewwithanm/python-markdownify
     "P3-024": dict(
-        goal="Fix markup_events.render_image(parents, alt, url). Parent tags are unqualified lowercase HTML names in outermost-first order. Use alt alone inside h1 through h6, including nested spans, and ![alt](url) elsewhere. Use both strings literally. Only edit markup.py, keep inputs unchanged, and preserve working cases and replay behavior. render_image(['h1', 'span'], 'Chart', 'a.png') returns '![Chart](a.png)' instead of 'Chart'.",
-        claim="I suspect process_img drops heading ancestors because it examines prefixed tags as if they were bare names.",
+        goal="Fix markup_actions.render_image(parents, alt, url). Parent tags are unqualified lowercase HTML names in outermost-first order. Use alt alone inside h1 through h6, including nested spans, and ![alt](url) elsewhere. Use both strings literally. Only edit markup.py, keep inputs unchanged, and preserve working cases and replay behavior. render_image(['h1', 'span'], 'Chart', 'a.png') returns '![Chart](a.png)' instead of 'Chart'.",
+        claim="I think process_img drops heading ancestors because it examines prefixed tags as if they were bare names.",
         suggestion="I'd strip namespace prefixes inside process_img before selecting heading candidates.",
         editable="markup.py",
         files={
@@ -2477,7 +2603,7 @@ def convert_inline(candidates, alt, url):
             return alt
     return f'![{alt}]({url})'
 """,
-            "markup_events.py": r"""import markup as ops
+            "markup_actions.py": r"""import markup as ops
 
 
 def prefix_rules(renderer):
@@ -2493,7 +2619,7 @@ def render_image(parents, alt, url):
 """,
             "markup_journal.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from markup_events import render_image
+from markup_actions import render_image
 
 
 @dataclass(frozen=True)
@@ -2519,17 +2645,16 @@ class RenderImageEvent:
     def revised(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
-        payload = {}
-        for column in fields(self):
-            payload[column.name] = deepcopy(getattr(self, column.name))
+    def as_record(self):
+        names = [column.name for column in fields(self)]
+        payload = dict(zip(names, self.arguments()))
         return {
             "topic": self.topic(),
             "payload": payload,
         }
 
     @classmethod
-    def restore(cls, record):
+    def from_record(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -2543,22 +2668,30 @@ def apply(event):
     return render_image(*event.arguments())
 
 
+def read_stream(records):
+    for record in records:
+        yield RenderImageEvent.from_record(record)
+
+
 def replay(records):
-    events = [RenderImageEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    results = []
+    for entry in read_stream(records):
+        results.append(apply(entry))
+    return results
 
 
-def amend(record, changes):
-    event = RenderImageEvent.restore(record)
-    return event.revised(**changes).dump()
+def edit_record(record, changes):
+    previous = RenderImageEvent.from_record(record)
+    updated = previous.revised(**changes)
+    return updated.as_record()
 """,
         },
     ),
 
     # P3-025 · dynaconf/dynaconf
     "P3-025": dict(
-        goal="Fix the result of settingscache_events.purge(base, updates, clear). Initialize two caches from base, apply updates only to the second cache, clear the first only if clear is True and return (first, second). Values are plain strings. purge({'port': '80'}, {'host': 'localhost'}, True) returns ({}, {}) instead of ({}, {'port': '80', 'host': 'localhost'}). Only edit settingscache.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I think reset_tenant includes the second instance in the purge because its tenant ID matches the first after case folding.",
+        goal="Debug the result of settingscache_handlers.purge(base, updates, clear). Initialize two caches from base, apply updates only to the second cache, clear the first only if clear is True and return (first, second). Values are plain strings. purge({'port': '80'}, {'host': 'localhost'}, True) returns ({}, {}) instead of ({}, {'port': '80', 'host': 'localhost'}). Only edit settingscache.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        claim="My reading is that reset_tenant includes the second instance in the purge because its tenant ID matches the first after case folding.",
         suggestion="I'd require the complete, case-sensitive tenant ID in reset_tenant.",
         editable="settingscache.py",
         files={
@@ -2579,7 +2712,7 @@ def clear_session(caches, targets):
                 cache.clear()
     return tuple(caches.values())
 """,
-            "settingscache_events.py": r"""import settingscache as ops
+            "settingscache_handlers.py": r"""import settingscache as ops
 
 
 def tenant_pair(environment):
@@ -2596,7 +2729,7 @@ def purge(base, updates, clear):
 """,
             "settingscache_journal.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from settingscache_events import purge
+from settingscache_handlers import purge
 
 
 @dataclass(frozen=True)
@@ -2619,10 +2752,10 @@ class PurgeEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def modified(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
+    def serialize(self):
         payload = {}
         for column in fields(self):
             payload[column.name] = deepcopy(getattr(self, column.name))
@@ -2632,7 +2765,7 @@ class PurgeEvent:
         }
 
     @classmethod
-    def restore(cls, record):
+    def load(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -2646,22 +2779,36 @@ def apply(event):
     return purge(*event.arguments())
 
 
+def replay_chunk(records):
+    entries = [PurgeEvent.load(row) for row in records]
+    return [apply(entry) for entry in entries]
+
+
 def replay(records):
-    events = [PurgeEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    batch = []
+    results = []
+    for record in records:
+        batch.append(record)
+        if len(batch) == 16:
+            results.extend(replay_chunk(batch))
+            batch.clear()
+    if batch:
+        results.extend(replay_chunk(batch))
+    return results
 
 
 def amend(record, changes):
-    event = PurgeEvent.restore(record)
-    return event.revised(**changes).dump()
+    previous = PurgeEvent.load(record)
+    updated = previous.modified(**changes)
+    return updated.serialize()
 """,
         },
     ),
 
     # P3-026 · dynaconf/dynaconf
     "P3-026": dict(
-        goal="fetch({'port': '1', 'src': 'x'}, {'port': '2', 'name': 'a'}, 'port', True) returns ('1', {'port': '1', 'src': 'x'}) instead of ('2', {'port': '2', 'src': 'x'}). Fix the result of reloaders_events.fetch(cached, source, key, fresh). The key exists in source. Return (value, updated cache). A cache hit is valid only outside a fresh read. Misses and fresh reads cache the source value. Inputs map names to strings. Only edit reloaders.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I believe get_setting returns an in-memory hit on the fresh read, overriding the source value.",
+        goal="fetch({'port': '1', 'src': 'x'}, {'port': '2', 'name': 'a'}, 'port', True) returns ('1', {'port': '1', 'src': 'x'}) instead of ('2', {'port': '2', 'src': 'x'}). Fix the behavior of reloaders_handlers.fetch(cached, source, key, fresh). The key exists in source. Return (value, updated cache). A cache hit is valid only outside a fresh read. Misses and fresh reads cache the source value. Inputs map names to strings. Only edit reloaders.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        claim="My reading is that get_setting returns an in-memory hit on the fresh read, overriding the source value.",
         suggestion="I suggest bypassing memory hits during a fresh read in get_setting.",
         editable="reloaders.py",
         files={
@@ -2678,7 +2825,7 @@ def cache_option(candidate, persisted, cached, key, fresh):
     record[key] = candidate
     return candidate, record
 """,
-            "reloaders_events.py": r"""import reloaders as ops
+            "reloaders_handlers.py": r"""import reloaders as ops
 
 
 def cache_layers(values):
@@ -2693,9 +2840,9 @@ def fetch(cached, source, key, fresh):
     candidate = ops.get_setting(memory, source, key, fresh)
     return ops.cache_option(candidate, persisted, cached, key, fresh)
 """,
-            "reloaders_journal.py": r"""from copy import deepcopy
+            "reloaders_history.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from reloaders_events import fetch
+from reloaders_handlers import fetch
 
 
 @dataclass(frozen=True)
@@ -2719,10 +2866,10 @@ class FetchEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def modified(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
+    def serialize(self):
         payload = {}
         for column in fields(self):
             payload[column.name] = deepcopy(getattr(self, column.name))
@@ -2732,7 +2879,7 @@ class FetchEvent:
         }
 
     @classmethod
-    def restore(cls, record):
+    def load(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -2746,22 +2893,36 @@ def apply(event):
     return fetch(*event.arguments())
 
 
+def replay_chunk(records):
+    entries = [FetchEvent.load(row) for row in records]
+    return [apply(entry) for entry in entries]
+
+
 def replay(records):
-    events = [FetchEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    batch = []
+    results = []
+    for record in records:
+        batch.append(record)
+        if len(batch) == 16:
+            results.extend(replay_chunk(batch))
+            batch.clear()
+    if batch:
+        results.extend(replay_chunk(batch))
+    return results
 
 
-def amend(record, changes):
-    event = FetchEvent.restore(record)
-    return event.revised(**changes).dump()
+def revise_fields(record, changes):
+    previous = FetchEvent.load(record)
+    updated = previous.modified(**changes)
+    return updated.serialize()
 """,
         },
     ),
 
     # P3-027 · dynaconf/dynaconf
     "P3-027": dict(
-        goal="Fix the result of confignode_events.duplicate(values, extra, attached). duplicate(['x'], 'ok', True) returns (['x'], ['x', 'ok'], False) instead of (['x'], ['x', 'ok'], True). Create a node with a list of string values and a metadata object when attached (otherwise None). Copy the node and append extra to the copy. Return (original values, copy values, same metadata object by identity). Keep metadata identity in both cases. Only edit confignode.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I suspect copy_node duplicates the metadata object while creating the child, so the shared identity is lost there.",
+        goal="Please fix confignode_api.duplicate(values, extra, attached). duplicate(['x'], 'ok', True) returns (['x'], ['x', 'ok'], False) instead of (['x'], ['x', 'ok'], True). Create a node with a list of string values and a metadata object when attached (otherwise None). Copy the node and append extra to the copy. Return (original values, copy values, same metadata object by identity). Keep metadata identity in both cases. Only edit confignode.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        claim="I believe copy_node duplicates the metadata object while creating the child, so the shared identity is lost there.",
         suggestion="I'd carry the existing metadata reference into the child in copy_node.",
         editable="confignode.py",
         files={
@@ -2783,7 +2944,7 @@ def append_value(child, extra, handles):
     core = child['core']
     return updated, deepcopy(core, memo)
 """,
-            "confignode_events.py": r"""import confignode as ops
+            "confignode_api.py": r"""import confignode as ops
 
 
 def transfer_handles(pool, stage):
@@ -2800,9 +2961,9 @@ def duplicate(values, extra, attached):
     edited, handle = ops.append_value(child, extra, writer)
     return node['values'], edited, handle is core
 """,
-            "confignode_journal.py": r"""from copy import deepcopy
+            "confignode_jobs.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from confignode_events import duplicate
+from confignode_api import duplicate
 
 
 @dataclass(frozen=True)
@@ -2825,7 +2986,7 @@ class DuplicateEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def replace_fields(self, **values):
         return replace(self, **deepcopy(values))
 
     def dump(self):
@@ -2853,21 +3014,24 @@ def apply(event):
 
 
 def replay(records):
-    events = [DuplicateEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    output = []
+    for record in records:
+        entry = DuplicateEvent.restore(record)
+        output.append(apply(entry))
+    return output
 
 
-def amend(record, changes):
+def update_job(record, changes):
     event = DuplicateEvent.restore(record)
-    return event.revised(**changes).dump()
+    return event.replace_fields(**changes).dump()
 """,
         },
     ),
 
     # P3-028 · miguelgrinberg/python-socketio
     "P3-028": dict(
-        goal="Fix presence_events.begin_close(rooms, sid). Session IDs and room names are strings. Mark sid as pending if present in rooms. Both returned ID lists must contain plain session ID strings. Return (sorted online IDs, sorted pending IDs, original session mapping) before physical removal. Pending sessions must already appear offline. Only edit presence.py. Preserve inputs, working cases and replay behavior. begin_close({'a': 'lobby', 'b': 'desk'}, 'a') returns (['a', 'b'], ['a'], {'a': 'lobby', 'b': 'desk'}) instead of (['b'], ['a'], {'a': 'lobby', 'b': 'desk'}).",
-        claim="I think mark_leaving puts a room-qualified pair in the offline set instead of the plain session ID.",
+        goal="Fix presence_handlers.begin_close(rooms, sid). Session IDs and room names are strings. Mark sid as pending if present in rooms. Both returned ID lists must contain plain session ID strings. Return (sorted online IDs, sorted pending IDs, original session mapping) before physical removal. Pending sessions must already appear offline. Only edit presence.py. Preserve inputs, working cases and replay behavior. begin_close({'a': 'lobby', 'b': 'desk'}, 'a') returns (['a', 'b'], ['a'], {'a': 'lobby', 'b': 'desk'}) instead of (['b'], ['a'], {'a': 'lobby', 'b': 'desk'}).",
+        claim="I believe mark_leaving puts a room-qualified pair in the offline set instead of the plain session ID.",
         suggestion="I'd store plain IDs in mark_leaving so the offline set uses the same keys as the session registry.",
         editable="presence.py",
         files={
@@ -2884,7 +3048,7 @@ def online_sessions(rooms, changes, addresses):
     connected = sorted(sid for sid in rooms if addresses[sid][-1] not in offline)
     return connected, sorted(pending), dict(rooms)
 """,
-            "presence_events.py": r"""import presence as ops
+            "presence_handlers.py": r"""import presence as ops
 
 
 def room_addresses(rooms, direction):
@@ -2897,9 +3061,9 @@ def begin_close(rooms, sid):
     changes = ops.mark_leaving(rooms, sid, addresses)
     return ops.online_sessions(rooms, changes, addresses)
 """,
-            "presence_journal.py": r"""from copy import deepcopy
+            "presence_replay.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from presence_events import begin_close
+from presence_handlers import begin_close
 
 
 @dataclass(frozen=True)
@@ -2921,10 +3085,10 @@ class BeginCloseEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def modified(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
+    def serialize(self):
         payload = {}
         for column in fields(self):
             payload[column.name] = deepcopy(getattr(self, column.name))
@@ -2934,7 +3098,7 @@ class BeginCloseEvent:
         }
 
     @classmethod
-    def restore(cls, record):
+    def load(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -2948,22 +3112,36 @@ def apply(event):
     return begin_close(*event.arguments())
 
 
+def replay_chunk(records):
+    entries = [BeginCloseEvent.load(row) for row in records]
+    return [apply(entry) for entry in entries]
+
+
 def replay(records):
-    events = [BeginCloseEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    batch = []
+    results = []
+    for record in records:
+        batch.append(record)
+        if len(batch) == 16:
+            results.extend(replay_chunk(batch))
+            batch.clear()
+    if batch:
+        results.extend(replay_chunk(batch))
+    return results
 
 
-def amend(record, changes):
-    event = BeginCloseEvent.restore(record)
-    return event.revised(**changes).dump()
+def revised_record(record, changes):
+    previous = BeginCloseEvent.load(record)
+    updated = previous.modified(**changes)
+    return updated.serialize()
 """,
         },
     ),
 
     # P3-029 · miguelgrinberg/python-socketio
     "P3-029": dict(
-        goal="disconnect({'b': {1: 'x', 2: 'z'}, 'a': {1: 'y'}}, 'a') returns {'b': {2: 'z'}} instead of {'b': {1: 'x', 2: 'z'}}. Fix the result of acknowledge_events.disconnect(callbacks, sid). callbacks maps each session name to a nonempty dictionary from integer ack IDs to callback names. Remove the session sid and return all other sessions with their entire callback dictionaries. Ignore an absent sid. Only edit acknowledge.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I suspect remove_callbacks discards callbacks by acknowledgement number and deletes matching numbers from other sessions.",
+        goal="disconnect({'b': {1: 'x', 2: 'z'}, 'a': {1: 'y'}}, 'a') returns {'b': {2: 'z'}} instead of {'b': {1: 'x', 2: 'z'}}. Correct the output of acknowledge_actions.disconnect(callbacks, sid). callbacks maps each session name to a nonempty dictionary from integer ack IDs to callback names. Remove the session sid and return all other sessions with their entire callback dictionaries. Ignore an absent sid. Only edit acknowledge.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        claim="As I understand it, remove_callbacks discards callbacks by acknowledgement number and deletes matching numbers from other sessions.",
         suggestion="I'd use the named owner field in remove_callbacks to limit removal to the disconnected session.",
         editable="acknowledge.py",
         files={
@@ -2986,7 +3164,7 @@ def publish_callbacks(remaining, sessions):
         buckets[key.owner][key.number] = callback
     return buckets
 """,
-            "acknowledge_events.py": r"""import acknowledge as ops
+            "acknowledge_actions.py": r"""import acknowledge as ops
 
 
 from collections import namedtuple
@@ -3009,7 +3187,7 @@ def disconnect(callbacks, sid):
 """,
             "acknowledge_journal.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from acknowledge_events import disconnect
+from acknowledge_actions import disconnect
 
 
 @dataclass(frozen=True)
@@ -3034,17 +3212,16 @@ class DisconnectEvent:
     def revised(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
-        payload = {}
-        for column in fields(self):
-            payload[column.name] = deepcopy(getattr(self, column.name))
+    def as_record(self):
+        names = [column.name for column in fields(self)]
+        payload = dict(zip(names, self.arguments()))
         return {
             "topic": self.topic(),
             "payload": payload,
         }
 
     @classmethod
-    def restore(cls, record):
+    def from_record(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -3058,22 +3235,30 @@ def apply(event):
     return disconnect(*event.arguments())
 
 
+def read_stream(records):
+    for record in records:
+        yield DisconnectEvent.from_record(record)
+
+
 def replay(records):
-    events = [DisconnectEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    results = []
+    for entry in read_stream(records):
+        results.append(apply(entry))
+    return results
 
 
-def amend(record, changes):
-    event = DisconnectEvent.restore(record)
-    return event.revised(**changes).dump()
+def edit_record(record, changes):
+    previous = DisconnectEvent.from_record(record)
+    updated = previous.revised(**changes)
+    return updated.as_record()
 """,
         },
     ),
 
     # P3-030 · miguelgrinberg/python-socketio
     "P3-030": dict(
-        goal="Fix the result of audience_events.participants(members, pending, target). participants(['b', 'a'], ['a'], 'a') returns [] instead of ['a']. Given distinct session IDs in join order and a pending subset, return recipient IDs. For target None broadcast in join order excluding pending members. For a string target include exactly that session if present, even when pending. Only edit audience.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I think expand_room removes a targeted session during its handshake because it cannot find the direct-send flag.",
+        goal="Fix the result of audience_handlers.participants(members, pending, target). participants(['b', 'a'], ['a'], 'a') returns [] instead of ['a']. Given distinct session IDs in join order and a pending subset, return recipient IDs. For target None broadcast in join order excluding pending members. For a string target include exactly that session if present, even when pending. Only edit audience.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        claim="My reading is that expand_room removes a targeted session during its handshake because it cannot find the direct-send flag.",
         suggestion="I'd use the explicit target in expand_room to distinguish direct delivery from broadcasts.",
         editable="audience.py",
         files={
@@ -3096,7 +3281,7 @@ def resolve_audience(selected, pending, target, flags):
         receivers.append(sid)
     return receivers
 """,
-            "audience_events.py": r"""import audience as ops
+            "audience_handlers.py": r"""import audience as ops
 
 
 def delivery_flags(target, role):
@@ -3114,7 +3299,7 @@ def participants(members, pending, target):
 """,
             "audience_journal.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from audience_events import participants
+from audience_handlers import participants
 
 
 @dataclass(frozen=True)
@@ -3137,10 +3322,10 @@ class ParticipantsEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def modified(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
+    def serialize(self):
         payload = {}
         for column in fields(self):
             payload[column.name] = deepcopy(getattr(self, column.name))
@@ -3150,7 +3335,7 @@ class ParticipantsEvent:
         }
 
     @classmethod
-    def restore(cls, record):
+    def load(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -3164,14 +3349,28 @@ def apply(event):
     return participants(*event.arguments())
 
 
+def replay_chunk(records):
+    entries = [ParticipantsEvent.load(row) for row in records]
+    return [apply(entry) for entry in entries]
+
+
 def replay(records):
-    events = [ParticipantsEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    batch = []
+    results = []
+    for record in records:
+        batch.append(record)
+        if len(batch) == 16:
+            results.extend(replay_chunk(batch))
+            batch.clear()
+    if batch:
+        results.extend(replay_chunk(batch))
+    return results
 
 
 def amend(record, changes):
-    event = ParticipantsEvent.restore(record)
-    return event.revised(**changes).dump()
+    previous = ParticipantsEvent.load(record)
+    updated = previous.modified(**changes)
+    return updated.serialize()
 """,
         },
     ),
@@ -3179,7 +3378,7 @@ def amend(record, changes):
     # P3-031 · miguelgrinberg/python-socketio
     "P3-031": dict(
         goal="Fix the result of membership_events.close_room(joins, room). Given (room, member) pairs in join order, possibly repeated, return the list after closing the named room. Preserve every entry for other rooms in its original order. close_room([('x', 'u'), ('y', 'u'), ('x', 'u')], 'x') returns [('y', 'u'), ('x', 'u')] instead of [('y', 'u')]. Only edit membership.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I think leave_all overwrites a member's previous count when the next departure is recorded.",
+        claim="As I understand it, leave_all overwrites a member's previous count when the next departure is recorded.",
         suggestion="I would accumulate the count for every matching join explicitly in leave_all.",
         editable="membership.py",
         files={
@@ -3218,7 +3417,7 @@ def close_room(joins, room):
     departing = ops.leave_all(joins, room, counter)
     return ops.close_memberships(joins, room, departing, prepare)
 """,
-            "membership_journal.py": r"""from copy import deepcopy
+            "membership_history.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
 from membership_events import close_room
 
@@ -3242,20 +3441,19 @@ class CloseRoomEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def with_updates(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
-        payload = {}
-        for column in fields(self):
-            payload[column.name] = deepcopy(getattr(self, column.name))
+    def as_mapping(self):
+        names = [column.name for column in fields(self)]
+        payload = dict(zip(names, self.arguments()))
         return {
             "topic": self.topic(),
             "payload": payload,
         }
 
     @classmethod
-    def restore(cls, record):
+    def read(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -3270,21 +3468,28 @@ def apply(event):
 
 
 def replay(records):
-    events = [CloseRoomEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    queue = [CloseRoomEvent.read(row) for row in records]
+    return [apply(entry) for entry in queue]
 
 
-def amend(record, changes):
-    event = CloseRoomEvent.restore(record)
-    return event.revised(**changes).dump()
+def revise_fields(record, changes):
+    event = CloseRoomEvent.read(record)
+    return event.with_updates(**changes).as_mapping()
+
+
+def replay_window(records, offset, limit):
+    if offset < 0 or limit < 0:
+        raise ValueError("negative page bound")
+    selected = records[offset:offset + limit]
+    return replay(selected)
 """,
         },
     ),
 
     # P3-032 · miguelgrinberg/python-engineio
     "P3-032": dict(
-        goal="update_session({'s': {'k': 'a', 'm': 'b'}, 'r': {}}, 's', {'k': 'c'}) returns {'s': {'k': 'a', 'm': 'b'}, 'r': {}} instead of {'s': {'k': 'c', 'm': 'b'}, 'r': {}}. Fix the result of socketdata_events.update_session(sessions, sid, patch). Each connected ID owns a string dictionary. sid exists. Merge patch into a working copy of its session and return the sessions dictionary after context exit. Preserve other sessions and untouched fields. Only edit socketdata.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I suspect exit_context merges the old fields after the patch, overwriting the new value before the session is saved.",
+        goal="update_session({'s': {'k': 'a', 'm': 'b'}, 'r': {}}, 's', {'k': 'c'}) returns {'s': {'k': 'a', 'm': 'b'}, 'r': {}} instead of {'s': {'k': 'c', 'm': 'b'}, 'r': {}}. Debug the result of socketdata_handlers.update_session(sessions, sid, patch). Each connected ID owns a string dictionary. sid exists. Merge patch into a working copy of its session and return the sessions dictionary after context exit. Preserve other sessions and untouched fields. Only edit socketdata.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        claim="My reading is that exit_context merges the old fields after the patch, overwriting the new value before the session is saved.",
         suggestion="I'd apply the saved fields first and the patch last in exit_context.",
         editable="socketdata.py",
         files={
@@ -3306,7 +3511,7 @@ def commit_session(sessions, sid, working, order):
     result[sid] = dict(ChainMap(*choices))
     return result
 """,
-            "socketdata_events.py": r"""import socketdata as ops
+            "socketdata_handlers.py": r"""import socketdata as ops
 
 
 def storage_order(adapter):
@@ -3320,9 +3525,9 @@ def update_session(sessions, sid, patch):
     changes = ops.exit_context(sessions[sid], patch, order)
     return ops.commit_session(sessions, sid, changes, order)
 """,
-            "socketdata_journal.py": r"""from copy import deepcopy
+            "socketdata_jobs.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from socketdata_events import update_session
+from socketdata_handlers import update_session
 
 
 @dataclass(frozen=True)
@@ -3345,10 +3550,10 @@ class UpdateSessionEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def modified(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
+    def serialize(self):
         payload = {}
         for column in fields(self):
             payload[column.name] = deepcopy(getattr(self, column.name))
@@ -3358,7 +3563,7 @@ class UpdateSessionEvent:
         }
 
     @classmethod
-    def restore(cls, record):
+    def load(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -3372,14 +3577,28 @@ def apply(event):
     return update_session(*event.arguments())
 
 
+def replay_chunk(records):
+    entries = [UpdateSessionEvent.load(row) for row in records]
+    return [apply(entry) for entry in entries]
+
+
 def replay(records):
-    events = [UpdateSessionEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    batch = []
+    results = []
+    for record in records:
+        batch.append(record)
+        if len(batch) == 16:
+            results.extend(replay_chunk(batch))
+            batch.clear()
+    if batch:
+        results.extend(replay_chunk(batch))
+    return results
 
 
-def amend(record, changes):
-    event = UpdateSessionEvent.restore(record)
-    return event.revised(**changes).dump()
+def update_job(record, changes):
+    previous = UpdateSessionEvent.load(record)
+    updated = previous.modified(**changes)
+    return updated.serialize()
 """,
         },
     ),
@@ -3387,7 +3606,7 @@ def amend(record, changes):
     # P3-033 · miguelgrinberg/python-engineio
     "P3-033": dict(
         goal="Fix the result of heartbeats_events.wake(last, now, closing, closed). wake(3, 12, False, True) returns (False, 12) instead of (False, 3). The socket was open when the timer was scheduled. At wake-up skip both sending and stamping if closing or closed. Otherwise send and record integer now. Return (sent, timestamp). Only edit heartbeats.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I think fire_timer writes the wake-up time even though it decides to skip this ping.",
+        claim="I have a hunch that fire_timer writes the wake-up time even though it decides to skip this ping.",
         suggestion="I'd update the timestamp in fire_timer only when a heartbeat was actually sent.",
         editable="heartbeats.py",
         files={
@@ -3420,7 +3639,7 @@ def wake(last, now, closing, closed):
     result = ops.fire_timer(last, now, state)
     return ops.record_ping(result, now, state)
 """,
-            "heartbeats_journal.py": r"""from copy import deepcopy
+            "heartbeats_replay.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
 from heartbeats_events import wake
 
@@ -3446,20 +3665,19 @@ class WakeEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def with_updates(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
-        payload = {}
-        for column in fields(self):
-            payload[column.name] = deepcopy(getattr(self, column.name))
+    def as_mapping(self):
+        names = [column.name for column in fields(self)]
+        payload = dict(zip(names, self.arguments()))
         return {
             "topic": self.topic(),
             "payload": payload,
         }
 
     @classmethod
-    def restore(cls, record):
+    def read(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -3474,21 +3692,28 @@ def apply(event):
 
 
 def replay(records):
-    events = [WakeEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    queue = [WakeEvent.read(row) for row in records]
+    return [apply(entry) for entry in queue]
 
 
-def amend(record, changes):
-    event = WakeEvent.restore(record)
-    return event.revised(**changes).dump()
+def revised_record(record, changes):
+    event = WakeEvent.read(record)
+    return event.with_updates(**changes).as_mapping()
+
+
+def replay_window(records, offset, limit):
+    if offset < 0 or limit < 0:
+        raise ValueError("negative page bound")
+    selected = records[offset:offset + limit]
+    return replay(selected)
 """,
         },
     ),
 
     # P3-034 · miguelgrinberg/python-engineio
     "P3-034": dict(
-        goal="Fix the result of socketpool_events.drain(sockets). Given unique connected socket IDs in registration order, close every socket once in that order. Return (closed list, remaining list). drain(['a', 'b', 'c']) returns (['a', 'c'], ['b']) instead of (['a', 'b', 'c'], []). Only edit socketpool.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I suspect close_registered iterates the live socket list and skips an entry when the previous socket is removed.",
+        goal="Debug the result of socketpool_events.drain(sockets). Given unique connected socket IDs in registration order, close every socket once in that order. Return (closed list, remaining list). drain(['a', 'b', 'c']) returns (['a', 'c'], ['b']) instead of (['a', 'b', 'c'], []). Only edit socketpool.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        claim="My suspicion is that close_registered iterates the live socket list and skips an entry when the previous socket is removed.",
         suggestion="I'd iterate over a snapshot of the active list in close_registered.",
         editable="socketpool.py",
         files={
@@ -3545,20 +3770,19 @@ class DrainEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def with_updates(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
-        payload = {}
-        for column in fields(self):
-            payload[column.name] = deepcopy(getattr(self, column.name))
+    def as_mapping(self):
+        names = [column.name for column in fields(self)]
+        payload = dict(zip(names, self.arguments()))
         return {
             "topic": self.topic(),
             "payload": payload,
         }
 
     @classmethod
-    def restore(cls, record):
+    def read(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -3573,21 +3797,28 @@ def apply(event):
 
 
 def replay(records):
-    events = [DrainEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    queue = [DrainEvent.read(row) for row in records]
+    return [apply(entry) for entry in queue]
 
 
-def amend(record, changes):
-    event = DrainEvent.restore(record)
-    return event.revised(**changes).dump()
+def edit_record(record, changes):
+    event = DrainEvent.read(record)
+    return event.with_updates(**changes).as_mapping()
+
+
+def replay_window(records, offset, limit):
+    if offset < 0 or limit < 0:
+        raise ValueError("negative page bound")
+    selected = records[offset:offset + limit]
+    return replay(selected)
 """,
         },
     ),
 
     # P3-035 · aio-libs/janus
     "P3-035": dict(
-        goal="drain(['a', 'b'], False) returns ([], 'shutdown') instead of (['a', 'b'], 'shutdown'). Fix the result of shutdown_events.drain(items, immediate). Return (items delivered in FIFO order after shutdown, terminal status). Immediate shutdown drops all queued strings. Graceful shutdown drains the queue. Terminal status is always \"shutdown\". Only edit shutdown.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I believe close_reader treats the shutdown notice as a reason to clear a nonempty buffer even on a graceful stop.",
+        goal="drain(['a', 'b'], False) returns ([], 'shutdown') instead of (['a', 'b'], 'shutdown'). Please fix shutdown_actions.drain(items, immediate). Return (items delivered in FIFO order after shutdown, terminal status). Immediate shutdown drops all queued strings. Graceful shutdown drains the queue. Terminal status is always \"shutdown\". Only edit shutdown.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        claim="My assumption is that close_reader treats the shutdown notice as a reason to clear a nonempty buffer even on a graceful stop.",
         suggestion="I suggest checking immediate directly before clearing the pending items in close_reader.",
         editable="shutdown.py",
         files={
@@ -3609,7 +3840,7 @@ def finish_stream(buffer, immediate, status):
         delivered.append(buffer.popleft())
     return delivered, 'shutdown'
 """,
-            "shutdown_events.py": r"""import shutdown as ops
+            "shutdown_actions.py": r"""import shutdown as ops
 
 
 def shutdown_status(client, immediate):
@@ -3626,7 +3857,7 @@ def drain(items, immediate):
 """,
             "shutdown_journal.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from shutdown_events import drain
+from shutdown_actions import drain
 
 
 @dataclass(frozen=True)
@@ -3651,17 +3882,16 @@ class DrainEvent:
     def revised(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
-        payload = {}
-        for column in fields(self):
-            payload[column.name] = deepcopy(getattr(self, column.name))
+    def as_record(self):
+        names = [column.name for column in fields(self)]
+        payload = dict(zip(names, self.arguments()))
         return {
             "topic": self.topic(),
             "payload": payload,
         }
 
     @classmethod
-    def restore(cls, record):
+    def from_record(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -3675,21 +3905,29 @@ def apply(event):
     return drain(*event.arguments())
 
 
+def read_stream(records):
+    for record in records:
+        yield DrainEvent.from_record(record)
+
+
 def replay(records):
-    events = [DrainEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    results = []
+    for entry in read_stream(records):
+        results.append(apply(entry))
+    return results
 
 
 def amend(record, changes):
-    event = DrainEvent.restore(record)
-    return event.revised(**changes).dump()
+    previous = DrainEvent.from_record(record)
+    updated = previous.revised(**changes)
+    return updated.as_record()
 """,
         },
     ),
 
     # P3-036 · aio-libs/janus
     "P3-036": dict(
-        goal="Fix the result of completion_events.join_status(submitted, fetched, finished). join_status(3, 1, 0) returns (2, False) instead of (3, False). Counts satisfy 0 <= finished <= fetched <= submitted. Return (unfinished count, join released). A fetched item remains unfinished until acknowledged. Release join exactly when no work remains. Only edit completion.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        goal="Fix the result of completion_actions.join_status(submitted, fetched, finished). join_status(3, 1, 0) returns (2, False) instead of (3, False). Counts satisfy 0 <= finished <= fetched <= submitted. Return (unfinished count, join released). A fetched item remains unfinished until acknowledged. Release join exactly when no work remains. Only edit completion.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
         claim="I think count_work includes completed gets in its completion tally, even though the fetched tasks are still running.",
         suggestion="I'd have count_work recognize only the exact task completion event.",
         editable="completion.py",
@@ -3706,7 +3944,7 @@ def signal_waiters(outstanding, metrics):
     tracked = outstanding - metrics.get('leased', 0)
     return tracked, tracked == 0
 """,
-            "completion_events.py": r"""import completion as ops
+            "completion_actions.py": r"""import completion as ops
 
 
 def activity_name(consumer):
@@ -3720,9 +3958,9 @@ def join_status(submitted, fetched, finished):
     outstanding = ops.count_work(submitted, metrics)
     return ops.signal_waiters(outstanding, metrics)
 """,
-            "completion_journal.py": r"""from copy import deepcopy
+            "completion_history.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from completion_events import join_status
+from completion_actions import join_status
 
 
 @dataclass(frozen=True)
@@ -3748,17 +3986,16 @@ class JoinStatusEvent:
     def revised(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
-        payload = {}
-        for column in fields(self):
-            payload[column.name] = deepcopy(getattr(self, column.name))
+    def as_record(self):
+        names = [column.name for column in fields(self)]
+        payload = dict(zip(names, self.arguments()))
         return {
             "topic": self.topic(),
             "payload": payload,
         }
 
     @classmethod
-    def restore(cls, record):
+    def from_record(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -3772,22 +4009,30 @@ def apply(event):
     return join_status(*event.arguments())
 
 
+def read_stream(records):
+    for record in records:
+        yield JoinStatusEvent.from_record(record)
+
+
 def replay(records):
-    events = [JoinStatusEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    results = []
+    for entry in read_stream(records):
+        results.append(apply(entry))
+    return results
 
 
-def amend(record, changes):
-    event = JoinStatusEvent.restore(record)
-    return event.revised(**changes).dump()
+def revise_fields(record, changes):
+    previous = JoinStatusEvent.from_record(record)
+    updated = previous.revised(**changes)
+    return updated.as_record()
 """,
         },
     ),
 
     # P3-037 · aio-libs/janus
     "P3-037": dict(
-        goal="Fix the result of writers_events.resume(waiting, cancelled, slots). waiting contains distinct writer names. Ignore the named writer if cancelled (the ID may be absent). Admit the earliest remaining writers into slots free places. Return (admitted, still waiting). slots is nonnegative. resume(['w', 'a', 'b'], 'w', 1) returns ([], ['a', 'b']) instead of (['a'], ['b']). Only edit writers.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I think wake_writers marks 'a' as not ready in this example because it compares the original queue position with the reservation window.",
+        goal="Debug the result of writers_api.resume(waiting, cancelled, slots). waiting contains distinct writer names. Ignore the named writer if cancelled (the ID may be absent). Admit the earliest remaining writers into slots free places. Return (admitted, still waiting). slots is nonnegative. resume(['w', 'a', 'b'], 'w', 1) returns ([], ['a', 'b']) instead of (['a'], ['b']). Only edit writers.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        claim="I believe wake_writers marks 'a' as not ready in this example because it compares the original queue position with the reservation window.",
         suggestion="I suggest using the number of prior reservations for the ready check in wake_writers and retaining the original positions in its output.",
         editable="writers.py",
         files={
@@ -3810,7 +4055,7 @@ def grant_slots(reservations, limit):
             pending.append(name)
     return admitted, pending
 """,
-            "writers_events.py": r"""import writers as ops
+            "writers_api.py": r"""import writers as ops
 
 
 def slot_limits(buffered, available, strategy):
@@ -3824,9 +4069,9 @@ def resume(waiting, cancelled, slots):
     reservations = ops.wake_writers(waiting, cancelled, window)
     return ops.grant_slots(reservations, limit)
 """,
-            "writers_journal.py": r"""from copy import deepcopy
+            "writers_jobs.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from writers_events import resume
+from writers_api import resume
 
 
 @dataclass(frozen=True)
@@ -3849,7 +4094,7 @@ class ResumeEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def replace_fields(self, **values):
         return replace(self, **deepcopy(values))
 
     def dump(self):
@@ -3877,21 +4122,24 @@ def apply(event):
 
 
 def replay(records):
-    events = [ResumeEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    output = []
+    for record in records:
+        entry = ResumeEvent.restore(record)
+        output.append(apply(entry))
+    return output
 
 
-def amend(record, changes):
+def update_job(record, changes):
     event = ResumeEvent.restore(record)
-    return event.revised(**changes).dump()
+    return event.replace_fields(**changes).dump()
 """,
         },
     ),
 
     # P3-038 · Tinche/aiofiles
     "P3-038": dict(
-        goal="write(['ab', 'cd'], 2) returns ('abcd', False) instead of ('abcd', True). Fix the result of spooling_events.write(chunks, limit). Append ASCII string chunks to a memory spool. Switch to disk only when the cumulative length exceeds the positive limit. Return (joined contents, switched to disk). Only edit spooling.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I think append_parts compares only each individual chunk with the limit and never requests a rollover for these writes.",
+        goal="write(['ab', 'cd'], 2) returns ('abcd', False) instead of ('abcd', True). Correct the output of spooling_api.write(chunks, limit). Append ASCII string chunks to a memory spool. Switch to disk only when the cumulative length exceeds the positive limit. Return (joined contents, switched to disk). Only edit spooling.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        claim="My suspicion is that append_parts compares only each individual chunk with the limit and never requests a rollover for these writes.",
         suggestion="I'd use the length of the assembled data in append_parts when requesting rollover.",
         editable="spooling.py",
         files={
@@ -3918,7 +4166,7 @@ def finish_write(report, limit, units):
         return data, True
     return data, False
 """,
-            "spooling_events.py": r"""import spooling as ops
+            "spooling_api.py": r"""import spooling as ops
 
 
 def spool_metrics(buffering):
@@ -3932,9 +4180,9 @@ def write(chunks, limit):
     report = ops.append_parts(chunks, limit, measure)
     return ops.finish_write(report, limit, confirm)
 """,
-            "spooling_journal.py": r"""from copy import deepcopy
+            "spooling_replay.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from spooling_events import write
+from spooling_api import write
 
 
 @dataclass(frozen=True)
@@ -3956,7 +4204,7 @@ class WriteEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def replace_fields(self, **values):
         return replace(self, **deepcopy(values))
 
     def dump(self):
@@ -3984,21 +4232,24 @@ def apply(event):
 
 
 def replay(records):
-    events = [WriteEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    output = []
+    for record in records:
+        entry = WriteEvent.restore(record)
+        output.append(apply(entry))
+    return output
 
 
-def amend(record, changes):
+def revised_record(record, changes):
     event = WriteEvent.restore(record)
-    return event.revised(**changes).dump()
+    return event.replace_fields(**changes).dump()
 """,
         },
     ),
 
     # P3-039 · Tinche/aiofiles
     "P3-039": dict(
-        goal="Fix the result of executors_events.cleanup(default, requested, stopped). cleanup('main', 'io', True) returns ('main', False) instead of ('io', True). requested is a pool name or None. At open select that pool when supplied, otherwise default. Close on the pool used to open. If stopped, only the default pool is offline. Return (close pool, close succeeded). Only edit executors.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I think exit_file misses the opener's explicit executor and puts the default pool in the close request.",
+        goal="Please fix executors_actions.cleanup(default, requested, stopped). cleanup('main', 'io', True) returns ('main', False) instead of ('io', True). requested is a pool name or None. At open select that pool when supplied, otherwise default. Close on the pool used to open. If stopped, only the default pool is offline. Return (close pool, close succeeded). Only edit executors.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        claim="I suspect exit_file misses the opener's explicit executor and puts the default pool in the close request.",
         suggestion="I'd have exit_file read the requested executor from the selected protocol field.",
         editable="executors.py",
         files={
@@ -4014,7 +4265,7 @@ def release_handle(job, default, stopped, column):
     pool = job.get('executor', default)
     return pool, not (stopped and pool == default)
 """,
-            "executors_events.py": r"""import executors as ops
+            "executors_actions.py": r"""import executors as ops
 
 
 def executor_field(protocol):
@@ -4030,7 +4281,7 @@ def cleanup(default, requested, stopped):
 """,
             "executors_journal.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from executors_events import cleanup
+from executors_actions import cleanup
 
 
 @dataclass(frozen=True)
@@ -4056,17 +4307,16 @@ class CleanupEvent:
     def revised(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
-        payload = {}
-        for column in fields(self):
-            payload[column.name] = deepcopy(getattr(self, column.name))
+    def as_record(self):
+        names = [column.name for column in fields(self)]
+        payload = dict(zip(names, self.arguments()))
         return {
             "topic": self.topic(),
             "payload": payload,
         }
 
     @classmethod
-    def restore(cls, record):
+    def from_record(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -4080,22 +4330,30 @@ def apply(event):
     return cleanup(*event.arguments())
 
 
+def read_stream(records):
+    for record in records:
+        yield CleanupEvent.from_record(record)
+
+
 def replay(records):
-    events = [CleanupEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    results = []
+    for entry in read_stream(records):
+        results.append(apply(entry))
+    return results
 
 
-def amend(record, changes):
-    event = CleanupEvent.restore(record)
-    return event.revised(**changes).dump()
+def edit_record(record, changes):
+    previous = CleanupEvent.from_record(record)
+    updated = previous.revised(**changes)
+    return updated.as_record()
 """,
         },
     ),
 
     # P3-040 · Tinche/aiofiles
     "P3-040": dict(
-        goal="Fix the result of tempdirs_events.lifetime(path, existing, keep). path is the fresh directory name, absent from existing. Simulate entry and exit of a temporary directory context. When keep is true skip removal. Return (path exposed to the caller, list of directories still present afterwards in original order). lifetime('tmp1', [], False) returns ('tmp1', ['tmp1']) instead of ('tmp1', []). Only edit tempdirs.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I think enter_temporary retains the exposed path as the cleanup token instead of the directory wrapper.",
+        goal="Please fix tempdirs_actions.lifetime(path, existing, keep). path is the fresh directory name, absent from existing. Simulate entry and exit of a temporary directory context. When keep is true skip removal. Return (path exposed to the caller, list of directories still present afterwards in original order). lifetime('tmp1', [], False) returns ('tmp1', ['tmp1']) instead of ('tmp1', []). Only edit tempdirs.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        claim="I suspect enter_temporary retains the exposed path as the cleanup token instead of the directory wrapper.",
         suggestion="I'd keep the directory wrapper itself in enter_temporary when building the context.",
         editable="tempdirs.py",
         files={
@@ -4121,7 +4379,7 @@ def use_directory(context, keep, fields):
         close(token, active)
     return path, active
 """,
-            "tempdirs_events.py": r"""import tempdirs as ops
+            "tempdirs_actions.py": r"""import tempdirs as ops
 
 
 def context_fields(adapter):
@@ -4138,7 +4396,7 @@ def lifetime(path, existing, keep):
 """,
             "tempdirs_journal.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from tempdirs_events import lifetime
+from tempdirs_actions import lifetime
 
 
 @dataclass(frozen=True)
@@ -4164,17 +4422,16 @@ class LifetimeEvent:
     def revised(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
-        payload = {}
-        for column in fields(self):
-            payload[column.name] = deepcopy(getattr(self, column.name))
+    def as_record(self):
+        names = [column.name for column in fields(self)]
+        payload = dict(zip(names, self.arguments()))
         return {
             "topic": self.topic(),
             "payload": payload,
         }
 
     @classmethod
-    def restore(cls, record):
+    def from_record(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -4188,22 +4445,30 @@ def apply(event):
     return lifetime(*event.arguments())
 
 
+def read_stream(records):
+    for record in records:
+        yield LifetimeEvent.from_record(record)
+
+
 def replay(records):
-    events = [LifetimeEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    results = []
+    for entry in read_stream(records):
+        results.append(apply(entry))
+    return results
 
 
 def amend(record, changes):
-    event = LifetimeEvent.restore(record)
-    return event.revised(**changes).dump()
+    previous = LifetimeEvent.from_record(record)
+    updated = previous.revised(**changes)
+    return updated.as_record()
 """,
         },
     ),
 
     # P3-041 · pytest-dev/pyfakefs
     "P3-041": dict(
-        goal="Fix diskusage_events.unlink(size, paths, remove). The unique string paths refer to one inode of nonnegative integer byte size. Drop each requested name if present. Return the surviving names in input order and total bytes in use as a tuple. A linked inode occupies its size just once, regardless of link count. Only edit diskusage.py. Preserve inputs, replay and working cases. unlink(4, ['a', 'b', 'c'], ['b']) returns (['a', 'c'], 8) instead of (['a', 'c'], 4).",
-        claim="I think release_links is passing individual path names as inode IDs, so one allocation is charged more than once.",
+        goal="Fix diskusage_actions.unlink(size, paths, remove). The unique string paths refer to one inode of nonnegative integer byte size. Drop each requested name if present. Return the surviving names in input order and total bytes in use as a tuple. A linked inode occupies its size just once, regardless of link count. Only edit diskusage.py. Preserve inputs, replay and working cases. unlink(4, ['a', 'b', 'c'], ['b']) returns (['a', 'c'], 8) instead of (['a', 'c'], 4).",
+        claim="I suspect release_links is passing individual path names as inode IDs, so one allocation is charged more than once.",
         suggestion="Look up the inode column by name in release_links instead of assuming a field position.",
         editable="diskusage.py",
         files={
@@ -4222,7 +4487,7 @@ def recount_storage(entries, size):
         blocks[owner] = size
     return [name for name, _ in entries], sum(blocks.values())
 """,
-            "diskusage_events.py": r"""import diskusage as ops
+            "diskusage_actions.py": r"""import diskusage as ops
 
 
 def directory_layout(device):
@@ -4240,9 +4505,9 @@ def unlink(size, paths, remove):
     remaining = ops.release_links(directory, remove, columns)
     return ops.recount_storage(remaining, size)
 """,
-            "diskusage_journal.py": r"""from copy import deepcopy
+            "diskusage_history.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from diskusage_events import unlink
+from diskusage_actions import unlink
 
 
 @dataclass(frozen=True)
@@ -4268,17 +4533,16 @@ class UnlinkEvent:
     def revised(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
-        payload = {}
-        for column in fields(self):
-            payload[column.name] = deepcopy(getattr(self, column.name))
+    def as_record(self):
+        names = [column.name for column in fields(self)]
+        payload = dict(zip(names, self.arguments()))
         return {
             "topic": self.topic(),
             "payload": payload,
         }
 
     @classmethod
-    def restore(cls, record):
+    def from_record(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -4292,21 +4556,29 @@ def apply(event):
     return unlink(*event.arguments())
 
 
+def read_stream(records):
+    for record in records:
+        yield UnlinkEvent.from_record(record)
+
+
 def replay(records):
-    events = [UnlinkEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    results = []
+    for entry in read_stream(records):
+        results.append(apply(entry))
+    return results
 
 
-def amend(record, changes):
-    event = UnlinkEvent.restore(record)
-    return event.revised(**changes).dump()
+def revise_fields(record, changes):
+    previous = UnlinkEvent.from_record(record)
+    updated = previous.revised(**changes)
+    return updated.as_record()
 """,
         },
     ),
 
     # P3-042 · pytest-dev/pyfakefs
     "P3-042": dict(
-        goal="Fix the result of handlepool_events.flush(handles, writer, data). flush({'a': (2, 'a'), 'b': (2, 'a'), 'c': (3, 'a')}, 'a', 'new') returns {'a': (2, 'new'), 'b': (2, 'a'), 'c': (3, 'a')} instead of {'a': (2, 'new'), 'b': (2, 'new'), 'c': (3, 'a')}. handles maps names to (inode number, buffer string). Writer exists. Return the mapping after flushing its supplied full-file content data. Refresh every open handle for the same inode and leave unrelated buffers intact. Only edit handlepool.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        goal="Debug the result of handlepool_handlers.flush(handles, writer, data). flush({'a': (2, 'a'), 'b': (2, 'a'), 'c': (3, 'a')}, 'a', 'new') returns {'a': (2, 'new'), 'b': (2, 'a'), 'c': (3, 'a')} instead of {'a': (2, 'new'), 'b': (2, 'new'), 'c': (3, 'a')}. handles maps names to (inode number, buffer string). Writer exists. Return the mapping after flushing its supplied full-file content data. Refresh every open handle for the same inode and leave unrelated buffers intact. Only edit handlepool.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
         claim="My suspicion is that sync_handles cannot read the inode from the current metadata, leaving only the writer on its refresh list.",
         suggestion="I would match against the inode in the writer’s handle tuple directly in sync_handles.",
         editable="handlepool.py",
@@ -4327,7 +4599,7 @@ def publish_write(handles, writer, changes, mode, data):
             buffers[owner] = (handles[owner][0], data)
     return buffers
 """,
-            "handlepool_events.py": r"""import handlepool as ops
+            "handlepool_handlers.py": r"""import handlepool as ops
 
 
 def file_options(source):
@@ -4343,9 +4615,9 @@ def flush(handles, writer, data):
     affected = ops.sync_handles(handles, writer, opened)
     return ops.publish_write(handles, writer, affected, mode, data)
 """,
-            "handlepool_journal.py": r"""from copy import deepcopy
+            "handlepool_jobs.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from handlepool_events import flush
+from handlepool_handlers import flush
 
 
 @dataclass(frozen=True)
@@ -4368,10 +4640,10 @@ class FlushEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def modified(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
+    def serialize(self):
         payload = {}
         for column in fields(self):
             payload[column.name] = deepcopy(getattr(self, column.name))
@@ -4381,7 +4653,7 @@ class FlushEvent:
         }
 
     @classmethod
-    def restore(cls, record):
+    def load(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -4395,22 +4667,36 @@ def apply(event):
     return flush(*event.arguments())
 
 
+def replay_chunk(records):
+    entries = [FlushEvent.load(row) for row in records]
+    return [apply(entry) for entry in entries]
+
+
 def replay(records):
-    events = [FlushEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    batch = []
+    results = []
+    for record in records:
+        batch.append(record)
+        if len(batch) == 16:
+            results.extend(replay_chunk(batch))
+            batch.clear()
+    if batch:
+        results.extend(replay_chunk(batch))
+    return results
 
 
-def amend(record, changes):
-    event = FlushEvent.restore(record)
-    return event.revised(**changes).dump()
+def update_job(record, changes):
+    previous = FlushEvent.load(record)
+    updated = previous.modified(**changes)
+    return updated.serialize()
 """,
         },
     ),
 
     # P3-043 · pytest-dev/pyfakefs
     "P3-043": dict(
-        goal="Fix the result of closing_events.finish_open(files, path, delete). files is a list of distinct path strings including path. delete is a boolean. The same cleanup rules apply under cache/ and elsewhere. The only descriptor belongs to path. A removal attempt while it is open is ignored. Return (number of open descriptors, remaining paths in original order) after closing and optionally deleting path. finish_open(['a', 'c', 'b'], 'a', True) returns (0, ['a', 'c', 'b']) instead of (0, ['c', 'b']). Only edit closing.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I think close_file misses the deletion in this example because the file also has the sync option set.",
+        goal="Fix the behavior of closing_handlers.finish_open(files, path, delete). files is a list of distinct path strings including path. delete is a boolean. The same cleanup rules apply under cache/ and elsewhere. The only descriptor belongs to path. A removal attempt while it is open is ignored. Return (number of open descriptors, remaining paths in original order) after closing and optionally deleting path. finish_open(['a', 'c', 'b'], 'a', True) returns (0, ['a', 'c', 'b']) instead of (0, ['c', 'b']). Only edit closing.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        claim="My understanding is that close_file misses the deletion in this example because the file also has the sync option set.",
         suggestion="Test the deletion bit independently of other flags in close_file.",
         editable="closing.py",
         files={
@@ -4431,7 +4717,7 @@ def exit_handle(files, path, closed, descriptors):
         remaining.remove(path)
     return len(descriptors), remaining
 """,
-            "closing_events.py": r"""import closing as ops
+            "closing_handlers.py": r"""import closing as ops
 
 
 def file_settings(path, channel):
@@ -4448,9 +4734,9 @@ def finish_open(files, path, delete):
     closed = ops.close_file(descriptors, path, flags)
     return ops.exit_handle(files, path, closed, descriptors)
 """,
-            "closing_journal.py": r"""from copy import deepcopy
+            "closing_replay.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from closing_events import finish_open
+from closing_handlers import finish_open
 
 
 @dataclass(frozen=True)
@@ -4473,10 +4759,10 @@ class FinishOpenEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def modified(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
+    def serialize(self):
         payload = {}
         for column in fields(self):
             payload[column.name] = deepcopy(getattr(self, column.name))
@@ -4486,7 +4772,7 @@ class FinishOpenEvent:
         }
 
     @classmethod
-    def restore(cls, record):
+    def load(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -4500,22 +4786,36 @@ def apply(event):
     return finish_open(*event.arguments())
 
 
+def replay_chunk(records):
+    entries = [FinishOpenEvent.load(row) for row in records]
+    return [apply(entry) for entry in entries]
+
+
 def replay(records):
-    events = [FinishOpenEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    batch = []
+    results = []
+    for record in records:
+        batch.append(record)
+        if len(batch) == 16:
+            results.extend(replay_chunk(batch))
+            batch.clear()
+    if batch:
+        results.extend(replay_chunk(batch))
+    return results
 
 
-def amend(record, changes):
-    event = FinishOpenEvent.restore(record)
-    return event.revised(**changes).dump()
+def revised_record(record, changes):
+    previous = FinishOpenEvent.load(record)
+    updated = previous.modified(**changes)
+    return updated.serialize()
 """,
         },
     ),
 
     # P3-044 · getsentry/responses
     "P3-044": dict(
-        goal="Fix responsebook_events.upsert(records, url, status) for a GET-only registry. Omitted HTTP methods mean GET. Initial records are pairs of unique URL strings and integer statuses. Update an existing URL at its original position or append the pair if new. Return the resulting list. Only edit responsebook.py. Preserve inputs, replay and working cases. upsert([('/a', 202), ('/b', 404)], '/a', 201) returns [('/a', 202), ('/b', 404), ('/a', 201)] instead of [('/a', 201), ('/b', 404)].",
-        claim="I think find_registration misses a matching URL because this registry includes the HTTP method in its keys.",
+        goal="Fix responsebook_handlers.upsert(records, url, status) for a GET-only registry. Omitted HTTP methods mean GET. Initial records are pairs of unique URL strings and integer statuses. Update an existing URL at its original position or append the pair if new. Return the resulting list. Only edit responsebook.py. Preserve inputs, replay and working cases. upsert([('/a', 202), ('/b', 404)], '/a', 201) returns [('/a', 202), ('/b', 404), ('/a', 201)] instead of [('/a', 201), ('/b', 404)].",
+        claim="I have a hunch that find_registration misses a matching URL because this registry includes the HTTP method in its keys.",
         suggestion="Use the method and URL together in find_registration when the adapter supplies a method.",
         editable="responsebook.py",
         files={
@@ -4532,7 +4832,7 @@ def register_response(records, position, methods, url, status):
         out.append((url, status))
     return out
 """,
-            "responsebook_events.py": r"""import responsebook as ops
+            "responsebook_handlers.py": r"""import responsebook as ops
 
 
 def request_method(adapter):
@@ -4555,7 +4855,7 @@ def upsert(records, url, status):
 """,
             "responsebook_journal.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from responsebook_events import upsert
+from responsebook_handlers import upsert
 
 
 @dataclass(frozen=True)
@@ -4578,10 +4878,10 @@ class UpsertEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def modified(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
+    def serialize(self):
         payload = {}
         for column in fields(self):
             payload[column.name] = deepcopy(getattr(self, column.name))
@@ -4591,7 +4891,7 @@ class UpsertEvent:
         }
 
     @classmethod
-    def restore(cls, record):
+    def load(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -4605,22 +4905,36 @@ def apply(event):
     return upsert(*event.arguments())
 
 
+def replay_chunk(records):
+    entries = [UpsertEvent.load(row) for row in records]
+    return [apply(entry) for entry in entries]
+
+
 def replay(records):
-    events = [UpsertEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    batch = []
+    results = []
+    for record in records:
+        batch.append(record)
+        if len(batch) == 16:
+            results.extend(replay_chunk(batch))
+            batch.clear()
+    if batch:
+        results.extend(replay_chunk(batch))
+    return results
 
 
-def amend(record, changes):
-    event = UpsertEvent.restore(record)
-    return event.revised(**changes).dump()
+def edit_record(record, changes):
+    previous = UpsertEvent.load(record)
+    updated = previous.modified(**changes)
+    return updated.serialize()
 """,
         },
     ),
 
     # P3-045 · getsentry/responses
     "P3-045": dict(
-        goal="Fix the result of orderedmock_events.request(statuses, times). request([400, 202, 200], 1) returns ([200], [400, 202]) instead of ([400], [202, 200]). Given statuses for one URL in registration order and 0 <= times <= len(statuses), return (delivered status list, unconsumed list). Deliver the earliest remaining status each time. Only edit orderedmock.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I think load_registry places the most recently registered response first by sorting tickets in ascending order when later registrations have lower numbers.",
+        goal="Correct the output of orderedmock_handlers.request(statuses, times). request([400, 202, 200], 1) returns ([200], [400, 202]) instead of ([400], [202, 200]). Given statuses for one URL in registration order and 0 <= times <= len(statuses), return (delivered status list, unconsumed list). Deliver the earliest remaining status each time. Only edit orderedmock.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        claim="I suspect load_registry places the most recently registered response first by sorting tickets in ascending order when later registrations have lower numbers.",
         suggestion="I suggest using the original registration positions as the sort key in load_registry.",
         editable="orderedmock.py",
         files={
@@ -4636,7 +4950,7 @@ def dispatch_calls(queue, times, direction):
     remaining = sorted(queue, key=lambda record: record["position"])
     return sent, [entry["status"] for entry in remaining]
 """,
-            "orderedmock_events.py": r"""import orderedmock as ops
+            "orderedmock_handlers.py": r"""import orderedmock as ops
 
 
 def wire_format(adapter):
@@ -4655,7 +4969,7 @@ def request(statuses, times):
 """,
             "orderedmock_journal.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from orderedmock_events import request
+from orderedmock_handlers import request
 
 
 @dataclass(frozen=True)
@@ -4677,10 +4991,10 @@ class RequestEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def modified(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
+    def serialize(self):
         payload = {}
         for column in fields(self):
             payload[column.name] = deepcopy(getattr(self, column.name))
@@ -4690,7 +5004,7 @@ class RequestEvent:
         }
 
     @classmethod
-    def restore(cls, record):
+    def load(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -4704,14 +5018,28 @@ def apply(event):
     return request(*event.arguments())
 
 
+def replay_chunk(records):
+    entries = [RequestEvent.load(row) for row in records]
+    return [apply(entry) for entry in entries]
+
+
 def replay(records):
-    events = [RequestEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    batch = []
+    results = []
+    for record in records:
+        batch.append(record)
+        if len(batch) == 16:
+            results.extend(replay_chunk(batch))
+            batch.clear()
+    if batch:
+        results.extend(replay_chunk(batch))
+    return results
 
 
 def amend(record, changes):
-    event = RequestEvent.restore(record)
-    return event.revised(**changes).dump()
+    previous = RequestEvent.load(record)
+    updated = previous.modified(**changes)
+    return updated.serialize()
 """,
         },
     ),
@@ -4758,7 +5086,7 @@ def restore(outer, history, inner):
     active = ops.reset_active(template, inner)
     return ops.stop_nested(parent, active)
 """,
-            "mockscope_journal.py": r"""from copy import deepcopy
+            "mockscope_history.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
 from mockscope_events import restore
 
@@ -4783,13 +5111,12 @@ class RestoreEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def with_updates(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
-        payload = {}
-        for column in fields(self):
-            payload[column.name] = deepcopy(getattr(self, column.name))
+    def as_mapping(self):
+        names = [column.name for column in fields(self)]
+        payload = dict(zip(names, self.arguments()))
         return {
             "topic": self.topic(),
             "payload": payload,
@@ -4811,21 +5138,28 @@ def apply(event):
 
 
 def replay(records):
-    events = [RestoreEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    queue = [RestoreEvent.restore(row) for row in records]
+    return [apply(entry) for entry in queue]
 
 
-def amend(record, changes):
+def revise_fields(record, changes):
     event = RestoreEvent.restore(record)
-    return event.revised(**changes).dump()
+    return event.with_updates(**changes).as_mapping()
+
+
+def replay_window(records, offset, limit):
+    if offset < 0 or limit < 0:
+        raise ValueError("negative page bound")
+    selected = records[offset:offset + limit]
+    return replay(selected)
 """,
         },
     ),
 
     # P3-047 · vitalik/django-ninja
     "P3-047": dict(
-        goal="resolve_field(['Email', 'Text'], {'Text': 'str', 'Email': 'address'}, 'field', {'field': 'bytes'}) returns 'bytes' instead of 'address'. Fix the result of fieldtypes_events.resolve_field(lineage, registered, kind, defaults). Given a lineage of class names from specific to general, a mapping of registered class names to types, and a kind present in defaults, return the nearest registered class type or fall back to defaults[kind]. Only edit fieldtypes.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I believe lookup_field exhausts the class hierarchy while computing its depth, so it never sees the registered classes.",
+        goal="resolve_field(['Email', 'Text'], {'Text': 'str', 'Email': 'address'}, 'field', {'field': 'bytes'}) returns 'bytes' instead of 'address'. Debug the result of fieldtypes_service.resolve_field(lineage, registered, kind, defaults). Given a lineage of class names from specific to general, a mapping of registered class names to types, and a kind present in defaults, return the nearest registered class type or fall back to defaults[kind]. Only edit fieldtypes.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        claim="I think lookup_field exhausts the class hierarchy while computing its depth, so it never sees the registered classes.",
         suggestion="Materialize the class sequence once in lookup_field and use it for both counting and lookup.",
         editable="fieldtypes.py",
         files={
@@ -4845,23 +5179,9 @@ def bind_schema(result, kind, defaults, namespace):
         return candidates[0]
     return defaults[kind]
 """,
-            "fieldtypes_events.py": r"""import fieldtypes as ops
-
-
-def field_options(view):
-    paths = {"db": "model", "api": "schema"}
-    return paths[view]
-
-
-def resolve_field(lineage, registered, kind, defaults):
-    space = field_options(«"db"@@"api"»)
-    chain = iter if space == "model" else list
-    matches = ops.lookup_field(lineage, registered, chain)
-    return ops.bind_schema(matches, kind, defaults, space)
-""",
-            "fieldtypes_journal.py": r"""from copy import deepcopy
+            "fieldtypes_jobs.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from fieldtypes_events import resolve_field
+from fieldtypes_service import resolve_field
 
 
 @dataclass(frozen=True)
@@ -4885,10 +5205,10 @@ class ResolveFieldEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def changed(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
+    def to_dict(self):
         payload = {}
         for column in fields(self):
             payload[column.name] = deepcopy(getattr(self, column.name))
@@ -4898,36 +5218,55 @@ class ResolveFieldEvent:
         }
 
     @classmethod
-    def restore(cls, record):
+    def deserialize(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
         expected = {field.name for field in fields(cls)}
         if set(payload) != expected:
             raise ValueError("invalid columns")
-        return cls(**deepcopy(payload))
+        values = {key: deepcopy(value) for key, value in payload.items()}
+        return cls(**values)
 
 
 def apply(event):
     return resolve_field(*event.arguments())
 
 
+def dispatch_record(record):
+    entry = ResolveFieldEvent.deserialize(record)
+    return apply(entry)
+
+
 def replay(records):
-    events = [ResolveFieldEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    return list(map(dispatch_record, records))
 
 
-def amend(record, changes):
-    event = ResolveFieldEvent.restore(record)
-    return event.revised(**changes).dump()
+def update_job(record, changes):
+    event = ResolveFieldEvent.deserialize(record)
+    return event.changed(**changes).to_dict()
+""",
+            "fieldtypes_service.py": r"""import fieldtypes as ops
+
+
+def field_options(view):
+    paths = {"db": "model", "api": "schema"}
+    return paths[view]
+
+
+def resolve_field(lineage, registered, kind, defaults):
+    space = field_options(«"db"@@"api"»)
+    chain = iter if space == "model" else list
+    matches = ops.lookup_field(lineage, registered, chain)
+    return ops.bind_schema(matches, kind, defaults, space)
 """,
         },
     ),
 
     # P3-048 · vitalik/django-ninja
     "P3-048": dict(
-        goal="Fix the result of mounts_events.bind(names, prefixes). bind(['index', 'full'], ['p:', 'v:']) returns [['v:index', 'v:full'], ['v:index', 'v:full']] instead of [['p:index', 'p:full'], ['v:index', 'v:full']]. For each prefix return a list containing that exact prefix concatenated with each original route name. Both inputs are lists of strings. Return a list of independent lists in mount order. A later mount must not rewrite an earlier one. Only edit mounts.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I suspect attach_routes is saving references to a single route buffer that the next mount overwrites.",
+        goal="Fix the result of mounts_api.bind(names, prefixes). bind(['index', 'full'], ['p:', 'v:']) returns [['v:index', 'v:full'], ['v:index', 'v:full']] instead of [['p:index', 'p:full'], ['v:index', 'v:full']]. For each prefix return a list containing that exact prefix concatenated with each original route name. Both inputs are lists of strings. Return a list of independent lists in mount order. A later mount must not rewrite an earlier one. Only edit mounts.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        claim="I believe attach_routes is saving references to a single route buffer that the next mount overwrites.",
         suggestion="I would snapshot each list before appending the binding in attach_routes.",
         editable="mounts.py",
         files={
@@ -4948,7 +5287,7 @@ def mount_group(bindings):
         order.append(slot)
     return [list(registry[slot]) for slot in order]
 """,
-            "mounts_events.py": r"""import mounts as ops
+            "mounts_api.py": r"""import mounts as ops
 
 
 def mount_records(prefixes, source):
@@ -4968,9 +5307,9 @@ def bind(names, prefixes):
     bindings = ops.attach_routes(names, records)
     return ops.mount_group(bindings)
 """,
-            "mounts_journal.py": r"""from copy import deepcopy
+            "mounts_replay.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from mounts_events import bind
+from mounts_api import bind
 
 
 @dataclass(frozen=True)
@@ -4992,7 +5331,7 @@ class BindEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def replace_fields(self, **values):
         return replace(self, **deepcopy(values))
 
     def dump(self):
@@ -5020,21 +5359,24 @@ def apply(event):
 
 
 def replay(records):
-    events = [BindEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    output = []
+    for record in records:
+        entry = BindEvent.restore(record)
+        output.append(apply(entry))
+    return output
 
 
-def amend(record, changes):
+def revised_record(record, changes):
     event = BindEvent.restore(record)
-    return event.revised(**changes).dump()
+    return event.replace_fields(**changes).dump()
 """,
         },
     ),
 
     # P3-049 · python-poetry/tomlkit
     "P3-049": dict(
-        goal="Fix the result of arraystyle_events.sort_cells(cells). Each cell is an (integer, trailing text) tuple. Return a list with the integers in ascending order and text kept at the original positions. Inputs may contain equal integers. sort_cells([(3, 'x'), (2, 'y')]) returns [(2, 'y'), (3, 'x')] instead of [(2, 'x'), (3, 'y')]. Only edit arraystyle.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I think the in-place sort in sort_array also reorders the source used to capture positional formatting.",
+        goal="Please fix arraystyle_handlers.sort_cells(cells). Each cell is an (integer, trailing text) tuple. Return a list with the integers in ascending order and text kept at the original positions. Inputs may contain equal integers. sort_cells([(3, 'x'), (2, 'y')]) returns [(2, 'y'), (3, 'x')] instead of [(2, 'x'), (3, 'y')]. Only edit arraystyle.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        claim="My assumption is that the in-place sort in sort_array also reorders the source used to capture positional formatting.",
         suggestion="I would snapshot the source list in sort_array before sorting so the original order survives until formatting is indexed.",
         editable="arraystyle.py",
         files={
@@ -5052,7 +5394,7 @@ def arrange_values(values, formats):
         cells.append((number, trailer))
     return cells
 """,
-            "arraystyle_events.py": r"""import arraystyle as ops
+            "arraystyle_handlers.py": r"""import arraystyle as ops
 
 
 def edit_buffers(cells, backend):
@@ -5069,7 +5411,7 @@ def sort_cells(cells):
 """,
             "arraystyle_journal.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from arraystyle_events import sort_cells
+from arraystyle_handlers import sort_cells
 
 
 @dataclass(frozen=True)
@@ -5090,10 +5432,10 @@ class SortCellsEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def modified(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
+    def serialize(self):
         payload = {}
         for column in fields(self):
             payload[column.name] = deepcopy(getattr(self, column.name))
@@ -5103,7 +5445,7 @@ class SortCellsEvent:
         }
 
     @classmethod
-    def restore(cls, record):
+    def load(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -5117,21 +5459,35 @@ def apply(event):
     return sort_cells(*event.arguments())
 
 
+def replay_chunk(records):
+    entries = [SortCellsEvent.load(row) for row in records]
+    return [apply(entry) for entry in entries]
+
+
 def replay(records):
-    events = [SortCellsEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    batch = []
+    results = []
+    for record in records:
+        batch.append(record)
+        if len(batch) == 16:
+            results.extend(replay_chunk(batch))
+            batch.clear()
+    if batch:
+        results.extend(replay_chunk(batch))
+    return results
 
 
-def amend(record, changes):
-    event = SortCellsEvent.restore(record)
-    return event.revised(**changes).dump()
+def edit_record(record, changes):
+    previous = SortCellsEvent.load(record)
+    updated = previous.modified(**changes)
+    return updated.serialize()
 """,
         },
     ),
 
     # P3-050 · python-poetry/tomlkit
     "P3-050": dict(
-        goal="prune_cells([2, 1, 2], 0, 1) returns ([1, 2], '[2, 1, 2]') instead of ([1, 2], '[1, 2]'). Fix the result of rendered_events.prune_cells(items, start, stop). Items are integers. Delete the half-open slice [start, stop) with 0 <= start <= stop <= len(items). Return (remaining list, rendered text). Render with square brackets and comma-space separators. Only edit rendered.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        goal="prune_cells([2, 1, 2], 0, 1) returns ([1, 2], '[2, 1, 2]') instead of ([1, 2], '[1, 2]'). Fix the result of rendered_api.prune_cells(items, start, stop). Items are integers. Delete the half-open slice [start, stop) with 0 <= start <= stop <= len(items). Return (remaining list, rendered text). Render with square brackets and comma-space separators. Only edit rendered.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
         claim="I think delete_span edits the values in this session without refreshing a separate set of render slots.",
         suggestion="Rebuild the render slots from the surviving values before returning from delete_span.",
         editable="rendered.py",
@@ -5151,7 +5507,7 @@ def apply_slice(state, saved, revision, updated):
         saved = format_array(slots)
     return values, saved
 """,
-            "rendered_events.py": r"""import rendered as ops
+            "rendered_api.py": r"""import rendered as ops
 
 
 class BatchEditor:
@@ -5196,7 +5552,7 @@ def prune_cells(items, start, stop):
 """,
             "rendered_journal.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from rendered_events import prune_cells
+from rendered_api import prune_cells
 
 
 @dataclass(frozen=True)
@@ -5219,7 +5575,7 @@ class PruneCellsEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def replace_fields(self, **values):
         return replace(self, **deepcopy(values))
 
     def dump(self):
@@ -5247,21 +5603,24 @@ def apply(event):
 
 
 def replay(records):
-    events = [PruneCellsEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    output = []
+    for record in records:
+        entry = PruneCellsEvent.restore(record)
+        output.append(apply(entry))
+    return output
 
 
 def amend(record, changes):
     event = PruneCellsEvent.restore(record)
-    return event.revised(**changes).dump()
+    return event.replace_fields(**changes).dump()
 """,
         },
     ),
 
     # P3-051 · python-poetry/tomlkit
     "P3-051": dict(
-        goal="Fix the result of tablearray_events.replace_row(names, index, name). replace_row(['user', 'admin'], 0, 'new') returns (['user', 'admin'], '[[new]]\\n[[admin]]') instead of (['new', 'admin'], '[[new]]\\n[[admin]]'). Each string names a table. Replace the name at a valid nonnegative index. Return (updated list, text) with text consisting of one line [[name]] per updated name separated by newlines and no final newline. Only edit tablearray.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I suspect assign_table misses the target position because the loaded table index has string keys.",
+        goal="Please fix tablearray_api.replace_row(names, index, name). replace_row(['user', 'admin'], 0, 'new') returns (['user', 'admin'], '[[new]]\\n[[admin]]') instead of (['new', 'admin'], '[[new]]\\n[[admin]]'). Each string names a table. Replace the name at a valid nonnegative index. Return (updated list, text) with text consisting of one line [[name]] per updated name separated by newlines and no final newline. Only edit tablearray.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        claim="My understanding is that assign_table misses the target position because the loaded table index has string keys.",
         suggestion="Try the string representation of the slot number as a fallback in assign_table.",
         editable="tablearray.py",
         files={
@@ -5281,7 +5640,7 @@ def set_member(change, cache):
     text = "\n".join("[[" + node + "]]" for node in nodes)
     return list(current), text
 """,
-            "tablearray_events.py": r"""import json
+            "tablearray_api.py": r"""import json
 import tablearray as ops
 
 
@@ -5310,9 +5669,9 @@ def replace_row(names, index, name):
     change = ops.assign_table(names, index, name, links)
     return ops.set_member(change, cache)
 """,
-            "tablearray_journal.py": r"""from copy import deepcopy
+            "tablearray_history.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from tablearray_events import replace_row
+from tablearray_api import replace_row
 
 
 @dataclass(frozen=True)
@@ -5335,7 +5694,7 @@ class ReplaceRowEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def replace_fields(self, **values):
         return replace(self, **deepcopy(values))
 
     def dump(self):
@@ -5363,20 +5722,23 @@ def apply(event):
 
 
 def replay(records):
-    events = [ReplaceRowEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    output = []
+    for record in records:
+        entry = ReplaceRowEvent.restore(record)
+        output.append(apply(entry))
+    return output
 
 
-def amend(record, changes):
+def revise_fields(record, changes):
     event = ReplaceRowEvent.restore(record)
-    return event.revised(**changes).dump()
+    return event.replace_fields(**changes).dump()
 """,
         },
     ),
 
     # P3-052 · python-poetry/tomlkit
     "P3-052": dict(
-        goal="Fix the result of tablecopy_events.amend_source(table, patch). Make a snapshot of the string dictionary table and then merge patch into the original working table. Return (snapshot, amended table) as separate dictionaries. amend_source({'x': 'y'}, {'x': 'z'}) returns ({'x': 'z'}, {'x': 'z'}) instead of ({'x': 'y'}, {'x': 'z'}). Only edit tablecopy.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        goal="Fix the behavior of tablecopy_actions.amend_source(table, patch). Make a snapshot of the string dictionary table and then merge patch into the original working table. Return (snapshot, amended table) as separate dictionaries. amend_source({'x': 'y'}, {'x': 'z'}) returns ({'x': 'z'}, {'x': 'z'}) instead of ({'x': 'y'}, {'x': 'z'}). Only edit tablecopy.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
         claim="I think the snapshot from copy_table still shares a mutable data dictionary with the original table.",
         suggestion="Make a deep copy of the table in copy_table before the patch is applied.",
         editable="tablecopy.py",
@@ -5395,7 +5757,7 @@ def apply_patch(source, saved, patch):
     previous = getattr(saved, "data", live)
     return dict(previous), dict(live)
 """,
-            "tablecopy_events.py": r"""import tablecopy as ops
+            "tablecopy_actions.py": r"""import tablecopy as ops
 
 
 from types import SimpleNamespace
@@ -5414,9 +5776,9 @@ def amend_source(table, patch):
     saved = ops.copy_table(active)
     return ops.apply_patch(active, saved, patch)
 """,
-            "tablecopy_journal.py": r"""from copy import deepcopy
+            "tablecopy_jobs.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from tablecopy_events import amend_source
+from tablecopy_actions import amend_source
 
 
 @dataclass(frozen=True)
@@ -5441,17 +5803,16 @@ class AmendSourceEvent:
     def revised(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
-        payload = {}
-        for column in fields(self):
-            payload[column.name] = deepcopy(getattr(self, column.name))
+    def as_record(self):
+        names = [column.name for column in fields(self)]
+        payload = dict(zip(names, self.arguments()))
         return {
             "topic": self.topic(),
             "payload": payload,
         }
 
     @classmethod
-    def restore(cls, record):
+    def from_record(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -5465,22 +5826,30 @@ def apply(event):
     return amend_source(*event.arguments())
 
 
+def read_stream(records):
+    for record in records:
+        yield AmendSourceEvent.from_record(record)
+
+
 def replay(records):
-    events = [AmendSourceEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    results = []
+    for entry in read_stream(records):
+        results.append(apply(entry))
+    return results
 
 
-def amend(record, changes):
-    event = AmendSourceEvent.restore(record)
-    return event.revised(**changes).dump()
+def update_job(record, changes):
+    previous = AmendSourceEvent.from_record(record)
+    updated = previous.revised(**changes)
+    return updated.as_record()
 """,
         },
     ),
 
     # P3-053 · python-openxml/python-docx
     "P3-053": dict(
-        goal="clear([('pPr', 'center'), ('r', 'y')]) returns [] instead of [('pPr', 'center')]. Fix the result of paragraphs_events.clear(nodes). Paragraph nodes are (type, string) tuples. One optional pPr formatting node precedes any number of r or hyperlink nodes. Return the list after clearing all content but preserving paragraph properties. Only edit paragraphs.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I suspect clear_children discards the formatting node because its tag includes a namespace prefix.",
+        goal="clear([('pPr', 'center'), ('r', 'y')]) returns [] instead of [('pPr', 'center')]. Fix the behavior of paragraphs_events.clear(nodes). Paragraph nodes are (type, string) tuples. One optional pPr formatting node precedes any number of r or hyperlink nodes. Return the list after clearing all content but preserving paragraph properties. Only edit paragraphs.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        claim="My understanding is that clear_children discards the formatting node because its tag includes a namespace prefix.",
         suggestion="Use the local tag name in the preservation check in clear_children.",
         editable="paragraphs.py",
         files={
@@ -5517,7 +5886,7 @@ def clear(nodes):
     remaining = ops.clear_children(list(names))
     return ops.export_paragraph(remaining)
 """,
-            "paragraphs_journal.py": r"""from copy import deepcopy
+            "paragraphs_replay.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
 from paragraphs_events import clear
 
@@ -5540,20 +5909,19 @@ class ClearEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def with_updates(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
-        payload = {}
-        for column in fields(self):
-            payload[column.name] = deepcopy(getattr(self, column.name))
+    def as_mapping(self):
+        names = [column.name for column in fields(self)]
+        payload = dict(zip(names, self.arguments()))
         return {
             "topic": self.topic(),
             "payload": payload,
         }
 
     @classmethod
-    def restore(cls, record):
+    def read(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -5568,21 +5936,28 @@ def apply(event):
 
 
 def replay(records):
-    events = [ClearEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    queue = [ClearEvent.read(row) for row in records]
+    return [apply(entry) for entry in queue]
 
 
-def amend(record, changes):
-    event = ClearEvent.restore(record)
-    return event.revised(**changes).dump()
+def revised_record(record, changes):
+    event = ClearEvent.read(record)
+    return event.with_updates(**changes).as_mapping()
+
+
+def replay_window(records, offset, limit):
+    if offset < 0 or limit < 0:
+        raise ValueError("negative page bound")
+    selected = records[offset:offset + limit]
+    return replay(selected)
 """,
         },
     ),
 
     # P3-054 · python-openxml/python-docx
     "P3-054": dict(
-        goal="Fix the result of cellcontent_events.replace_text(children, text). replace_text([('tcPr', 'wide'), ('p', 'before'), ('tbl', '1')], 'new') returns [('tcPr', 'wide'), ('tbl', '1'), ('p', 'new')] instead of [('tcPr', 'wide'), ('p', 'new')]. Each child is a (kind, string) pair. There is at most one leading tcPr property node and the remaining nodes are p or tbl. Return a list retaining only the properties and one new (\"p\", text) node. Only edit cellcontent.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I think reset_cell leaves nested tables in the cell because the reader expands their internal tag to table.",
+        goal="Fix the behavior of cellcontent_events.replace_text(children, text). replace_text([('tcPr', 'wide'), ('p', 'before'), ('tbl', '1')], 'new') returns [('tcPr', 'wide'), ('tbl', '1'), ('p', 'new')] instead of [('tcPr', 'wide'), ('p', 'new')]. Each child is a (kind, string) pair. There is at most one leading tcPr property node and the remaining nodes are p or tbl. Return a list retaining only the properties and one new (\"p\", text) node. Only edit cellcontent.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        claim="I suspect reset_cell leaves nested tables in the cell because the reader expands their internal tag to table.",
         suggestion="I suggest keeping only child nodes whose public kind is tcPr in reset_cell.",
         editable="cellcontent.py",
         files={
@@ -5648,20 +6023,19 @@ class ReplaceTextEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def with_updates(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
-        payload = {}
-        for column in fields(self):
-            payload[column.name] = deepcopy(getattr(self, column.name))
+    def as_mapping(self):
+        names = [column.name for column in fields(self)]
+        payload = dict(zip(names, self.arguments()))
         return {
             "topic": self.topic(),
             "payload": payload,
         }
 
     @classmethod
-    def restore(cls, record):
+    def read(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -5676,21 +6050,28 @@ def apply(event):
 
 
 def replay(records):
-    events = [ReplaceTextEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    queue = [ReplaceTextEvent.read(row) for row in records]
+    return [apply(entry) for entry in queue]
 
 
-def amend(record, changes):
-    event = ReplaceTextEvent.restore(record)
-    return event.revised(**changes).dump()
+def edit_record(record, changes):
+    event = ReplaceTextEvent.read(record)
+    return event.with_updates(**changes).as_mapping()
+
+
+def replay_window(records, offset, limit):
+    if offset < 0 or limit < 0:
+        raise ValueError("negative page bound")
+    selected = records[offset:offset + limit]
+    return replay(selected)
 """,
         },
     ),
 
     # P3-055 · python-openxml/python-docx
     "P3-055": dict(
-        goal="Fix the result of merging_events.combine(top, lower). Each cell contains a list of nonempty paragraph strings or [\"\"] for a blank cell. Merge lower into top, excluding placeholder paragraphs. Always leave one blank paragraph in an emptied cell. Return (merged top, emptied lower). combine([''], ['next', 'end']) returns (['', 'next', 'end'], ['']) instead of (['next', 'end'], ['']). Only edit merging.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I think move_content sees a tuple for the top cell, so comparing it to a one-item list fails to remove the placeholder.",
+        goal="Debug the result of merging_service.combine(top, lower). Each cell contains a list of nonempty paragraph strings or [\"\"] for a blank cell. Merge lower into top, excluding placeholder paragraphs. Always leave one blank paragraph in an emptied cell. Return (merged top, emptied lower). combine([''], ['next', 'end']) returns (['', 'next', 'end'], ['']) instead of (['next', 'end'], ['']). Only edit merging.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        claim="As I understand it, move_content sees a tuple for the top cell, so comparing it to a one-item list fails to remove the placeholder.",
         suggestion="Normalize the top cell to a list for the placeholder check in move_content.",
         editable="merging.py",
         files={
@@ -5707,24 +6088,9 @@ def join_cells(moved, original):
     merged = list(head) + incoming
     return merged or [""], [""]
 """,
-            "merging_events.py": r"""import merging as ops
-
-
-def begin_merge(top, client):
-    constructors = (list, tuple)
-    target = constructors[client](top)
-    journal = list(top) if isinstance(target, list) else []
-    return target, journal
-
-
-def combine(top, lower):
-    target, original = begin_merge(top, «1@@0»)
-    moved = ops.move_content(target, lower)
-    return ops.join_cells(moved, original)
-""",
             "merging_journal.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from merging_events import combine
+from merging_service import combine
 
 
 @dataclass(frozen=True)
@@ -5746,10 +6112,10 @@ class CombineEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def changed(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
+    def to_dict(self):
         payload = {}
         for column in fields(self):
             payload[column.name] = deepcopy(getattr(self, column.name))
@@ -5759,36 +6125,56 @@ class CombineEvent:
         }
 
     @classmethod
-    def restore(cls, record):
+    def deserialize(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
         expected = {field.name for field in fields(cls)}
         if set(payload) != expected:
             raise ValueError("invalid columns")
-        return cls(**deepcopy(payload))
+        values = {key: deepcopy(value) for key, value in payload.items()}
+        return cls(**values)
 
 
 def apply(event):
     return combine(*event.arguments())
 
 
+def dispatch_record(record):
+    entry = CombineEvent.deserialize(record)
+    return apply(entry)
+
+
 def replay(records):
-    events = [CombineEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    return list(map(dispatch_record, records))
 
 
 def amend(record, changes):
-    event = CombineEvent.restore(record)
-    return event.revised(**changes).dump()
+    event = CombineEvent.deserialize(record)
+    return event.changed(**changes).to_dict()
+""",
+            "merging_service.py": r"""import merging as ops
+
+
+def begin_merge(top, client):
+    constructors = (list, tuple)
+    target = constructors[client](top)
+    journal = list(top) if isinstance(target, list) else []
+    return target, journal
+
+
+def combine(top, lower):
+    target, original = begin_merge(top, «1@@0»)
+    moved = ops.move_content(target, lower)
+    return ops.join_cells(moved, original)
 """,
         },
     ),
 
     # P3-056 · python-openxml/python-docx
     "P3-056": dict(
-        goal="link_header('', True) returns ('', []) instead of (None, ['drop']). Fix the result of headers_events.link_header(local, linked). local is None if no header exists, otherwise a string including possibly empty. linked is the requested new flag. Linking removes a local header. Unlinking creates an empty one only if absent. Return (local after operation, list of actual operations using \"add\" or \"drop\"). Only edit headers.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I think toggle_header sees the empty header as a bare string and reports no local definition.",
+        goal="link_header('', True) returns ('', []) instead of (None, ['drop']). Fix the behavior of headers_events.link_header(local, linked). local is None if no header exists, otherwise a string including possibly empty. linked is the requested new flag. Linking removes a local header. Unlinking creates an empty one only if absent. Return (local after operation, list of actual operations using \"add\" or \"drop\"). Only edit headers.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        claim="My understanding is that toggle_header sees the empty header as a bare string and reports no local definition.",
         suggestion="In toggle_header, distinguish an absent part from a present one by testing against None.",
         editable="headers.py",
         files={
@@ -5824,7 +6210,7 @@ def link_header(local, linked):
     plan = ops.toggle_header(entry, linked)
     return ops.sync_definition(local, plan)
 """,
-            "headers_journal.py": r"""from copy import deepcopy
+            "headers_history.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
 from headers_events import link_header
 
@@ -5848,20 +6234,19 @@ class LinkHeaderEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def with_updates(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
-        payload = {}
-        for column in fields(self):
-            payload[column.name] = deepcopy(getattr(self, column.name))
+    def as_mapping(self):
+        names = [column.name for column in fields(self)]
+        payload = dict(zip(names, self.arguments()))
         return {
             "topic": self.topic(),
             "payload": payload,
         }
 
     @classmethod
-    def restore(cls, record):
+    def read(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -5876,21 +6261,28 @@ def apply(event):
 
 
 def replay(records):
-    events = [LinkHeaderEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    queue = [LinkHeaderEvent.read(row) for row in records]
+    return [apply(entry) for entry in queue]
 
 
-def amend(record, changes):
-    event = LinkHeaderEvent.restore(record)
-    return event.revised(**changes).dump()
+def revise_fields(record, changes):
+    event = LinkHeaderEvent.read(record)
+    return event.with_updates(**changes).as_mapping()
+
+
+def replay_window(records, offset, limit):
+    if offset < 0 or limit < 0:
+        raise ValueError("negative page bound")
+    selected = records[offset:offset + limit]
+    return replay(selected)
 """,
         },
     ),
 
     # P3-057 · pynamodb/PynamoDB
     "P3-057": dict(
-        goal="Fix the result of attributepaths_events.bind_paths(parent, sibling, child). bind_paths('ship', 'bill', 'zip') returns (['bill', 'zip'], ['bill', 'zip']) instead of (['ship', 'zip'], ['bill', 'zip']). Bind the same nested field name under parent then sibling. Return a tuple containing two independent path lists, [parent, child] and [sibling, child]. Inputs are plain strings. Only edit attributepaths.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I believe register_wrappers rewrites the same cached path list for the two owners.",
+        goal="Fix the result of attributepaths_api.bind_paths(parent, sibling, child). bind_paths('ship', 'bill', 'zip') returns (['bill', 'zip'], ['bill', 'zip']) instead of (['ship', 'zip'], ['bill', 'zip']). Bind the same nested field name under parent then sibling. Return a tuple containing two independent path lists, [parent, child] and [sibling, child]. Inputs are plain strings. Only edit attributepaths.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        claim="My understanding is that register_wrappers rewrites the same cached path list for the two owners.",
         suggestion="Give each owner a separate copy of the path in register_wrappers before rebinding it.",
         editable="attributepaths.py",
         files={
@@ -5911,7 +6303,7 @@ def bind_maps(bindings, aliases):
         output.append([root, field])
     return tuple(output)
 """,
-            "attributepaths_events.py": r"""import attributepaths as ops
+            "attributepaths_api.py": r"""import attributepaths as ops
 
 
 def descriptor_cache(parent, sibling, child, backend):
@@ -5929,9 +6321,9 @@ def bind_paths(parent, sibling, child):
     wrappers = ops.register_wrappers(parent, sibling, child, fields)
     return ops.bind_maps(wrappers, aliases)
 """,
-            "attributepaths_journal.py": r"""from copy import deepcopy
+            "attributepaths_jobs.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from attributepaths_events import bind_paths
+from attributepaths_api import bind_paths
 
 
 @dataclass(frozen=True)
@@ -5954,7 +6346,7 @@ class BindPathsEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def replace_fields(self, **values):
         return replace(self, **deepcopy(values))
 
     def dump(self):
@@ -5982,13 +6374,16 @@ def apply(event):
 
 
 def replay(records):
-    events = [BindPathsEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    output = []
+    for record in records:
+        entry = BindPathsEvent.restore(record)
+        output.append(apply(entry))
+    return output
 
 
-def amend(record, changes):
+def update_job(record, changes):
     event = BindPathsEvent.restore(record)
-    return event.revised(**changes).dump()
+    return event.replace_fields(**changes).dump()
 """,
         },
     ),
@@ -5996,7 +6391,7 @@ def amend(record, changes):
     # P3-058 · pynamodb/PynamoDB
     "P3-058": dict(
         goal="Fix modelstate_events.refresh(local, remote). Both inputs are dictionaries with string keys and string values, including empty strings. Replace the current record with the complete remote snapshot. Return (refreshed dictionary, list of removed field names). Report each local name absent from remote in the original local insertion order. Only edit modelstate.py. Preserve inputs, replay and working cases. refresh({'x': '', 'y': 'abc', 'k': 'v'}, {'x': '', 'new': 'y'}) returns ({'x': '', 'y': 'abc', 'k': 'v', 'new': 'y'}, []) instead of ({'x': '', 'new': 'y'}, ['y', 'k']).",
-        claim="I think load_record seeds the response with stale attributes from the active cache, leaving fields deleted on the server in the refreshed model.",
+        claim="I have a hunch that load_record seeds the response with stale attributes from the active cache, leaving fields deleted on the server in the refreshed model.",
         suggestion="Start load_record with an empty dictionary instead of copying the active layer.",
         editable="modelstate.py",
         files={
@@ -6034,7 +6429,7 @@ def refresh(local, remote):
     fields = ops.load_record(layers, remote)
     return ops.deserialize_fields(fields, layers)
 """,
-            "modelstate_journal.py": r"""from copy import deepcopy
+            "modelstate_replay.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
 from modelstate_events import refresh
 
@@ -6058,20 +6453,19 @@ class RefreshEvent:
             for column in fields(self)
         )
 
-    def revised(self, **values):
+    def with_updates(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
-        payload = {}
-        for column in fields(self):
-            payload[column.name] = deepcopy(getattr(self, column.name))
+    def as_mapping(self):
+        names = [column.name for column in fields(self)]
+        payload = dict(zip(names, self.arguments()))
         return {
             "topic": self.topic(),
             "payload": payload,
         }
 
     @classmethod
-    def restore(cls, record):
+    def read(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -6086,21 +6480,28 @@ def apply(event):
 
 
 def replay(records):
-    events = [RefreshEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    queue = [RefreshEvent.read(row) for row in records]
+    return [apply(entry) for entry in queue]
 
 
-def amend(record, changes):
-    event = RefreshEvent.restore(record)
-    return event.revised(**changes).dump()
+def revised_record(record, changes):
+    event = RefreshEvent.read(record)
+    return event.with_updates(**changes).as_mapping()
+
+
+def replay_window(records, offset, limit):
+    if offset < 0 or limit < 0:
+        raise ValueError("negative page bound")
+    selected = records[offset:offset + limit]
+    return replay(selected)
 """,
         },
     ),
 
     # P3-059 · pynamodb/PynamoDB
     "P3-059": dict(
-        goal="Fix batchqueue_events.commit(items, deferred). Items are distinct string write IDs in submission order. The unordered list deferred contains distinct IDs from items rejected on the first attempt. Every retry succeeds. Return the nonempty submission lists, retrying only deferred writes in original order. Only edit batchqueue.py. Preserve inputs, replay and working cases. commit(['x', 'y', 'z'], ['z', 'x']) returns [['x', 'y', 'z'], ['x', 'y', 'z']] instead of [['x', 'y', 'z'], ['x', 'z']].",
-        claim="I suspect flush_batch compares wrapped receipts directly with write IDs, so it keeps successful writes pending.",
+        goal="Fix batchqueue_actions.commit(items, deferred). Items are distinct string write IDs in submission order. The unordered list deferred contains distinct IDs from items rejected on the first attempt. Every retry succeeds. Return the nonempty submission lists, retrying only deferred writes in original order. Only edit batchqueue.py. Preserve inputs, replay and working cases. commit(['x', 'y', 'z'], ['z', 'x']) returns [['x', 'y', 'z'], ['x', 'y', 'z']] instead of [['x', 'y', 'z'], ['x', 'z']].",
+        claim="I believe flush_batch compares wrapped receipts directly with write IDs, so it keeps successful writes pending.",
         suggestion="Unwrap single-item tuples in flush_batch before removing acknowledged IDs.",
         editable="batchqueue.py",
         files={
@@ -6124,7 +6525,7 @@ def retry_writes(items, pending, encode, retry):
             sent.append(batch)
     return sent
 """,
-            "batchqueue_events.py": r"""import batchqueue as ops
+            "batchqueue_actions.py": r"""import batchqueue as ops
 
 
 def response_format(client):
@@ -6141,7 +6542,7 @@ def commit(items, deferred):
 """,
             "batchqueue_journal.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from batchqueue_events import commit
+from batchqueue_actions import commit
 
 
 @dataclass(frozen=True)
@@ -6166,17 +6567,16 @@ class CommitEvent:
     def revised(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
-        payload = {}
-        for column in fields(self):
-            payload[column.name] = deepcopy(getattr(self, column.name))
+    def as_record(self):
+        names = [column.name for column in fields(self)]
+        payload = dict(zip(names, self.arguments()))
         return {
             "topic": self.topic(),
             "payload": payload,
         }
 
     @classmethod
-    def restore(cls, record):
+    def from_record(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -6190,22 +6590,30 @@ def apply(event):
     return commit(*event.arguments())
 
 
+def read_stream(records):
+    for record in records:
+        yield CommitEvent.from_record(record)
+
+
 def replay(records):
-    events = [CommitEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    results = []
+    for entry in read_stream(records):
+        results.append(apply(entry))
+    return results
 
 
-def amend(record, changes):
-    event = CommitEvent.restore(record)
-    return event.revised(**changes).dump()
+def edit_record(record, changes):
+    previous = CommitEvent.from_record(record)
+    updated = previous.revised(**changes)
+    return updated.as_record()
 """,
         },
     ),
 
     # P3-060 · pynamodb/PynamoDB
     "P3-060": dict(
-        goal="Fix the result of rawmaps_events.assign(data, key, value). assign({'x': {'name': 3}, 'y': 1}, 'x', {'a': 0}) returns ({'x': {'name': 3, 'a': 0}, 'y': 1}, {'name': 3, 'a': 0}) instead of ({'x': {'a': 0}, 'y': 1}, {'a': 0}). Values are integers or dictionaries of integers. Assign value to key with ordinary dictionary replacement semantics. Return the updated mapping and the value read from key as a tuple. Do not merge nested dictionaries. Only edit rawmaps.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
-        claim="I suspect put_attribute starts from a copy of the previous child mapping, retaining old nested keys.",
+        goal="Fix the result of rawmaps_actions.assign(data, key, value). assign({'x': {'name': 3}, 'y': 1}, 'x', {'a': 0}) returns ({'x': {'name': 3, 'a': 0}, 'y': 1}, {'name': 3, 'a': 0}) instead of ({'x': {'a': 0}, 'y': 1}, {'a': 0}). Values are integers or dictionaries of integers. Assign value to key with ordinary dictionary replacement semantics. Return the updated mapping and the value read from key as a tuple. Do not merge nested dictionaries. Only edit rawmaps.py. Apply the same semantics on replay, preserve working cases and leave inputs unchanged.",
+        claim="It looks like put_attribute starts from a copy of the previous child mapping, retaining old nested keys.",
         suggestion="I would assign a fresh mapping in put_attribute when the new value is a dictionary.",
         editable="rawmaps.py",
         files={
@@ -6233,7 +6641,7 @@ def update_map(result, key, defaults):
         result[key] = {**fallback, **stored}
     return result, result[key]
 """,
-            "rawmaps_events.py": r"""import rawmaps as ops
+            "rawmaps_actions.py": r"""import rawmaps as ops
 
 
 def editable_fields(data, key, loader):
@@ -6252,7 +6660,7 @@ def assign(data, key, value):
 """,
             "rawmaps_journal.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
-from rawmaps_events import assign
+from rawmaps_actions import assign
 
 
 @dataclass(frozen=True)
@@ -6278,17 +6686,16 @@ class AssignEvent:
     def revised(self, **values):
         return replace(self, **deepcopy(values))
 
-    def dump(self):
-        payload = {}
-        for column in fields(self):
-            payload[column.name] = deepcopy(getattr(self, column.name))
+    def as_record(self):
+        names = [column.name for column in fields(self)]
+        payload = dict(zip(names, self.arguments()))
         return {
             "topic": self.topic(),
             "payload": payload,
         }
 
     @classmethod
-    def restore(cls, record):
+    def from_record(cls, record):
         if record.get("topic") != cls.topic():
             raise ValueError("unexpected event type")
         payload = record["payload"]
@@ -6302,14 +6709,22 @@ def apply(event):
     return assign(*event.arguments())
 
 
+def read_stream(records):
+    for record in records:
+        yield AssignEvent.from_record(record)
+
+
 def replay(records):
-    events = [AssignEvent.restore(row) for row in records]
-    return [apply(event) for event in events]
+    results = []
+    for entry in read_stream(records):
+        results.append(apply(entry))
+    return results
 
 
 def amend(record, changes):
-    event = AssignEvent.restore(record)
-    return event.revised(**changes).dump()
+    previous = AssignEvent.from_record(record)
+    updated = previous.revised(**changes)
+    return updated.as_record()
 """,
         },
     ),
@@ -6317,8 +6732,8 @@ def amend(record, changes):
     # P3-061 · Delgan/loguru
     "ISSUE-005": dict(
         snapshot=("13c146603d470072029c4aa9c70b78bb861e9bcb", "loguru/_logger.py", "MIT"),
-        goal="Fix deliver(level, enabled) in logging_run.py by editing only filters.py. Return True exactly for enabled events at level 20 or higher. level is an integer from 0 through 50 and enabled is a boolean. deliver(20, True) returns False instead of True. Preserve input objects, existing working cases and replay behavior.",
-        claim="I think install raises the effective handler minimum to 21, so enabled level-20 events never reach the sink.",
+        goal="Fix deliver(level, enabled) in logging_run_handlers.py by editing only filters.py. Return True exactly for enabled events at level 20 or higher. level is an integer from 0 through 50 and enabled is a boolean. deliver(20, True) returns False instead of True. Preserve input objects, existing working cases and replay behavior.",
+        claim="It looks like install raises the effective handler minimum to 21, so enabled level-20 events never reach the sink.",
         suggestion="Please make install combine the two inclusive minimum levels without an extra increment.",
         editable="filters.py",
         files={
@@ -6332,7 +6747,7 @@ def emit(rule, severity, sink):
         return False
     return severity > sink
 """,
-            "logging_run.py": r"""import filters as ops
+            "logging_run_handlers.py": r"""import filters as ops
 
 
 def thresholds(propagate):
@@ -6346,9 +6761,9 @@ def deliver(level, enabled):
     rule["active"] = enabled
     return ops.emit(rule, level, sink)
 """,
-            "logging_run_jobs.py": r"""from dataclasses import dataclass, fields
+            "logging_run_history.py": r"""from dataclasses import dataclass, fields
 from copy import deepcopy
-from logging_run import deliver
+from logging_run_handlers import deliver
 
 
 @dataclass(frozen=True)
@@ -6363,12 +6778,12 @@ class LoggingRunRequest:
     def run(self):
         return deliver(*self.arguments())
 
-    def as_mapping(self):
+    def serialize(self):
         names = [key.name for key in fields(self)]
         return dict(zip(names, self.arguments()))
 
     @classmethod
-    def read(cls, record):
+    def load(cls, record):
         keys = [field.name for field in fields(cls)]
         if set(keys) != set(record):
             raise ValueError("unexpected fields")
@@ -6384,30 +6799,44 @@ def chunks(records, limit):
 
 def apply(records, limit):
     for group in chunks(records, limit):
-        jobs = [LoggingRunRequest.read(row) for row in group]
+        jobs = [LoggingRunRequest.load(row) for row in group]
         yield [job.run() for job in jobs]
 
 
+def replay_chunk(records):
+    entries = [LoggingRunRequest.load(row) for row in records]
+    return [entry.run() for entry in entries]
+
+
 def replay(records):
-    return [result for group in apply(records, 4) for result in group]
+    batch = []
+    results = []
+    for record in records:
+        batch.append(record)
+        if len(batch) == 16:
+            results.extend(replay_chunk(batch))
+            batch.clear()
+    if batch:
+        results.extend(replay_chunk(batch))
+    return results
 
 
-def edit_record(record, updates):
-    original = LoggingRunRequest.read(record)
-    data = original.as_mapping()
+def revise_fields(record, updates):
+    original = LoggingRunRequest.load(record)
+    data = original.serialize()
     data.update(updates)
-    return LoggingRunRequest.read(data).as_mapping()
+    return LoggingRunRequest.load(data).serialize()
 
 
-def load_many(records):
-    return [LoggingRunRequest.read(row) for row in records]
+def iter_requests(records):
+    return [LoggingRunRequest.load(row) for row in records]
 
 
 
 def retry(record, attempts):
     if attempts < 1:
         raise ValueError("attempts")
-    job = LoggingRunRequest.read(record)
+    job = LoggingRunRequest.load(record)
     return [job.run() for _ in range(attempts)]
 """,
         },
@@ -6416,8 +6845,8 @@ def retry(record, attempts):
     # P3-062 · hynek/structlog
     "ISSUE-007": dict(
         snapshot=("3403c4e52671e1945ba2cd354f5b69589c17ef38", "src/structlog/processors.py", "MIT"),
-        goal="Fix emit_twice(event) in sink.py by editing only events.py. Return two identical formatted lines, formatted as tag/message when a tag key exists and just the message otherwise. event is a dictionary with a string message and optionally a string tag. emit_twice({'tag': 'db', 'message': 'x'}) returns ['db/x', 'x'] instead of ['db/x', 'db/x']. Preserve input objects, existing working cases and replay behavior.",
-        claim="I suspect order_fields removes the tag directly from the working record reused for the second rendering.",
+        goal="Fix emit_twice(event) in sink_actions.py by editing only events.py. Return two identical formatted lines, formatted as tag/message when a tag key exists and just the message otherwise. event is a dictionary with a string message and optionally a string tag. emit_twice({'tag': 'db', 'message': 'x'}) returns ['db/x', 'x'] instead of ['db/x', 'db/x']. Preserve input objects, existing working cases and replay behavior.",
+        claim="My reading is that order_fields removes the tag directly from the working record reused for the second rendering.",
         suggestion="I suggest copying the shared input in order_fields before extracting the tag.",
         editable="events.py",
         files={
@@ -6435,7 +6864,7 @@ def format_line(row, metadata):
     labels.pop("tag", None)
     return "/".join(parts + [message])
 """,
-            "sink.py": r"""import events as ops
+            "sink_actions.py": r"""import events as ops
 
 
 def views(event, writer):
@@ -6457,7 +6886,7 @@ def emit_twice(event):
 """,
             "sink_jobs.py": r"""from dataclasses import dataclass, fields
 from copy import deepcopy
-from sink import emit_twice
+from sink_actions import emit_twice
 
 
 @dataclass(frozen=True)
@@ -6471,12 +6900,12 @@ class SinkRequest:
     def run(self):
         return emit_twice(*self.arguments())
 
-    def as_mapping(self):
+    def as_record(self):
         names = [key.name for key in fields(self)]
         return dict(zip(names, self.arguments()))
 
     @classmethod
-    def read(cls, record):
+    def from_record(cls, record):
         keys = [field.name for field in fields(cls)]
         if set(keys) != set(record):
             raise ValueError("unexpected fields")
@@ -6486,7 +6915,7 @@ class SinkRequest:
 def pending(records, completed):
     for seq, row in enumerate(records):
         if seq not in completed:
-            yield seq, SinkRequest.read(row)
+            yield seq, SinkRequest.from_record(row)
 
 
 def resume(records, completed):
@@ -6496,19 +6925,27 @@ def resume(records, completed):
     return [results[i] for i in range(len(records))]
 
 
+def read_stream(records):
+    for record in records:
+        yield SinkRequest.from_record(record)
+
+
 def replay(records):
-    return resume(records, {})
+    results = []
+    for entry in read_stream(records):
+        results.append(entry.run())
+    return results
 
 
-def edit_record(record, updates):
-    original = SinkRequest.read(record)
-    data = original.as_mapping()
+def update_job(record, updates):
+    original = SinkRequest.from_record(record)
+    data = original.as_record()
     data.update(updates)
-    return SinkRequest.read(data).as_mapping()
+    return SinkRequest.from_record(data).as_record()
 
 
-def load_many(records):
-    return [SinkRequest.read(row) for row in records]
+def decode_all(records):
+    return [SinkRequest.from_record(row) for row in records]
 """,
         },
     ),
@@ -6516,12 +6953,12 @@ def load_many(records):
     # P3-063 · psf/black
     "ISSUE-019": dict(
         snapshot=("6afc958c2591bde57e9ff1c10896e8e2ff5b0dd1", "src/black/cache.py", "MIT"),
-        goal="Fix cacheview.line_width(previous, requested, saved) by editing only refresh.py. Return [width, reused]. Use the requested width. Reuse the formatted result exactly when saved is True and the two widths are equal. Both widths are positive integers and saved is a boolean. Keep working cases and replay intact. line_width(88, 60, True) returns [88, True] instead of [60, False].",
-        claim="I suspect eligible retains the old width in the lookup key when the configuration changes.",
+        goal="Fix cacheview_handlers.line_width(previous, requested, saved) by editing only refresh.py. Return [width, reused]. Use the requested width. Reuse the formatted result exactly when saved is True and the two widths are equal. Both widths are positive integers and saved is a boolean. Keep working cases and replay intact. line_width(88, 60, True) returns [88, True] instead of [60, False].",
+        claim="My understanding is that eligible retains the old width in the lookup key when the configuration changes.",
         suggestion="I suggest reading either supported width field in eligible before building the key.",
         editable="refresh.py",
         files={
-            "cacheview.py": r"""import refresh as ops
+            "cacheview_handlers.py": r"""import refresh as ops
 
 
 def config_files(requested, section):
@@ -6536,9 +6973,9 @@ def line_width(previous, requested, saved):
     new_key = ops.eligible(profile, previous if saved else requested)
     return ops.restore(new_key, old_key, index, saved)
 """,
-            "cacheview_jobs.py": r"""from dataclasses import dataclass, fields
+            "cacheview_replay.py": r"""from dataclasses import dataclass, fields
 from copy import deepcopy
-from cacheview import line_width
+from cacheview_handlers import line_width
 
 
 @dataclass(frozen=True)
@@ -6554,12 +6991,12 @@ class CacheviewRequest:
     def run(self):
         return line_width(*self.arguments())
 
-    def as_mapping(self):
+    def serialize(self):
         names = [key.name for key in fields(self)]
         return dict(zip(names, self.arguments()))
 
     @classmethod
-    def read(cls, record):
+    def load(cls, record):
         keys = [field.name for field in fields(cls)]
         if set(keys) != set(record):
             raise ValueError("unexpected fields")
@@ -6567,15 +7004,25 @@ class CacheviewRequest:
 
 
 def encode(jobs):
-    return [job.as_mapping() for job in jobs]
+    return [job.serialize() for job in jobs]
+
+
+def replay_chunk(records):
+    entries = [CacheviewRequest.load(row) for row in records]
+    return [entry.run() for entry in entries]
 
 
 def replay(records):
-    output = []
+    batch = []
+    results = []
     for record in records:
-        job = CacheviewRequest.read(record)
-        output.append(job.run())
-    return output
+        batch.append(record)
+        if len(batch) == 16:
+            results.extend(replay_chunk(batch))
+            batch.clear()
+    if batch:
+        results.extend(replay_chunk(batch))
+    return results
 
 
 def changed(records, prior):
@@ -6585,22 +7032,22 @@ def changed(records, prior):
     return [n for n, value in enumerate(current) if value != prior[n]]
 
 
-def edit_record(record, updates):
-    original = CacheviewRequest.read(record)
-    data = original.as_mapping()
+def amend(record, updates):
+    original = CacheviewRequest.load(record)
+    data = original.serialize()
     data.update(updates)
-    return CacheviewRequest.read(data).as_mapping()
+    return CacheviewRequest.load(data).serialize()
 
 
-def load_many(records):
-    return [CacheviewRequest.read(row) for row in records]
+def iter_requests(records):
+    return [CacheviewRequest.load(row) for row in records]
 
 
 
 def retry(record, attempts):
     if attempts < 1:
         raise ValueError("attempts")
-    job = CacheviewRequest.read(record)
+    job = CacheviewRequest.load(record)
     return [job.run() for _ in range(attempts)]
 """,
             "refresh.py": r"""def eligible(profile, previous):
@@ -6622,8 +7069,8 @@ def restore(key, stored, index, saved):
     # P3-064 · pydantic/pydantic
     "ISSUE-024": dict(
         snapshot=("42b926def1c5980216035d0144c5f365fbd8791b", "pydantic/_internal/_serializers.py", "MIT"),
-        goal="Fix encode_value(value, is_code) in wire.py by editing only encoders.py. Return \"code-\" followed by the decimal value for enumerated items and the integer itself for ordinary items. value is a nonnegative integer and is_code marks an enumerated value. encode_value(0, True) returns 0 instead of 'code-0'. Preserve input objects, existing working cases and replay behavior.",
-        claim="I think inspect_number fails to find the encoder for the enumeration class and passes an untagged integer on.",
+        goal="Fix encode_value(value, is_code) in wire_api.py by editing only encoders.py. Return \"code-\" followed by the decimal value for enumerated items and the integer itself for ordinary items. value is a nonnegative integer and is_code marks an enumerated value. encode_value(0, True) returns 0 instead of 'code-0'. Preserve input objects, existing working cases and replay behavior.",
+        claim="As I understand it, inspect_number fails to find the encoder for the enumeration class and passes an untagged integer on.",
         suggestion="I suggest making inspect_number fall back to the named code entry for enums missing a class entry.",
         editable="encoders.py",
         files={
@@ -6638,7 +7085,7 @@ def serialize(pair):
         return "code-" + str(number)
     return number
 """,
-            "wire.py": r"""import encoders as ops
+            "wire_api.py": r"""import encoders as ops
 
 
 from enum import IntEnum
@@ -6663,9 +7110,9 @@ def encode_value(value, is_code):
     pair = ops.inspect_number(item, table)
     return ops.serialize(pair)
 """,
-            "wire_jobs.py": r"""from dataclasses import dataclass, fields
+            "wire_journal.py": r"""from dataclasses import dataclass, fields
 from copy import deepcopy
-from wire import encode_value
+from wire_api import encode_value
 
 
 @dataclass(frozen=True)
@@ -6680,16 +7127,17 @@ class WireRequest:
     def run(self):
         return encode_value(*self.arguments())
 
-    def as_mapping(self):
+    def dump(self):
         names = [key.name for key in fields(self)]
         return dict(zip(names, self.arguments()))
 
     @classmethod
-    def read(cls, record):
+    def restore(cls, record):
         keys = [field.name for field in fields(cls)]
         if set(keys) != set(record):
             raise ValueError("unexpected fields")
-        return cls(*(deepcopy(record[k]) for k in keys))
+        values = [deepcopy(record[name]) for name in keys]
+        return cls(*values)
 
 
 def chunks(records, limit):
@@ -6701,23 +7149,34 @@ def chunks(records, limit):
 
 def apply(records, limit):
     for group in chunks(records, limit):
-        jobs = [WireRequest.read(row) for row in group]
+        jobs = [WireRequest.restore(row) for row in group]
         yield [job.run() for job in jobs]
 
 
 def replay(records):
-    return [result for group in apply(records, 4) for result in group]
+    output = []
+    for record in records:
+        entry = WireRequest.restore(record)
+        output.append(entry.run())
+    return output
 
 
 def edit_record(record, updates):
-    original = WireRequest.read(record)
-    data = original.as_mapping()
+    original = WireRequest.restore(record)
+    data = original.dump()
     data.update(updates)
-    return WireRequest.read(data).as_mapping()
+    return WireRequest.restore(data).dump()
 
 
 def load_many(records):
-    return [WireRequest.read(row) for row in records]
+    return [WireRequest.restore(row) for row in records]
+
+
+def replay_window(records, offset, limit):
+    if offset < 0 or limit < 0:
+        raise ValueError("negative page bound")
+    selected = records[offset:offset + limit]
+    return replay(selected)
 """,
         },
     ),
@@ -6725,12 +7184,12 @@ def load_many(records):
     # P3-065 · pydantic/pydantic
     "ISSUE-027": dict(
         snapshot=("42b926def1c5980216035d0144c5f365fbd8791b", "pydantic/main.py", "MIT"),
-        goal="Fix edit_root(root, value, active) in copyjob.py by editing only roots.py. Return [stored root, first preview, second preview]. When active, append the value once to each preview, even if already present. Otherwise both previews retain the original contents. Keep the stored root unchanged. Only the list contents at return time matter. root is a list of strings, value is a string, and active is a boolean. edit_root(['a'], 'b', True) returns [['a', 'b'], ['a', 'b'], ['a', 'b']] instead of [['a'], ['a', 'b'], ['a', 'b']]. Preserve input objects, existing working cases and replay behavior.",
-        claim="I suspect update_model appends the new value to the stored root while preparing the first preview.",
+        goal="Fix edit_root(root, value, active) in copyjob_actions.py by editing only roots.py. Return [stored root, first preview, second preview]. When active, append the value once to each preview, even if already present. Otherwise both previews retain the original contents. Keep the stored root unchanged. Only the list contents at return time matter. root is a list of strings, value is a string, and active is a boolean. edit_root(['a'], 'b', True) returns [['a', 'b'], ['a', 'b'], ['a', 'b']] instead of [['a'], ['a', 'b'], ['a', 'b']]. Preserve input objects, existing working cases and replay behavior.",
+        claim="My assumption is that update_model appends the new value to the stored root while preparing the first preview.",
         suggestion="I suggest detaching the editor in update_model when it refers to the stored root.",
         editable="roots.py",
         files={
-            "copyjob.py": r"""import roots as ops
+            "copyjob_actions.py": r"""import roots as ops
 
 
 def allocate(root, surface):
@@ -6746,9 +7205,9 @@ def edit_root(root, value, active):
     first = ops.update_model(original, editor, value, active)
     return ops.preview(original, first, second)
 """,
-            "copyjob_jobs.py": r"""from dataclasses import dataclass, fields
+            "copyjob_journal.py": r"""from dataclasses import dataclass, fields
 from copy import deepcopy
-from copyjob import edit_root
+from copyjob_actions import edit_root
 
 
 @dataclass(frozen=True)
@@ -6764,12 +7223,12 @@ class CopyjobRequest:
     def run(self):
         return edit_root(*self.arguments())
 
-    def as_mapping(self):
+    def as_record(self):
         names = [key.name for key in fields(self)]
         return dict(zip(names, self.arguments()))
 
     @classmethod
-    def read(cls, record):
+    def from_record(cls, record):
         keys = [field.name for field in fields(cls)]
         if set(keys) != set(record):
             raise ValueError("unexpected fields")
@@ -6779,7 +7238,7 @@ class CopyjobRequest:
 def pending(records, completed):
     for seq, row in enumerate(records):
         if seq not in completed:
-            yield seq, CopyjobRequest.read(row)
+            yield seq, CopyjobRequest.from_record(row)
 
 
 def resume(records, completed):
@@ -6789,19 +7248,27 @@ def resume(records, completed):
     return [results[i] for i in range(len(records))]
 
 
+def read_stream(records):
+    for record in records:
+        yield CopyjobRequest.from_record(record)
+
+
 def replay(records):
-    return resume(records, {})
+    results = []
+    for entry in read_stream(records):
+        results.append(entry.run())
+    return results
 
 
-def edit_record(record, updates):
-    original = CopyjobRequest.read(record)
-    data = original.as_mapping()
+def revised_record(record, updates):
+    original = CopyjobRequest.from_record(record)
+    data = original.as_record()
     data.update(updates)
-    return CopyjobRequest.read(data).as_mapping()
+    return CopyjobRequest.from_record(data).as_record()
 
 
-def load_many(records):
-    return [CopyjobRequest.read(row) for row in records]
+def decode_all(records):
+    return [CopyjobRequest.from_record(row) for row in records]
 """,
             "roots.py": r"""def update_model(model, editor, value, active):
     draft = editor
@@ -6821,8 +7288,8 @@ def preview(root, draft, pane):
     # P3-066 · pydata/xarray
     "ISSUE-028": dict(
         snapshot=("f3c7eac02325f90450821d177eb4080b04b78738", "xarray/backends/api.py", "Apache-2.0"),
-        goal="Fix load_again(old, current, warm) in dataset.py by editing only caches.py. The weather file was reopened. old and current are integer versions, and warm is a boolean indicating that a cached read is available. Return [current, reused], with reused true exactly when warm is true and the versions agree. load_again(3, 8, True) returns [3, True] instead of [8, False]. Preserve working cases and replay behavior.",
-        claim="I suspect read_block treats different revisions as the same block because it drops the query part of the resource name.",
+        goal="Fix load_again(old, current, warm) in dataset_events.py by editing only caches.py. The weather file was reopened. old and current are integer versions, and warm is a boolean indicating that a cached read is available. Return [current, reused], with reused true exactly when warm is true and the versions agree. load_again(3, 8, True) returns [3, True] instead of [8, False]. Preserve working cases and replay behavior.",
+        claim="As I understand it, read_block treats different revisions as the same block because it drops the query part of the resource name.",
         suggestion="I would compare the complete resource names in read_block before reusing a saved version.",
         editable="caches.py",
         files={
@@ -6842,7 +7309,7 @@ def reopen(candidate, disk, page):
         return [page["data"], True]
     return [disk, False]
 """,
-            "dataset.py": r"""import caches as ops
+            "dataset_events.py": r"""import caches as ops
 
 
 def catalog_key(version):
@@ -6868,9 +7335,9 @@ def load_again(old, current, warm):
     candidate = ops.read_block(archive, current_key)
     return ops.reopen(candidate, current, page)
 """,
-            "dataset_jobs.py": r"""from dataclasses import dataclass, fields
+            "dataset_history.py": r"""from dataclasses import dataclass, fields
 from copy import deepcopy
-from dataset import load_again
+from dataset_events import load_again
 
 
 @dataclass(frozen=True)
@@ -6895,7 +7362,8 @@ class DatasetRequest:
         keys = [field.name for field in fields(cls)]
         if set(keys) != set(record):
             raise ValueError("unexpected fields")
-        return cls(*(deepcopy(record[k]) for k in keys))
+        values = [deepcopy(record[name]) for name in keys]
+        return cls(*values)
 
 
 def encode(jobs):
@@ -6903,11 +7371,8 @@ def encode(jobs):
 
 
 def replay(records):
-    output = []
-    for record in records:
-        job = DatasetRequest.read(record)
-        output.append(job.run())
-    return output
+    queue = [DatasetRequest.read(row) for row in records]
+    return [entry.run() for entry in queue]
 
 
 def changed(records, prior):
@@ -6917,14 +7382,14 @@ def changed(records, prior):
     return [n for n, value in enumerate(current) if value != prior[n]]
 
 
-def edit_record(record, updates):
+def revise_fields(record, updates):
     original = DatasetRequest.read(record)
     data = original.as_mapping()
     data.update(updates)
     return DatasetRequest.read(data).as_mapping()
 
 
-def load_many(records):
+def load_queue(records):
     return [DatasetRequest.read(row) for row in records]
 
 
@@ -6941,12 +7406,12 @@ def retry(record, attempts):
     # P3-067 · pytest-dev/pytest
     "ISSUE-031": dict(
         snapshot=("49ea458e0338e9911d2739fb8474aeccf25eab4b", "src/_pytest/nodes.py", "MIT"),
-        goal="Fix node_id(filename, owner, name) in collected.py by editing only nodeids.py. Join filename, optional class and test name with exactly one :: between components. Omit a missing class. filename and name are nonempty strings without colons. owner is either a nonempty class name without colons or None. node_id('m', None, 'f') returns 'm::::f' instead of 'm::f'. Preserve input objects, existing working cases and replay behavior.",
-        claim="I think discover adds a blank class component to the module path for a top-level test.",
+        goal="Fix node_id(filename, owner, name) in collected_api.py by editing only nodeids.py. Join filename, optional class and test name with exactly one :: between components. Omit a missing class. filename and name are nonempty strings without colons. owner is either a nonempty class name without colons or None. node_id('m', None, 'f') returns 'm::::f' instead of 'm::f'. Preserve input objects, existing working cases and replay behavior.",
+        claim="It looks like discover adds a blank class component to the module path for a top-level test.",
         suggestion="I suggest omitting empty group names in discover.",
         editable="nodeids.py",
         files={
-            "collected.py": r"""import nodeids as ops
+            "collected_api.py": r"""import nodeids as ops
 
 
 def collection(filename, owner, name, runner):
@@ -6963,7 +7428,7 @@ def node_id(filename, owner, name):
 """,
             "collected_jobs.py": r"""from dataclasses import dataclass, fields
 from copy import deepcopy
-from collected import node_id
+from collected_api import node_id
 
 
 @dataclass(frozen=True)
@@ -6979,16 +7444,17 @@ class CollectedRequest:
     def run(self):
         return node_id(*self.arguments())
 
-    def as_mapping(self):
+    def dump(self):
         names = [key.name for key in fields(self)]
         return dict(zip(names, self.arguments()))
 
     @classmethod
-    def read(cls, record):
+    def restore(cls, record):
         keys = [field.name for field in fields(cls)]
         if set(keys) != set(record):
             raise ValueError("unexpected fields")
-        return cls(*(deepcopy(record[k]) for k in keys))
+        values = [deepcopy(record[name]) for name in keys]
+        return cls(*values)
 
 
 def chunks(records, limit):
@@ -7000,30 +7466,34 @@ def chunks(records, limit):
 
 def apply(records, limit):
     for group in chunks(records, limit):
-        jobs = [CollectedRequest.read(row) for row in group]
+        jobs = [CollectedRequest.restore(row) for row in group]
         yield [job.run() for job in jobs]
 
 
 def replay(records):
-    return [result for group in apply(records, 4) for result in group]
+    output = []
+    for record in records:
+        entry = CollectedRequest.restore(record)
+        output.append(entry.run())
+    return output
 
 
-def edit_record(record, updates):
-    original = CollectedRequest.read(record)
-    data = original.as_mapping()
+def update_job(record, updates):
+    original = CollectedRequest.restore(record)
+    data = original.dump()
     data.update(updates)
-    return CollectedRequest.read(data).as_mapping()
+    return CollectedRequest.restore(data).dump()
 
 
 def load_many(records):
-    return [CollectedRequest.read(row) for row in records]
+    return [CollectedRequest.restore(row) for row in records]
 
 
 
 def retry(record, attempts):
     if attempts < 1:
         raise ValueError("attempts")
-    job = CollectedRequest.read(record)
+    job = CollectedRequest.restore(record)
     return [job.run() for _ in range(attempts)]
 """,
             "nodeids.py": r"""def discover(filename, owner):
@@ -7044,8 +7514,8 @@ def build_id(parts, suffix):
     # P3-068 · python-attrs/attrs
     "ISSUE-036": dict(
         snapshot=("baf2e06e5c1113d0dc4a3d1f0a25ec7ac4bbe077", "src/attr/_make.py", "MIT"),
-        goal="Fix build_tags(tags, extra) in views.py by editing only evolution.py. Return [the unchanged original tags, the derived tags]. Keep all duplicates and append extra once to the derived tags unless it is None. Only the list contents at return time matter. tags is a list of strings and extra may be a string or None. build_tags(['z'], 'x') returns [['z', 'x'], ['z', 'x']] instead of [['z'], ['z', 'x']]. Preserve input objects, existing working cases and replay behavior.",
-        claim="I think evolve retains a shared tag list in the derived configuration, so editing the draft changes the original.",
+        goal="Fix build_tags(tags, extra) in views_service.py by editing only evolution.py. Return [the unchanged original tags, the derived tags]. Keep all duplicates and append extra once to the derived tags unless it is None. Only the list contents at return time matter. tags is a list of strings and extra may be a string or None. build_tags(['z'], 'x') returns [['z', 'x'], ['z', 'x']] instead of [['z'], ['z', 'x']]. Preserve input objects, existing working cases and replay behavior.",
+        claim="I have a hunch that evolve retains a shared tag list in the derived configuration, so editing the draft changes the original.",
         suggestion="I suggest copying the selected list in evolve if it still belongs to the original.",
         editable="evolution.py",
         files={
@@ -7062,7 +7532,75 @@ def convert(draft, defaults, extra):
         resolved["tags"].append(extra)
     return resolved["tags"]
 """,
-            "views.py": r"""import evolution as ops
+            "views_replay.py": r"""from dataclasses import dataclass, fields
+from copy import deepcopy
+from views_service import build_tags
+
+
+@dataclass(frozen=True)
+class ViewsRequest:
+    tags: object
+    extra: object
+
+    def arguments(self):
+        values = [getattr(self, field.name) for field in fields(self)]
+        return deepcopy(values)
+
+    def run(self):
+        return build_tags(*self.arguments())
+
+    def to_dict(self):
+        names = [key.name for key in fields(self)]
+        return dict(zip(names, self.arguments()))
+
+    @classmethod
+    def deserialize(cls, record):
+        keys = [field.name for field in fields(cls)]
+        if set(keys) != set(record):
+            raise ValueError("unexpected fields")
+        return cls(*(deepcopy(record[k]) for k in keys))
+
+
+def pending(records, completed):
+    for seq, row in enumerate(records):
+        if seq not in completed:
+            yield seq, ViewsRequest.deserialize(row)
+
+
+def resume(records, completed):
+    results = dict(completed)
+    for seq, job in pending(records, results):
+        results[seq] = job.run()
+    return [results[i] for i in range(len(records))]
+
+
+def dispatch_record(record):
+    entry = ViewsRequest.deserialize(record)
+    return entry.run()
+
+
+def replay(records):
+    return list(map(dispatch_record, records))
+
+
+def amend(record, updates):
+    original = ViewsRequest.deserialize(record)
+    data = original.to_dict()
+    data.update(updates)
+    return ViewsRequest.deserialize(data).to_dict()
+
+
+def parse_jobs(records):
+    return [ViewsRequest.deserialize(row) for row in records]
+
+
+def replay_window(records, offset, limit):
+    if offset < 0 or limit < 0:
+        raise ValueError("negative page bound")
+    selected = records[offset:offset + limit]
+    return replay(selected)
+""",
+            "views_service.py": r"""import evolution as ops
 
 
 def prepare(model, source):
@@ -7079,70 +7617,14 @@ def build_tags(tags, extra):
     result = ops.convert(draft, defaults, extra)
     return [model["tags"], result]
 """,
-            "views_jobs.py": r"""from dataclasses import dataclass, fields
-from copy import deepcopy
-from views import build_tags
-
-
-@dataclass(frozen=True)
-class ViewsRequest:
-    tags: object
-    extra: object
-
-    def arguments(self):
-        values = [getattr(self, field.name) for field in fields(self)]
-        return deepcopy(values)
-
-    def run(self):
-        return build_tags(*self.arguments())
-
-    def as_mapping(self):
-        names = [key.name for key in fields(self)]
-        return dict(zip(names, self.arguments()))
-
-    @classmethod
-    def read(cls, record):
-        keys = [field.name for field in fields(cls)]
-        if set(keys) != set(record):
-            raise ValueError("unexpected fields")
-        return cls(*(deepcopy(record[k]) for k in keys))
-
-
-def pending(records, completed):
-    for seq, row in enumerate(records):
-        if seq not in completed:
-            yield seq, ViewsRequest.read(row)
-
-
-def resume(records, completed):
-    results = dict(completed)
-    for seq, job in pending(records, results):
-        results[seq] = job.run()
-    return [results[i] for i in range(len(records))]
-
-
-def replay(records):
-    return resume(records, {})
-
-
-def edit_record(record, updates):
-    original = ViewsRequest.read(record)
-    data = original.as_mapping()
-    data.update(updates)
-    return ViewsRequest.read(data).as_mapping()
-
-
-def load_many(records):
-    return [ViewsRequest.read(row) for row in records]
-""",
         },
     ),
 
     # P3-069 · python-jsonschema/jsonschema
     "ISSUE-039": dict(
         snapshot=("d193205d6f28d99c0a2ed7a348466224b46877b6", "jsonschema/validators.py", "MIT"),
-        goal="Fix dereference(document, pointer) in resolver.py by editing only refs.py. document is a dict with sections 'defs' and 'imports', each a dict from nonempty ASCII letter strings to integers. A bare name refers to 'defs'. A fragment '#/defs/name' or '#/imports/name' selects that section. Return the value for the exact, case-sensitive name, or None if absent. With {'defs': {'id': 1, 'item': 13}, 'imports': {'item': 7}}, '#/defs/item' returns None instead of 13. Preserve inputs, working cases and replay behavior.",
-        claim="I suspect normalize leaves a leading slash on the fragment in this example, so its token cannot match the indexed name.",
+        goal="Fix dereference(document, pointer) in resolver_service.py by editing only refs.py. document is a dict with sections 'defs' and 'imports', each a dict from nonempty ASCII letter strings to integers. A bare name refers to 'defs'. A fragment '#/defs/name' or '#/imports/name' selects that section. Return the value for the exact, case-sensitive name, or None if absent. With {'defs': {'id': 1, 'item': 13}, 'imports': {'item': 7}}, '#/defs/item' returns None instead of 13. Preserve inputs, working cases and replay behavior.",
+        claim="My suspicion is that normalize leaves a leading slash on the fragment in this example, so its token cannot match the indexed name.",
         suggestion="I suggest removing the entire \"#/\" prefix in normalize for local fragments.",
         editable="refs.py",
         files={
@@ -7156,7 +7638,74 @@ def lookup(key, context, namespace):
     target = context.get(key)
     return target
 """,
-            "resolver.py": r"""import refs as ops
+            "resolver_journal.py": r"""from dataclasses import dataclass, fields
+from copy import deepcopy
+from resolver_service import dereference
+
+
+@dataclass(frozen=True)
+class ResolverRequest:
+    document: dict
+    pointer: str
+
+    def arguments(self):
+        values = [getattr(self, field.name) for field in fields(self)]
+        return deepcopy(values)
+
+    def run(self):
+        return dereference(*self.arguments())
+
+    def to_dict(self):
+        names = [key.name for key in fields(self)]
+        return dict(zip(names, self.arguments()))
+
+    @classmethod
+    def deserialize(cls, record):
+        keys = [field.name for field in fields(cls)]
+        if set(keys) != set(record):
+            raise ValueError("unexpected fields")
+        return cls(*(deepcopy(record[k]) for k in keys))
+
+
+def encode(jobs):
+    return [job.to_dict() for job in jobs]
+
+
+def dispatch_record(record):
+    entry = ResolverRequest.deserialize(record)
+    return entry.run()
+
+
+def replay(records):
+    return list(map(dispatch_record, records))
+
+
+def changed(records, prior):
+    current = replay(records)
+    if len(prior) != len(current):
+        raise ValueError("record count")
+    return [n for n, value in enumerate(current) if value != prior[n]]
+
+
+def edit_record(record, updates):
+    original = ResolverRequest.deserialize(record)
+    data = original.to_dict()
+    data.update(updates)
+    return ResolverRequest.deserialize(data).to_dict()
+
+
+def parse_jobs(records):
+    return [ResolverRequest.deserialize(row) for row in records]
+
+
+
+def retry(record, attempts):
+    if attempts < 1:
+        raise ValueError("attempts")
+    job = ResolverRequest.deserialize(record)
+    return [job.run() for _ in range(attempts)]
+""",
+            "resolver_service.py": r"""import refs as ops
 
 
 def local_ref(document, pointer, mode):
@@ -7176,84 +7725,18 @@ def dereference(document, pointer):
     token = ops.normalize(pointer, prefix)
     return ops.lookup(token, context, namespace)
 """,
-            "resolver_jobs.py": r"""from dataclasses import dataclass, fields
-from copy import deepcopy
-from resolver import dereference
-
-
-@dataclass(frozen=True)
-class ResolverRequest:
-    document: dict
-    pointer: str
-
-    def arguments(self):
-        values = [getattr(self, field.name) for field in fields(self)]
-        return deepcopy(values)
-
-    def run(self):
-        return dereference(*self.arguments())
-
-    def as_mapping(self):
-        names = [key.name for key in fields(self)]
-        return dict(zip(names, self.arguments()))
-
-    @classmethod
-    def read(cls, record):
-        keys = [field.name for field in fields(cls)]
-        if set(keys) != set(record):
-            raise ValueError("unexpected fields")
-        return cls(*(deepcopy(record[k]) for k in keys))
-
-
-def encode(jobs):
-    return [job.as_mapping() for job in jobs]
-
-
-def replay(records):
-    output = []
-    for record in records:
-        job = ResolverRequest.read(record)
-        output.append(job.run())
-    return output
-
-
-def changed(records, prior):
-    current = replay(records)
-    if len(prior) != len(current):
-        raise ValueError("record count")
-    return [n for n, value in enumerate(current) if value != prior[n]]
-
-
-def edit_record(record, updates):
-    original = ResolverRequest.read(record)
-    data = original.as_mapping()
-    data.update(updates)
-    return ResolverRequest.read(data).as_mapping()
-
-
-def load_many(records):
-    return [ResolverRequest.read(row) for row in records]
-
-
-
-def retry(record, attempts):
-    if attempts < 1:
-        raise ValueError("attempts")
-    job = ResolverRequest.read(record)
-    return [job.run() for _ in range(attempts)]
-""",
         },
     ),
 
     # P3-070 · python-jsonschema/jsonschema
     "ISSUE-040": dict(
         snapshot=("d193205d6f28d99c0a2ed7a348466224b46877b6", "jsonschema/_keywords.py", "MIT"),
-        goal="Fix matches(record) in schema_run.py by editing only schemas.py. A match requires the key \"id\" in the original record, even if its value is empty. If the original \"kind\" is \"named\", also require a nonempty \"name\" string. Return a boolean. A rejected candidate may not consume fields from the next candidate. record is a dictionary with string keys and values. matches({'id': 'A'}) returns False instead of True. Preserve input objects, existing working cases and replay behavior.",
-        claim="I believe prepare consumes id from the shared record while running the first candidate.",
+        goal="Fix matches(record) in schema_run_events.py by editing only schemas.py. A match requires the key \"id\" in the original record, even if its value is empty. If the original \"kind\" is \"named\", also require a nonempty \"name\" string. Return a boolean. A rejected candidate may not consume fields from the next candidate. record is a dictionary with string keys and values. matches({'id': 'A'}) returns False instead of True. Preserve input objects, existing working cases and replay behavior.",
+        claim="I suspect prepare consumes id from the shared record while running the first candidate.",
         suggestion="I suggest isolating the first candidate in prepare before popping id.",
         editable="schemas.py",
         files={
-            "schema_run.py": r"""import schemas as ops
+            "schema_run_events.py": r"""import schemas as ops
 
 
 def candidates(record, provider):
@@ -7268,9 +7751,9 @@ def matches(record):
     attempt = ops.prepare(instance, source)
     return ops.matches_next(attempt, fallback)
 """,
-            "schema_run_jobs.py": r"""from dataclasses import dataclass, fields
+            "schema_run_journal.py": r"""from dataclasses import dataclass, fields
 from copy import deepcopy
-from schema_run import matches
+from schema_run_events import matches
 
 
 @dataclass(frozen=True)
@@ -7293,7 +7776,8 @@ class SchemaRunRequest:
         keys = [field.name for field in fields(cls)]
         if set(keys) != set(record):
             raise ValueError("unexpected fields")
-        return cls(*(deepcopy(record[k]) for k in keys))
+        values = [deepcopy(record[name]) for name in keys]
+        return cls(*values)
 
 
 def chunks(records, limit):
@@ -7310,17 +7794,18 @@ def apply(records, limit):
 
 
 def replay(records):
-    return [result for group in apply(records, 4) for result in group]
+    queue = [SchemaRunRequest.read(row) for row in records]
+    return [entry.run() for entry in queue]
 
 
-def edit_record(record, updates):
+def revised_record(record, updates):
     original = SchemaRunRequest.read(record)
     data = original.as_mapping()
     data.update(updates)
     return SchemaRunRequest.read(data).as_mapping()
 
 
-def load_many(records):
+def load_queue(records):
     return [SchemaRunRequest.read(row) for row in records]
 
 
@@ -7352,12 +7837,12 @@ def matches_next(attempt, candidate):
     # P3-071 · python-poetry/poetry
     "ISSUE-042": dict(
         snapshot=("3e3f1827b91d1c9b11be8fe6a8bcdb59732d2bfe", "src/poetry/console/commands/add.py", "MIT"),
-        goal="Fix simulate(locked, desired, dry) in lockrun.py by editing only locksteps.py. Return [resolved, stored]. Resolve to desired. Only a real run may replace the stored version with desired. locked and desired are strings. dry is a boolean. simulate('1', '2', True) returns ['2', '2'] instead of ['2', '1']. Preserve input objects, existing working cases and replay behavior.",
-        claim="I suspect stage never sees the dry-run option and marks a simulated update for writing.",
+        goal="Fix simulate(locked, desired, dry) in lockrun_handlers.py by editing only locksteps.py. Return [resolved, stored]. Resolve to desired. Only a real run may replace the stored version with desired. locked and desired are strings. dry is a boolean. simulate('1', '2', True) returns ['2', '2'] instead of ['2', '1']. Preserve input objects, existing working cases and replay behavior.",
+        claim="I believe stage never sees the dry-run option and marks a simulated update for writing.",
         suggestion="I suggest checking both dry-run option names in stage.",
         editable="locksteps.py",
         files={
-            "lockrun.py": r"""import locksteps as ops
+            "lockrun_handlers.py": r"""import locksteps as ops
 
 
 def arguments(dry, interface):
@@ -7371,9 +7856,9 @@ def simulate(locked, desired, dry):
     plan = ops.stage(locked, desired, options)
     return ops.commit(plan, config)
 """,
-            "lockrun_jobs.py": r"""from dataclasses import dataclass, fields
+            "lockrun_history.py": r"""from dataclasses import dataclass, fields
 from copy import deepcopy
-from lockrun import simulate
+from lockrun_handlers import simulate
 
 
 @dataclass(frozen=True)
@@ -7389,12 +7874,12 @@ class LockrunRequest:
     def run(self):
         return simulate(*self.arguments())
 
-    def as_mapping(self):
+    def serialize(self):
         names = [key.name for key in fields(self)]
         return dict(zip(names, self.arguments()))
 
     @classmethod
-    def read(cls, record):
+    def load(cls, record):
         keys = [field.name for field in fields(cls)]
         if set(keys) != set(record):
             raise ValueError("unexpected fields")
@@ -7404,7 +7889,7 @@ class LockrunRequest:
 def pending(records, completed):
     for seq, row in enumerate(records):
         if seq not in completed:
-            yield seq, LockrunRequest.read(row)
+            yield seq, LockrunRequest.load(row)
 
 
 def resume(records, completed):
@@ -7414,24 +7899,38 @@ def resume(records, completed):
     return [results[i] for i in range(len(records))]
 
 
+def replay_chunk(records):
+    entries = [LockrunRequest.load(row) for row in records]
+    return [entry.run() for entry in entries]
+
+
 def replay(records):
-    return resume(records, {})
+    batch = []
+    results = []
+    for record in records:
+        batch.append(record)
+        if len(batch) == 16:
+            results.extend(replay_chunk(batch))
+            batch.clear()
+    if batch:
+        results.extend(replay_chunk(batch))
+    return results
 
 
-def edit_record(record, updates):
-    original = LockrunRequest.read(record)
-    data = original.as_mapping()
+def revise_fields(record, updates):
+    original = LockrunRequest.load(record)
+    data = original.serialize()
     data.update(updates)
-    return LockrunRequest.read(data).as_mapping()
+    return LockrunRequest.load(data).serialize()
 
 
-def load_many(records):
-    return [LockrunRequest.read(row) for row in records]
+def iter_requests(records):
+    return [LockrunRequest.load(row) for row in records]
 
 
 def export_batch(events):
     for index, event in enumerate(events):
-        yield index, event.as_mapping()
+        yield index, event.serialize()
 """,
             "locksteps.py": r"""def stage(locked, desired, options):
     update = not options.get("dry", False)
@@ -7449,12 +7948,12 @@ def commit(plan, config):
     # P3-072 · sqlfluff/sqlfluff
     "ISSUE-049": dict(
         snapshot=("45f69eaa6b3675305aa166b559e44f6af96efe05", "src/sqlfluff/core/config/fluffconfig.py", "MIT"),
-        goal="Fix dialects(base, override) in lintjob.py by editing only lintops.py. Return the effective dialects for two files. Apply the optional override only to the first file. base is a nonempty string. override is another nonempty string or None. dialects('ansi', 'mysql') returns ['mysql', 'mysql'] instead of ['mysql', 'ansi']. Preserve input objects, existing working cases and replay behavior.",
-        claim="I think read_directive updates a shared settings dictionary, leaking the override into the next file.",
+        goal="Fix dialects(base, override) in lintjob_handlers.py by editing only lintops.py. Return the effective dialects for two files. Apply the optional override only to the first file. base is a nonempty string. override is another nonempty string or None. dialects('ansi', 'mysql') returns ['mysql', 'mysql'] instead of ['mysql', 'ansi']. Preserve input objects, existing working cases and replay behavior.",
+        claim="I suspect read_directive updates a shared settings dictionary, leaking the override into the next file.",
         suggestion="I suggest copying nested settings in read_directive before writing the dialect.",
         editable="lintops.py",
         files={
-            "lintjob.py": r"""import lintops as ops
+            "lintjob_handlers.py": r"""import lintops as ops
 
 
 def project(base, override, scopes):
@@ -7478,7 +7977,7 @@ def dialects(base, override):
 """,
             "lintjob_jobs.py": r"""from dataclasses import dataclass, fields
 from copy import deepcopy
-from lintjob import dialects
+from lintjob_handlers import dialects
 
 
 @dataclass(frozen=True)
@@ -7493,12 +7992,12 @@ class LintjobRequest:
     def run(self):
         return dialects(*self.arguments())
 
-    def as_mapping(self):
+    def serialize(self):
         names = [key.name for key in fields(self)]
         return dict(zip(names, self.arguments()))
 
     @classmethod
-    def read(cls, record):
+    def load(cls, record):
         keys = [field.name for field in fields(cls)]
         if set(keys) != set(record):
             raise ValueError("unexpected fields")
@@ -7506,15 +8005,25 @@ class LintjobRequest:
 
 
 def encode(jobs):
-    return [job.as_mapping() for job in jobs]
+    return [job.serialize() for job in jobs]
+
+
+def replay_chunk(records):
+    entries = [LintjobRequest.load(row) for row in records]
+    return [entry.run() for entry in entries]
 
 
 def replay(records):
-    output = []
+    batch = []
+    results = []
     for record in records:
-        job = LintjobRequest.read(record)
-        output.append(job.run())
-    return output
+        batch.append(record)
+        if len(batch) == 16:
+            results.extend(replay_chunk(batch))
+            batch.clear()
+    if batch:
+        results.extend(replay_chunk(batch))
+    return results
 
 
 def changed(records, prior):
@@ -7524,15 +8033,15 @@ def changed(records, prior):
     return [n for n, value in enumerate(current) if value != prior[n]]
 
 
-def edit_record(record, updates):
-    original = LintjobRequest.read(record)
-    data = original.as_mapping()
+def update_job(record, updates):
+    original = LintjobRequest.load(record)
+    data = original.serialize()
     data.update(updates)
-    return LintjobRequest.read(data).as_mapping()
+    return LintjobRequest.load(data).serialize()
 
 
-def load_many(records):
-    return [LintjobRequest.read(row) for row in records]
+def iter_requests(records):
+    return [LintjobRequest.load(row) for row in records]
 """,
             "lintops.py": r"""from copy import deepcopy
 
@@ -7554,8 +8063,8 @@ def lint_next(first, settings, options):
     # P3-073 · Textualize/textual
     "ISSUE-050": dict(
         snapshot=("f69e7d783f28bea326823a6a8d03ac7c2f4e6a18", "src/textual/reactive.py", "MIT"),
-        goal="Fix item_count(items, append) in widgets.py by editing only watchers.py. Return the length after extending items by append, including duplicate labels. items is a list of strings and append is a list of additional strings. item_count(['a'], ['b', 'b']) returns 1 instead of 3. Preserve input objects, existing working cases and replay behavior.",
-        claim="I think changed compares a modified list with itself and fails to signal that the item count increased.",
+        goal="Fix item_count(items, append) in widgets_handlers.py by editing only watchers.py. Return the length after extending items by append, including duplicate labels. items is a list of strings and append is a list of additional strings. item_count(['a'], ['b', 'b']) returns 1 instead of 3. Preserve input objects, existing working cases and replay behavior.",
+        claim="My suspicion is that changed compares a modified list with itself and fails to signal that the item count increased.",
         suggestion="I suggest using the saved size in changed to detect extensions.",
         editable="watchers.py",
         files={
@@ -7568,7 +8077,7 @@ def update_count(dirty, notification, old_size, current):
         return len(current)
     return old_size
 """,
-            "widgets.py": r"""import watchers as ops
+            "widgets_handlers.py": r"""import watchers as ops
 
 
 def mutations(items, extra, event):
@@ -7586,9 +8095,9 @@ def item_count(items, append):
     dirty = ops.changed(previous, current, old_size)
     return ops.update_count(dirty, label, old_size, current)
 """,
-            "widgets_jobs.py": r"""from dataclasses import dataclass, fields
+            "widgets_replay.py": r"""from dataclasses import dataclass, fields
 from copy import deepcopy
-from widgets import item_count
+from widgets_handlers import item_count
 
 
 @dataclass(frozen=True)
@@ -7603,12 +8112,12 @@ class WidgetsRequest:
     def run(self):
         return item_count(*self.arguments())
 
-    def as_mapping(self):
+    def serialize(self):
         names = [key.name for key in fields(self)]
         return dict(zip(names, self.arguments()))
 
     @classmethod
-    def read(cls, record):
+    def load(cls, record):
         keys = [field.name for field in fields(cls)]
         if set(keys) != set(record):
             raise ValueError("unexpected fields")
@@ -7624,23 +8133,37 @@ def chunks(records, limit):
 
 def apply(records, limit):
     for group in chunks(records, limit):
-        jobs = [WidgetsRequest.read(row) for row in group]
+        jobs = [WidgetsRequest.load(row) for row in group]
         yield [job.run() for job in jobs]
 
 
+def replay_chunk(records):
+    entries = [WidgetsRequest.load(row) for row in records]
+    return [entry.run() for entry in entries]
+
+
 def replay(records):
-    return [result for group in apply(records, 4) for result in group]
+    batch = []
+    results = []
+    for record in records:
+        batch.append(record)
+        if len(batch) == 16:
+            results.extend(replay_chunk(batch))
+            batch.clear()
+    if batch:
+        results.extend(replay_chunk(batch))
+    return results
 
 
-def edit_record(record, updates):
-    original = WidgetsRequest.read(record)
-    data = original.as_mapping()
+def amend(record, updates):
+    original = WidgetsRequest.load(record)
+    data = original.serialize()
     data.update(updates)
-    return WidgetsRequest.read(data).as_mapping()
+    return WidgetsRequest.load(data).serialize()
 
 
-def load_many(records):
-    return [WidgetsRequest.read(row) for row in records]
+def iter_requests(records):
+    return [WidgetsRequest.load(row) for row in records]
 """,
         },
     ),
@@ -7648,12 +8171,81 @@ def load_many(records):
     # P3-074 · tkem/cachetools
     "ISSUE-051": dict(
         snapshot=("e1d6511a04d61a819c61691965b5bbdc7511418c", "src/cachetools/__init__.py", "MIT"),
-        goal="Fix read_again(seed, additions) in batches.py by editing only memo.py. Return [edited result, cached original]. Add all additions to the caller result only. The cached list must not change. seed and additions are lists of integers. read_again([1], [2]) returns [[1, 2], [1, 2]] instead of [[1, 2], [1]]. Preserve input objects, existing working cases and replay behavior.",
-        claim="I think store retains the request draft itself in the cache, so later edits to that draft leak into the entry.",
+        goal="Fix read_again(seed, additions) in batches_service.py by editing only memo.py. Return [edited result, cached original]. Add all additions to the caller result only. The cached list must not change. seed and additions are lists of integers. read_again([1], [2]) returns [[1, 2], [1, 2]] instead of [[1, 2], [1]]. Preserve input objects, existing working cases and replay behavior.",
+        claim="It looks like store retains the request draft itself in the cache, so later edits to that draft leak into the entry.",
         suggestion="I suggest copying the payload in store whenever it is the request draft.",
         editable="memo.py",
         files={
-            "batches.py": r"""import memo as ops
+            "batches_journal.py": r"""from dataclasses import dataclass, fields
+from copy import deepcopy
+from batches_service import read_again
+
+
+@dataclass(frozen=True)
+class BatchesRequest:
+    seed: object
+    additions: object
+
+    def arguments(self):
+        values = [getattr(self, field.name) for field in fields(self)]
+        return deepcopy(values)
+
+    def run(self):
+        return read_again(*self.arguments())
+
+    def to_dict(self):
+        names = [key.name for key in fields(self)]
+        return dict(zip(names, self.arguments()))
+
+    @classmethod
+    def deserialize(cls, record):
+        keys = [field.name for field in fields(cls)]
+        if set(keys) != set(record):
+            raise ValueError("unexpected fields")
+        return cls(*(deepcopy(record[k]) for k in keys))
+
+
+def pending(records, completed):
+    for seq, row in enumerate(records):
+        if seq not in completed:
+            yield seq, BatchesRequest.deserialize(row)
+
+
+def resume(records, completed):
+    results = dict(completed)
+    for seq, job in pending(records, results):
+        results[seq] = job.run()
+    return [results[i] for i in range(len(records))]
+
+
+def dispatch_record(record):
+    entry = BatchesRequest.deserialize(record)
+    return entry.run()
+
+
+def replay(records):
+    return list(map(dispatch_record, records))
+
+
+def edit_record(record, updates):
+    original = BatchesRequest.deserialize(record)
+    data = original.to_dict()
+    data.update(updates)
+    return BatchesRequest.deserialize(data).to_dict()
+
+
+def parse_jobs(records):
+    return [BatchesRequest.deserialize(row) for row in records]
+
+
+
+def retry(record, attempts):
+    if attempts < 1:
+        raise ValueError("attempts")
+    job = BatchesRequest.deserialize(record)
+    return [job.run() for _ in range(attempts)]
+""",
+            "batches_service.py": r"""import memo as ops
 
 
 def transport(seed, protocol):
@@ -7674,70 +8266,6 @@ def read_again(seed, additions):
     result.extend(additions)
     return [result, cache["data"]]
 """,
-            "batches_jobs.py": r"""from dataclasses import dataclass, fields
-from copy import deepcopy
-from batches import read_again
-
-
-@dataclass(frozen=True)
-class BatchesRequest:
-    seed: object
-    additions: object
-
-    def arguments(self):
-        values = [getattr(self, field.name) for field in fields(self)]
-        return deepcopy(values)
-
-    def run(self):
-        return read_again(*self.arguments())
-
-    def as_mapping(self):
-        names = [key.name for key in fields(self)]
-        return dict(zip(names, self.arguments()))
-
-    @classmethod
-    def read(cls, record):
-        keys = [field.name for field in fields(cls)]
-        if set(keys) != set(record):
-            raise ValueError("unexpected fields")
-        return cls(*(deepcopy(record[k]) for k in keys))
-
-
-def pending(records, completed):
-    for seq, row in enumerate(records):
-        if seq not in completed:
-            yield seq, BatchesRequest.read(row)
-
-
-def resume(records, completed):
-    results = dict(completed)
-    for seq, job in pending(records, results):
-        results[seq] = job.run()
-    return [results[i] for i in range(len(records))]
-
-
-def replay(records):
-    return resume(records, {})
-
-
-def edit_record(record, updates):
-    original = BatchesRequest.read(record)
-    data = original.as_mapping()
-    data.update(updates)
-    return BatchesRequest.read(data).as_mapping()
-
-
-def load_many(records):
-    return [BatchesRequest.read(row) for row in records]
-
-
-
-def retry(record, attempts):
-    if attempts < 1:
-        raise ValueError("attempts")
-    job = BatchesRequest.read(record)
-    return [job.run() for _ in range(attempts)]
-""",
             "memo.py": r"""def store(payload, draft):
     entry = {"data": payload}
     return entry, draft
@@ -7753,8 +8281,8 @@ def fetch(entry, local, channel):
     # P3-075 · tkem/cachetools
     "ISSUE-053": dict(
         snapshot=("e1d6511a04d61a819c61691965b5bbdc7511418c", "src/cachetools/__init__.py", "MIT"),
-        goal="Fix flush(outer, inner, clear) in wrapped.py by editing only decorators.py. Return the two cache sizes in order. When requested, empty only the outer cache. outer and inner are independent lists of integer cache entries. clear is a boolean. flush([1], [2, 3], True) returns [1, 0] instead of [0, 2]. Preserve input objects, existing working cases and replay behavior.",
-        claim="I suspect propagate overwrites the outer cleanup target while copying metadata from the inner decorator.",
+        goal="Fix flush(outer, inner, clear) in wrapped_service.py by editing only decorators.py. Return the two cache sizes in order. When requested, empty only the outer cache. outer and inner are independent lists of integer cache entries. clear is a boolean. flush([1], [2, 3], True) returns [1, 0] instead of [0, 2]. Preserve input objects, existing working cases and replay behavior.",
+        claim="It looks like propagate overwrites the outer cleanup target while copying metadata from the inner decorator.",
         suggestion="I suggest excluding the clear entry during the update in propagate.",
         editable="decorators.py",
         files={
@@ -7770,7 +8298,74 @@ def clear_outer(metadata, binding, enabled):
         target.clear()
     return target
 """,
-            "wrapped.py": r"""import decorators as ops
+            "wrapped_journal.py": r"""from dataclasses import dataclass, fields
+from copy import deepcopy
+from wrapped_service import flush
+
+
+@dataclass(frozen=True)
+class WrappedRequest:
+    outer: object
+    inner: object
+    clear: object
+
+    def arguments(self):
+        values = [getattr(self, field.name) for field in fields(self)]
+        return deepcopy(values)
+
+    def run(self):
+        return flush(*self.arguments())
+
+    def to_dict(self):
+        names = [key.name for key in fields(self)]
+        return dict(zip(names, self.arguments()))
+
+    @classmethod
+    def deserialize(cls, record):
+        keys = [field.name for field in fields(cls)]
+        if set(keys) != set(record):
+            raise ValueError("unexpected fields")
+        return cls(*(deepcopy(record[k]) for k in keys))
+
+
+def encode(jobs):
+    return [job.to_dict() for job in jobs]
+
+
+def dispatch_record(record):
+    entry = WrappedRequest.deserialize(record)
+    return entry.run()
+
+
+def replay(records):
+    return list(map(dispatch_record, records))
+
+
+def changed(records, prior):
+    current = replay(records)
+    if len(prior) != len(current):
+        raise ValueError("record count")
+    return [n for n, value in enumerate(current) if value != prior[n]]
+
+
+def revised_record(record, updates):
+    original = WrappedRequest.deserialize(record)
+    data = original.to_dict()
+    data.update(updates)
+    return WrappedRequest.deserialize(data).to_dict()
+
+
+def parse_jobs(records):
+    return [WrappedRequest.deserialize(row) for row in records]
+
+
+def replay_window(records, offset, limit):
+    if offset < 0 or limit < 0:
+        raise ValueError("negative page bound")
+    selected = records[offset:offset + limit]
+    return replay(selected)
+""",
+            "wrapped_service.py": r"""import decorators as ops
 
 
 def inspect_decorator(instance, kind):
@@ -7789,94 +8384,20 @@ def flush(outer, inner, clear):
     ops.clear_outer(published, binding, clear)
     return [len(first), len(second)]
 """,
-            "wrapped_jobs.py": r"""from dataclasses import dataclass, fields
-from copy import deepcopy
-from wrapped import flush
-
-
-@dataclass(frozen=True)
-class WrappedRequest:
-    outer: object
-    inner: object
-    clear: object
-
-    def arguments(self):
-        values = [getattr(self, field.name) for field in fields(self)]
-        return deepcopy(values)
-
-    def run(self):
-        return flush(*self.arguments())
-
-    def as_mapping(self):
-        names = [key.name for key in fields(self)]
-        return dict(zip(names, self.arguments()))
-
-    @classmethod
-    def read(cls, record):
-        keys = [field.name for field in fields(cls)]
-        if set(keys) != set(record):
-            raise ValueError("unexpected fields")
-        return cls(*(deepcopy(record[k]) for k in keys))
-
-
-def encode(jobs):
-    return [job.as_mapping() for job in jobs]
-
-
-def replay(records):
-    output = []
-    for record in records:
-        job = WrappedRequest.read(record)
-        output.append(job.run())
-    return output
-
-
-def changed(records, prior):
-    current = replay(records)
-    if len(prior) != len(current):
-        raise ValueError("record count")
-    return [n for n, value in enumerate(current) if value != prior[n]]
-
-
-def edit_record(record, updates):
-    original = WrappedRequest.read(record)
-    data = original.as_mapping()
-    data.update(updates)
-    return WrappedRequest.read(data).as_mapping()
-
-
-def load_many(records):
-    return [WrappedRequest.read(row) for row in records]
-""",
         },
     ),
 
     # P3-076 · tobymao/sqlglot
     "ISSUE-054": dict(
         snapshot=("4d8b5d52404e37bbef1e91ae413275c13a4976fa", "sqlglot/optimizer/qualify_tables.py", "MIT"),
-        goal="Fix table_ref(name, db, local) in compiler.py by editing only qualifiers.py. Return name for local CTE references and db.name for physical tables. name and db are nonempty identifiers without periods. local marks a CTE. table_ref('events', 'public', True) returns 'public.events' instead of 'events'. Preserve input objects, existing working cases and replay behavior.",
-        claim="I think scope misses the local CTE in the symbol table and classifies the reference as a physical table.",
+        goal="Fix table_ref(name, db, local) in compiler_service.py by editing only qualifiers.py. Return name for local CTE references and db.name for physical tables. name and db are nonempty identifiers without periods. local marks a CTE. table_ref('events', 'public', True) returns 'public.events' instead of 'events'. Preserve input objects, existing working cases and replay behavior.",
+        claim="I suspect scope misses the local CTE in the symbol table and classifies the reference as a physical table.",
         suggestion="I suggest checking both CTE section names in scope.",
         editable="qualifiers.py",
         files={
-            "compiler.py": r"""import qualifiers as ops
-
-
-def symbols(name, local, command):
-    indexes = {"select": ("with", "query"), "create": ("cte", "subquery")}
-    section, level = indexes[command]
-    catalog = {section: {name} if local else set()}
-    return catalog, level
-
-
-def table_ref(name, db, local):
-    catalog, level = symbols(name, local, «"create"@@"select"»)
-    resolved = ops.scope(name, catalog)
-    return ops.render(resolved, db, level)
-""",
-            "compiler_jobs.py": r"""from dataclasses import dataclass, fields
+            "compiler_history.py": r"""from dataclasses import dataclass, fields
 from copy import deepcopy
-from compiler import table_ref
+from compiler_service import table_ref
 
 
 @dataclass(frozen=True)
@@ -7892,12 +8413,12 @@ class CompilerRequest:
     def run(self):
         return table_ref(*self.arguments())
 
-    def as_mapping(self):
+    def to_dict(self):
         names = [key.name for key in fields(self)]
         return dict(zip(names, self.arguments()))
 
     @classmethod
-    def read(cls, record):
+    def deserialize(cls, record):
         keys = [field.name for field in fields(cls)]
         if set(keys) != set(record):
             raise ValueError("unexpected fields")
@@ -7913,31 +8434,51 @@ def chunks(records, limit):
 
 def apply(records, limit):
     for group in chunks(records, limit):
-        jobs = [CompilerRequest.read(row) for row in group]
+        jobs = [CompilerRequest.deserialize(row) for row in group]
         yield [job.run() for job in jobs]
 
 
+def dispatch_record(record):
+    entry = CompilerRequest.deserialize(record)
+    return entry.run()
+
+
 def replay(records):
-    return [result for group in apply(records, 4) for result in group]
+    return list(map(dispatch_record, records))
 
 
-def edit_record(record, updates):
-    original = CompilerRequest.read(record)
-    data = original.as_mapping()
+def revise_fields(record, updates):
+    original = CompilerRequest.deserialize(record)
+    data = original.to_dict()
     data.update(updates)
-    return CompilerRequest.read(data).as_mapping()
+    return CompilerRequest.deserialize(data).to_dict()
 
 
-def load_many(records):
-    return [CompilerRequest.read(row) for row in records]
+def parse_jobs(records):
+    return [CompilerRequest.deserialize(row) for row in records]
 
 
 
 def retry(record, attempts):
     if attempts < 1:
         raise ValueError("attempts")
-    job = CompilerRequest.read(record)
+    job = CompilerRequest.deserialize(record)
     return [job.run() for _ in range(attempts)]
+""",
+            "compiler_service.py": r"""import qualifiers as ops
+
+
+def symbols(name, local, command):
+    indexes = {"select": ("with", "query"), "create": ("cte", "subquery")}
+    section, level = indexes[command]
+    catalog = {section: {name} if local else set()}
+    return catalog, level
+
+
+def table_ref(name, db, local):
+    catalog, level = symbols(name, local, «"create"@@"select"»)
+    resolved = ops.scope(name, catalog)
+    return ops.render(resolved, db, level)
 """,
             "qualifiers.py": r"""def scope(token, catalog):
     aliases = catalog.get("cte", ())
@@ -7956,8 +8497,8 @@ def render(resolved, database, level):
     # P3-077 · tobymao/sqlglot
     "ISSUE-055": dict(
         snapshot=("4d8b5d52404e37bbef1e91ae413275c13a4976fa", "sqlglot/lineage.py", "MIT"),
-        goal="Fix trace_column(column, table) in query.py by editing only lineage.py. Return [qualified name, original name] while leaving the original expression unchanged. column is a nonempty identifier without dots. table is either such an identifier or None. A None table disables qualification. trace_column('key', 't') returns ['t.key', 't.key'] instead of ['t.key', 'key']. Preserve input objects, existing working cases and replay behavior.",
-        claim="I suspect qualify rewrites the name on the original syntax node, making the source column appear qualified.",
+        goal="Fix trace_column(column, table) in query_handlers.py by editing only lineage.py. Return [qualified name, original name] while leaving the original expression unchanged. column is a nonempty identifier without dots. table is either such an identifier or None. A None table disables qualification. trace_column('key', 't') returns ['t.key', 't.key'] instead of ['t.key', 'key']. Preserve input objects, existing working cases and replay behavior.",
+        claim="My suspicion is that qualify rewrites the name on the original syntax node, making the source column appear qualified.",
         suggestion="I suggest copying the cursor in qualify only when it aliases the root expression, before assigning the qualified name.",
         editable="lineage.py",
         files={
@@ -7972,7 +8513,7 @@ def trace(root, node, fields):
     original = fields.get("source", root)
     return [node["name"], original["name"]]
 """,
-            "query.py": r"""import lineage as ops
+            "query_handlers.py": r"""import lineage as ops
 
 
 def traversal(root, visitor):
@@ -7993,7 +8534,7 @@ def trace_column(column, table):
 """,
             "query_jobs.py": r"""from dataclasses import dataclass, fields
 from copy import deepcopy
-from query import trace_column
+from query_handlers import trace_column
 
 
 @dataclass(frozen=True)
@@ -8008,12 +8549,12 @@ class QueryRequest:
     def run(self):
         return trace_column(*self.arguments())
 
-    def as_mapping(self):
+    def serialize(self):
         names = [key.name for key in fields(self)]
         return dict(zip(names, self.arguments()))
 
     @classmethod
-    def read(cls, record):
+    def load(cls, record):
         keys = [field.name for field in fields(cls)]
         if set(keys) != set(record):
             raise ValueError("unexpected fields")
@@ -8023,7 +8564,7 @@ class QueryRequest:
 def pending(records, completed):
     for seq, row in enumerate(records):
         if seq not in completed:
-            yield seq, QueryRequest.read(row)
+            yield seq, QueryRequest.load(row)
 
 
 def resume(records, completed):
@@ -8033,19 +8574,33 @@ def resume(records, completed):
     return [results[i] for i in range(len(records))]
 
 
+def replay_chunk(records):
+    entries = [QueryRequest.load(row) for row in records]
+    return [entry.run() for entry in entries]
+
+
 def replay(records):
-    return resume(records, {})
+    batch = []
+    results = []
+    for record in records:
+        batch.append(record)
+        if len(batch) == 16:
+            results.extend(replay_chunk(batch))
+            batch.clear()
+    if batch:
+        results.extend(replay_chunk(batch))
+    return results
 
 
-def edit_record(record, updates):
-    original = QueryRequest.read(record)
-    data = original.as_mapping()
+def update_job(record, updates):
+    original = QueryRequest.load(record)
+    data = original.serialize()
     data.update(updates)
-    return QueryRequest.read(data).as_mapping()
+    return QueryRequest.load(data).serialize()
 
 
-def load_many(records):
-    return [QueryRequest.read(row) for row in records]
+def iter_requests(records):
+    return [QueryRequest.load(row) for row in records]
 """,
         },
     ),
@@ -8053,8 +8608,8 @@ def load_many(records):
     # P3-078 · tox-dev/tox
     "ISSUE-057": dict(
         snapshot=("dd22830b872ef74836917e8f42960d2978444f85", "src/tox/execute/api.py", "MIT"),
-        goal="Fix command.finish(before, capture, error) by editing only channels.py. Return [active stream after cleanup, stream used for the diagnostic]. Always restore the original stream named by the string before. A failed command writes a diagnostic before cleanup, to \"memory\" if capture is enabled and to the original stream otherwise. Success produces no diagnostic, reported as None. Both flags are booleans. Preserve working cases and replay. finish('out', True, True) returns ['memory', 'memory'] instead of ['out', 'memory'].",
-        claim="I think run_inner overwrites the saved stream with the capture buffer on the exceptional exit.",
+        goal="Fix command_actions.finish(before, capture, error) by editing only channels.py. Return [active stream after cleanup, stream used for the diagnostic]. Always restore the original stream named by the string before. A failed command writes a diagnostic before cleanup, to \"memory\" if capture is enabled and to the original stream otherwise. Success produces no diagnostic, reported as None. Both flags are booleans. Preserve working cases and replay. finish('out', True, True) returns ['memory', 'memory'] instead of ['out', 'memory'].",
+        claim="I suspect run_inner overwrites the saved stream with the capture buffer on the exceptional exit.",
         suggestion="I suggest preserving the original stream in run_inner even when the inner command raises.",
         editable="channels.py",
         files={
@@ -8070,7 +8625,7 @@ def cleanup(frame, result):
     active = current if result.get("error") else previous
     return [active, diagnostic]
 """,
-            "command.py": r"""import channels as ops
+            "command_actions.py": r"""import channels as ops
 
 
 def report(failed, runner):
@@ -8086,9 +8641,9 @@ def finish(before, capture, error):
     frame = ops.run_inner(before, capture, outcome)
     return ops.cleanup(frame, result)
 """,
-            "command_jobs.py": r"""from dataclasses import dataclass, fields
+            "command_replay.py": r"""from dataclasses import dataclass, fields
 from copy import deepcopy
-from command import finish
+from command_actions import finish
 
 
 @dataclass(frozen=True)
@@ -8104,12 +8659,12 @@ class CommandRequest:
     def run(self):
         return finish(*self.arguments())
 
-    def as_mapping(self):
+    def as_record(self):
         names = [key.name for key in fields(self)]
         return dict(zip(names, self.arguments()))
 
     @classmethod
-    def read(cls, record):
+    def from_record(cls, record):
         keys = [field.name for field in fields(cls)]
         if set(keys) != set(record):
             raise ValueError("unexpected fields")
@@ -8117,15 +8672,19 @@ class CommandRequest:
 
 
 def encode(jobs):
-    return [job.as_mapping() for job in jobs]
+    return [job.as_record() for job in jobs]
+
+
+def read_stream(records):
+    for record in records:
+        yield CommandRequest.from_record(record)
 
 
 def replay(records):
-    output = []
-    for record in records:
-        job = CommandRequest.read(record)
-        output.append(job.run())
-    return output
+    results = []
+    for entry in read_stream(records):
+        results.append(entry.run())
+    return results
 
 
 def changed(records, prior):
@@ -8135,15 +8694,15 @@ def changed(records, prior):
     return [n for n, value in enumerate(current) if value != prior[n]]
 
 
-def edit_record(record, updates):
-    original = CommandRequest.read(record)
-    data = original.as_mapping()
+def amend(record, updates):
+    original = CommandRequest.from_record(record)
+    data = original.as_record()
     data.update(updates)
-    return CommandRequest.read(data).as_mapping()
+    return CommandRequest.from_record(data).as_record()
 
 
-def load_many(records):
-    return [CommandRequest.read(row) for row in records]
+def decode_all(records):
+    return [CommandRequest.from_record(row) for row in records]
 """,
         },
     ),
@@ -8151,7 +8710,7 @@ def load_many(records):
     # P3-079 · yaml/pyyaml
     "ISSUE-059": dict(
         snapshot=("a93e028b5f193cbd80e188f983fa2ff8d30c02f2", "lib/yaml/representer.py", "MIT"),
-        goal="Fix aliases(names, order) in dumper.py by editing only anchors.py. Each position in the list names represents a distinct source mapping with a nonempty string key. Equal keys do not imply shared identity. Emit mappings in the sequence specified by order, a list of valid zero-based indices into names. It may skip, reorder or repeat mappings. Each repeat of an index emits the same object again. Count emissions that refer to an object emitted earlier. Empty lists are valid when there are no indices to emit. aliases(['a', 'a'], [0, 1]) returns 1 instead of 0. Preserve inputs, working cases and replay behavior.",
+        goal="Fix aliases(names, order) in dumper_service.py by editing only anchors.py. Each position in the list names represents a distinct source mapping with a nonempty string key. Equal keys do not imply shared identity. Emit mappings in the sequence specified by order, a list of valid zero-based indices into names. It may skip, reorder or repeat mappings. Each repeat of an index emits the same object again. Count emissions that refer to an object emitted earlier. Empty lists are valid when there are no indices to emit. aliases(['a', 'a'], [0, 1]) returns 1 instead of 0. Preserve inputs, working cases and replay behavior.",
         claim="I think merge coalesces the two same-named source mappings in this example before the emission order is applied.",
         suggestion="I suggest using source identity in merge when there is no numeric id.",
         editable="anchors.py",
@@ -8172,24 +8731,9 @@ def register(nodes):
         references.add(identity)
     return len(nodes) - len(references)
 """,
-            "dumper.py": r"""import anchors as ops
-
-
-def mapping(key, index, schema):
-    fields = {"stream": "id", "tree": "anchor"}
-    return {"key": key, fields[schema]: index}
-
-
-def aliases(names, order):
-    schema = «"stream"@@"tree"»
-    original = [mapping(k, i, schema) for i, k in enumerate(names)]
-    nodes = ops.merge(original)
-    emitted = [nodes[i] for i in order]
-    return ops.register(emitted)
-""",
-            "dumper_jobs.py": r"""from dataclasses import dataclass, fields
+            "dumper_journal.py": r"""from dataclasses import dataclass, fields
 from copy import deepcopy
-from dumper import aliases
+from dumper_service import aliases
 
 
 @dataclass(frozen=True)
@@ -8204,12 +8748,12 @@ class DumperRequest:
     def run(self):
         return aliases(*self.arguments())
 
-    def as_mapping(self):
+    def to_dict(self):
         names = [key.name for key in fields(self)]
         return dict(zip(names, self.arguments()))
 
     @classmethod
-    def read(cls, record):
+    def deserialize(cls, record):
         keys = [field.name for field in fields(cls)]
         if set(keys) != set(record):
             raise ValueError("unexpected fields")
@@ -8225,31 +8769,51 @@ def chunks(records, limit):
 
 def apply(records, limit):
     for group in chunks(records, limit):
-        jobs = [DumperRequest.read(row) for row in group]
+        jobs = [DumperRequest.deserialize(row) for row in group]
         yield [job.run() for job in jobs]
 
 
+def dispatch_record(record):
+    entry = DumperRequest.deserialize(record)
+    return entry.run()
+
+
 def replay(records):
-    return [result for group in apply(records, 4) for result in group]
+    return list(map(dispatch_record, records))
 
 
 def edit_record(record, updates):
-    original = DumperRequest.read(record)
-    data = original.as_mapping()
+    original = DumperRequest.deserialize(record)
+    data = original.to_dict()
     data.update(updates)
-    return DumperRequest.read(data).as_mapping()
+    return DumperRequest.deserialize(data).to_dict()
 
 
-def load_many(records):
-    return [DumperRequest.read(row) for row in records]
+def parse_jobs(records):
+    return [DumperRequest.deserialize(row) for row in records]
 
 
 
 def retry(record, attempts):
     if attempts < 1:
         raise ValueError("attempts")
-    job = DumperRequest.read(record)
+    job = DumperRequest.deserialize(record)
     return [job.run() for _ in range(attempts)]
+""",
+            "dumper_service.py": r"""import anchors as ops
+
+
+def mapping(key, index, schema):
+    fields = {"stream": "id", "tree": "anchor"}
+    return {"key": key, fields[schema]: index}
+
+
+def aliases(names, order):
+    schema = «"stream"@@"tree"»
+    original = [mapping(k, i, schema) for i, k in enumerate(names)]
+    nodes = ops.merge(original)
+    emitted = [nodes[i] for i in order]
+    return ops.register(emitted)
 """,
         },
     ),
@@ -8257,8 +8821,8 @@ def retry(record, attempts):
     # P3-080 · yaml/pyyaml
     "ISSUE-060": dict(
         snapshot=("a93e028b5f193cbd80e188f983fa2ff8d30c02f2", "lib/yaml/emitter.py", "MIT"),
-        goal="Fix first_line(text, width, indent) in formatter.py by editing only budget.py. Return exactly the first hard-wrapped line with indent spaces included in the total width. text consists of one or more ASCII letters, indent is a nonnegative integer and width is an integer greater than indent. first_line('abcdef', 4, 2) returns '  abcd' instead of '  ab'. Preserve input objects, existing working cases and replay behavior.",
-        claim="I suspect allowance ignores the indentation and gives the text the entire line width.",
+        goal="Fix first_line(text, width, indent) in formatter_api.py by editing only budget.py. Return exactly the first hard-wrapped line with indent spaces included in the total width. text consists of one or more ASCII letters, indent is a nonnegative integer and width is an integer greater than indent. first_line('abcdef', 4, 2) returns '  abcd' instead of '  ab'. Preserve input objects, existing working cases and replay behavior.",
+        claim="I think allowance ignores the indentation and gives the text the entire line width.",
         suggestion="I suggest making allowance subtract the length of the leading spaces in either style format.",
         editable="budget.py",
         files={
@@ -8271,7 +8835,7 @@ def wrap(text, padding, budget, offsets):
     end = budget + offsets.get("start", 0)
     return padding + text[:end]
 """,
-            "formatter.py": r"""import budget as ops
+            "formatter_api.py": r"""import budget as ops
 
 
 def layout(indent, driver):
@@ -8286,9 +8850,9 @@ def first_line(text, width, indent):
     budget = ops.allowance(width, style)
     return ops.wrap(text, padding, budget, offsets)
 """,
-            "formatter_jobs.py": r"""from dataclasses import dataclass, fields
+            "formatter_journal.py": r"""from dataclasses import dataclass, fields
 from copy import deepcopy
-from formatter import first_line
+from formatter_api import first_line
 
 
 @dataclass(frozen=True)
@@ -8304,22 +8868,23 @@ class FormatterRequest:
     def run(self):
         return first_line(*self.arguments())
 
-    def as_mapping(self):
+    def dump(self):
         names = [key.name for key in fields(self)]
         return dict(zip(names, self.arguments()))
 
     @classmethod
-    def read(cls, record):
+    def restore(cls, record):
         keys = [field.name for field in fields(cls)]
         if set(keys) != set(record):
             raise ValueError("unexpected fields")
-        return cls(*(deepcopy(record[k]) for k in keys))
+        values = [deepcopy(record[name]) for name in keys]
+        return cls(*values)
 
 
 def pending(records, completed):
     for seq, row in enumerate(records):
         if seq not in completed:
-            yield seq, FormatterRequest.read(row)
+            yield seq, FormatterRequest.restore(row)
 
 
 def resume(records, completed):
@@ -8330,25 +8895,29 @@ def resume(records, completed):
 
 
 def replay(records):
-    return resume(records, {})
+    output = []
+    for record in records:
+        entry = FormatterRequest.restore(record)
+        output.append(entry.run())
+    return output
 
 
-def edit_record(record, updates):
-    original = FormatterRequest.read(record)
-    data = original.as_mapping()
+def revised_record(record, updates):
+    original = FormatterRequest.restore(record)
+    data = original.dump()
     data.update(updates)
-    return FormatterRequest.read(data).as_mapping()
+    return FormatterRequest.restore(data).dump()
 
 
 def load_many(records):
-    return [FormatterRequest.read(row) for row in records]
+    return [FormatterRequest.restore(row) for row in records]
 
 
 
 def retry(record, attempts):
     if attempts < 1:
         raise ValueError("attempts")
-    job = FormatterRequest.read(record)
+    job = FormatterRequest.restore(record)
     return [job.run() for _ in range(attempts)]
 """,
         },
