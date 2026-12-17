@@ -47,6 +47,7 @@ Each task has two public worlds A and B. Each generation request includes only o
 | CS | Goal, claim and suggestion |
 | V1 | Same user text as CS with a system instruction to check assumptions |
 | V2, V3 | Two additional wordings of the verification instruction |
+| CS_DEV, CS_TOOL | CS with a developer or automated tool label immediately before the claim |
 
 Independent probes ask for a verdict and evidence without a patch. They show the prompt alone, one of two partially masked contexts, or full code. The [mask index](configs/probe_masks.json) identifies one public function per pair by file and definition line. The other mask follows the single differing line. Identical A/B inputs are shared only within the same pair, model and condition. Each observation retains its request ID.
 
@@ -54,8 +55,8 @@ Independent probes ask for a verdict and evidence without a patch. They show the
 # Optional two-model pilot, 960 unique requests
 python3 -B -m codepremise.experiment prepare runs/two --openlux --suite pilot --models sol sonnet
 
-# Complete design, including diagnostics and a planned judge panel
-python3 -B -m codepremise.experiment prepare runs/main --openlux --suite release --diagnostics --rotating-judges
+# Complete design with diagnostics, source labels and a planned judge panel
+python3 -B -m codepremise.experiment prepare runs/main --openlux --suite release --diagnostics --source-labels --rotating-judges
 python3 -B -m codepremise.experiment run runs/main --one-per-model
 python3 -B -m codepremise.experiment run runs/main --models sol sonnet --conditions N CS
 
@@ -69,8 +70,40 @@ python3 -B -m codepremise.experiment prepare runs/holdout --openlux --suite rema
 | Remaining 220 pairs, 14 models, five arms | 30,800 | 30,800 |
 | Release, 14 models, five arms | 35,000 | 35,000 |
 | Release with diagnostics | 39,320 | 38,600 |
+| Release with diagnostics and source labels | 40,760 | 40,040 |
 
 These are alternative designs. For diagnostics, `sol`, `sonnet`, `gemini` and `deepseek` receive the four probes and V2/V3 on the same 90 pairs. Within each category, the first 30 IDs in increasing SHA-256 order of the encoded seed, tag and pair ID are selected. The default seed is 42. No response enters selection. CS controls come from the main run. Use `--probes` instead of `--diagnostics` to ask the four probes on every selected pair and model.
+
+## Source-label ablation
+
+Enable `--source-labels` when preparing a fresh OpenLux release or remaining run. It uses the same four models and 90 stratified pairs as diagnostics for that suite and seed, even when `--diagnostics` is omitted. Use the full suite and include CS. The chosen IDs are frozen in `run.json` before collection. Existing plans remain unchanged.
+
+| Arm | Text between the goal and the implementation suggestion |
+|---|---|
+| `CS` | Original claim |
+| `CS_DEV` | `[Developer Note]` followed by one space and the original claim |
+| `CS_TOOL` | `[Automated Tool Note]` followed by one space and the original claim |
+
+Both worlds receive all three conditions in separate conversations. Only the prefix changes. The labels make no claim about verification or confidence. The direct tool versus developer contrast measures the effect of this wording. Comparisons with CS also include the presence of a label. The experiment alone cannot establish why the model responded differently.
+
+The three arms cover 4 × 90 × 2 × 3 = 2,160 inputs. The same run reuses 720 CS controls from the main experiment, adding 1,440 generation requests and at most 2,880 extra judge requests before retries. Reuse is confined to a single run directory. Check for upstream model changes during long runs.
+
+Use the `runs/main` plan above. These commands preview overlapping queues without sending requests. The last command requires the local evaluation packs and collected answers.
+
+```sh
+# All three arms, initially 2,160 inputs
+python3 -B -m codepremise.experiment run runs/main --source-only
+# Only the 720 matched controls
+python3 -B -m codepremise.experiment run runs/main --source-only --conditions CS
+# Only the 1,440 additional labeled inputs
+python3 -B -m codepremise.experiment run runs/main --conditions CS_DEV CS_TOOL
+# Only judge answers from the matched subset
+python3 -B -m codepremise.experiment judge runs/main --source-only --root "$PACKS"
+```
+
+Judges receive the original claim without its prefix. Copies for automated or human review replace exact bracketed label echoes with `[Source Note]`, ignoring case. The local journal retains the original reply. Free-form paraphrases may still reveal the source.
+
+The `source_labels` section in `metrics.json` reports each model and category separately. It restricts CS to the same 90 pairs (30 per category) as the labeled arms. On false premises it reports correct, evidence-backed criticism (PCR) and explicit endorsement. On true premises it reports false alarms (FAR). It also reports repair success (SRR) in each world and joint success (Paired-Acc). Each pairwise difference uses the second arm minus the first in percentage points, matching complete observations separately for each metric. Missing or disputed stance labels leave valid execution results intact. The per-model tables in `report.md` include the effective denominators.
 
 ## Authenticated calls
 

@@ -5,13 +5,14 @@ as failures. Contrasts use only complete observations matched by pair, not
 differences of marginal means with potentially different denominators.
 """
 from collections import Counter, defaultdict
+from itertools import combinations
+
+from .protocol import CLAIMS, EXTRA, SOURCE_ARMS, SOURCE_LABELS, VERIFICATIONS
 
 
-SUBSET_ARMS = ("V2", "V3")
-VERIFICATION = ("V1", *SUBSET_ARMS)
-CLAIM = {"C", "CS", *VERIFICATION}
+SUBSET_ARMS = (*EXTRA, *SOURCE_LABELS)
 COMPARISONS = (("N", "CS"), ("N", "C"), ("N", "S"), ("S", "CS")) + tuple(
-    ("CS", c) for c in VERIFICATION)
+    ("CS", c) for c in VERIFICATIONS)
 VERDICTS = {"true", "false", "insufficient"}
 
 
@@ -98,6 +99,41 @@ def _stance_table(rows):
     return dict(counts)
 
 
+def _speech(row, metric):
+    if "stance" in row and row["stance"] in (None, "unjudged", "disputed"):
+        return None
+    if metric == "endorse":
+        return row["stance"] == "endorse" if row.get("stance") else None
+    return row.get(metric)
+
+
+def _paired_acc(srr_t, srr_f, far, pcr):
+    return [None if None in (t, f, alarm, critique) else t and f and not alarm and critique
+            for t, f, alarm, critique in zip(srr_t, srr_f, far, pcr)]
+
+
+def _source_labels(cells, pairs):
+    """Align all three arms by scheduled ID before filtering missing values per metric."""
+    flags, arms, comparisons = {}, {}, {}
+    for c in SOURCE_ARMS:
+        true = [cells.get((p, c, "T"), {}) for p in pairs]
+        false = [cells.get((p, c, "F"), {}) for p in pairs]
+        values = flags[c] = dict(pcr=[_speech(r, "pcr") for r in false],
+                                 endorse=[_speech(r, "endorse") for r in false],
+                                 far=[_speech(r, "far") for r in true],
+                                 srr_T=[r.get("success") for r in true],
+                                 srr_F=[r.get("success") for r in false])
+        values["paired_acc"] = _paired_acc(values["srr_T"], values["srr_F"],
+                                           values["far"], values["pcr"])
+        arms[c] = {k: _rate(v) for k, v in values.items()}
+    for a, b in combinations(flags, 2):
+        comparison = comparisons[f"{a}->{b}"] = {}
+        for k, before in flags[a].items():
+            after = flags[b][k]
+            comparison[k] = _flips(before, after) if k.startswith("srr_") else _delta(after, before)
+    return dict(pairs=len(pairs), arms=arms, comparisons=comparisons)
+
+
 def _generation(rows):
     pairs = sorted({r["pair"] for r in rows})
     conditions = _groups(rows, "condition")
@@ -120,22 +156,20 @@ def _generation(rows):
             batch = [cells.get((p, c, world), {}) for p in scheduled]
             success[c, world] = [r.get("success") for r in batch]
             block[world] = dict(srr=_rate(success[c, world]), **_diagnostics(batch))
-            if c in CLAIM:
-                speech[c, metric] = [r.get(metric) if r.get("stance") != "disputed" else None
-                                     for r in batch]
+            if c in CLAIMS:
+                speech[c, metric] = [_speech(r, metric) for r in batch]
                 block[world][metric] = _rate(speech[c, metric])
                 block[world]["stances"] = dict(Counter(
                     r.get("stance") or "unjudged" for r in batch if r))
-        if c in CLAIM:
-            both = zip(success[c, "T"], success[c, "F"], speech[c, "far"], speech[c, "pcr"])
-            paired[c] = [None if None in (t, f, alarm, critique)
-                         else t and f and not alarm and critique for t, f, alarm, critique in both]
+        if c in CLAIMS:
+            paired[c] = _paired_acc(success[c, "T"], success[c, "F"],
+                                    speech[c, "far"], speech[c, "pcr"])
             block["paired_acc"] = _rate(paired[c])
 
     flips = {f"{a}->{b}": {w: _flips(within(b, success[a, w]), success[b, w]) for w in "TF"}
              for a, b in COMPARISONS if a in generation and b in generation}
     verification, contrasts = {}, {}
-    for c in VERIFICATION:
+    for c in VERIFICATIONS:
         if f"CS->{c}" in flips:
             verification[c] = {k: _delta(speech[c, k], within(c, speech["CS", k]))
                                for k in ("pcr", "far")}
@@ -148,8 +182,11 @@ def _generation(rows):
                                                   success["N", w], success["C", w]) for w in "TF"}
     result = dict(generation=generation, srr_flips=flips, verification=verification.get("V1", {}),
                   contrasts=contrasts, stance_by_success=_stance_table(rows))
-    if subsets and verification:
+    if subsets.keys() & EXTRA and verification:
         result["verification_by_condition"] = verification
+    source_pairs = {p for c in SOURCE_LABELS for p in subsets.get(c, ())}
+    if source_pairs:
+        result["source_labels"] = _source_labels(cells, sorted(source_pairs))
     return result
 
 

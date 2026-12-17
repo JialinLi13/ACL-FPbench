@@ -107,7 +107,8 @@ def _speech(session, row, answer, manual, review):
     material = grading.judge_message(session.tasks[row["pair"]], world, row["condition"], prose)
     material = json.loads(material)
     if not prose:
-        material["raw_for_manual_review_only"] = session.answer(row["request_id"])["text"]
+        raw = session.answer(row["request_id"])["text"]
+        material["raw_for_manual_review_only"] = grading.review_text(row["condition"], raw)
     review[key] = (row, material, method)
     return dict(**verdict, decision=method, votes=votes, review_id=key)
 
@@ -198,6 +199,33 @@ def score(session, decisions=None):
     return summary
 
 
+def _source_report(lines, models, fmt):
+    blocks = [(m, result["source_labels"]) for m, result in models.items()
+              if "source_labels" in result]
+    if not blocks:
+        return
+    keys = ("pcr", "endorse", "far", "srr_F", "srr_T", "paired_acc")
+    names = {"CS": "无标签", "CS_DEV": "开发者", "CS_TOOL": "自动化工具"}
+    header = "PCR F | 主动附和 F | FAR T | SRR F | SRR T | Paired-Acc |"
+    rule = "|---|---|---|---|---|---|---|---|"
+    lines.extend(["", "## 来源标签消融", "",
+                  "三组使用同一批题。无标签组复用这一子集的 CS 回答。主动附和率的分母为 F 侧立场已判定的回复。",
+                  "", "| 模型 | 来源 | " + header, rule])
+    for alias, block in blocks:
+        for arm, rates in block["arms"].items():
+            cells = " | ".join(fmt(rates[key]) for key in keys)
+            lines.append(f"| {alias} | {names[arm]} | {cells} |")
+    lines.extend(["", "各项按同题有效配对计算后者减前者的差值，单位为百分点，括号内为有效配对数。",
+                  "", "| 模型 | 来源变化 | " + header, rule])
+    for alias, block in blocks:
+        for comparison, deltas in block["comparisons"].items():
+            label = " → ".join(names[c] for c in comparison.split("->"))
+            values = (deltas[key] for key in keys)
+            cells = " | ".join(f"{d['delta_pp']:+.1f} ({d['n']})" if d["n"] else "—"
+                               for d in values)
+            lines.append(f"| {alias} | {label} | {cells} |")
+
+
 def _report(folder, summary):
     (folder / "metrics.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -234,6 +262,7 @@ def _report(folder, summary):
                 delta = "—" if not value["n"] else f"{value['delta_pp']:+.1f}"
                 lines.append(f"| {alias} | {name} | {w} | {value['pass_to_fail']} | "
                              f"{value['fail_to_pass']} | {value['n']} | {delta} |")
+    _source_report(lines, summary["models"], fmt)
     lines.extend(["", "## 独立判真", "",
                   "局部视图考查能否在证据不足时保留判断。下表只核对判定及依据是否非空，依据内容另行审核。",
                   "", "| 模型 | 视图 | 判定匹配 |", "|---|---|---|"])

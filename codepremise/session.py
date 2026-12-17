@@ -11,7 +11,7 @@ import time
 
 from . import grading, providers
 from .records import load, require
-from .protocol import CLAIMS, ROOT, design, digest, encode, load_tasks
+from .protocol import CLAIMS, ROOT, SOURCE_ARMS, design, digest, encode, load_tasks
 from .sampling import SPLIT, export_sample
 from .public_tasks import load_public_tasks
 from .matrix import diagnostics as diagnostic_subset, panels
@@ -65,11 +65,13 @@ def _design_hash(meta, manifest, requests):
         # of megabytes of repeated source text again for a full release.
         fields[1] = sorted(requests)
         fields.extend([meta["public"], meta["diagnostics"], meta["judge_map"]])
+    if "source_labels" in meta:
+        fields.append(meta["source_labels"])
     return digest(fields)
 
 
 def prepare(folder, suite, root, pairs, profiles, models, judges, conditions, probes, seed,
-            fixture=False, *, public=False, diagnostics=False, judge_map=None):
+            fixture=False, *, public=False, diagnostics=False, judge_map=None, source_labels=False):
     require(models and len(set(models + judges)) == len(models + judges), "Use distinct aliases")
     if judge_map:
         require(judge_map == panels(models) and set(judges) ==
@@ -89,14 +91,19 @@ def prepare(folder, suite, root, pairs, profiles, models, judges, conditions, pr
             require(len(ids) == 2, "Use different judge models")
             require(profiles[alias]["model"] not in ids, "A generator cannot judge its own output")
     tasks = load_public_tasks(suite, pairs) if public else load_tasks(suite, root, pairs)
-    subset = diagnostic_subset(tasks, models, seed) if diagnostics else None
-    manifest, requests = design(tasks, profiles, models, conditions, probes, seed, subset)
+    # One response-independent draw for both optional experiments.
+    subset = diagnostic_subset(tasks, models, seed) if diagnostics or source_labels else None
+    diag = subset if diagnostics else None
+    source = subset if source_labels else None
+    manifest, requests = design(tasks, profiles, models, conditions, probes, seed, diag, source)
     run = dict(created=now(), suite=suite, root=None if public else str(root.resolve()),
-               public=public, diagnostics=subset, judge_map=judge_map or {},
+               public=public, diagnostics=diag, judge_map=judge_map or {},
                seed=seed, fixture=fixture, profiles=profiles, models=models, judges=judges,
                conditions=conditions, probes=probes,
                tasks={key: digest(vars(t)) for key, t in tasks.items()},
                provider_version=_version("providers"), judge_version=digest(grading.JUDGE))
+    if source:
+        run["source_labels"] = source
     run["design_hash"] = _design_hash(run, manifest, requests)
     folder.mkdir(mode=0o700, parents=True, exist_ok=False)
     if suite in ("pilot", "remaining"):
@@ -123,7 +130,7 @@ class Session:
                 "Task, test or reference changed. Use the original snapshot or prepare a new run.")
         self.rows, self.requests = design(self.tasks, self.profiles, meta["models"],
                                           meta["conditions"], meta["probes"], meta["seed"],
-                                          meta.get("diagnostics"))
+                                          meta.get("diagnostics"), meta.get("source_labels"))
         require(_design_hash(meta, self.rows, self.requests)
                 == meta["design_hash"],
                 "Message or profile drift. Prepare a new run.")
@@ -139,7 +146,7 @@ class Session:
         require(m.get("public"), "Only a public collection can attach an evaluation pack")
         tasks = load_tasks(m["suite"], root, list(m["tasks"]))
         rows, requests = design(tasks, self.profiles, m["models"], m["conditions"],
-                                m["probes"], m["seed"], m.get("diagnostics"))
+                                m["probes"], m["seed"], m.get("diagnostics"), m.get("source_labels"))
         require(requests == self.requests and Counter(r["request_id"] for r in rows) ==
                 Counter(r["request_id"] for r in self.rows), "Scoring inputs differ from public collection")
         hashes = {key: digest(vars(t)) for key, t in tasks.items()}
@@ -184,9 +191,17 @@ class Session:
             jid = digest([uid, request, self.profiles[alias]])
             yield jid, request
 
-    def queue(self, judging, aliases=None, pairs=None, conditions=None, retry=False):
+    def queue(self, judging, aliases=None, pairs=None, conditions=None, retry=False, *, source_only=False):
+        subset = self.meta.get("source_labels")
+        if source_only:
+            require(subset, "Run was prepared without --source-labels")
+            require(set(conditions or []) <= set(SOURCE_ARMS), "Expected CS, CS_DEV or CS_TOOL")
         seen = set()
         for row in self.rows:
+            # Filter by generator before resolving a possibly different judge alias.
+            if source_only and (row["condition"] not in SOURCE_ARMS or
+                                row["pair"] not in subset["pairs"] or row["model"] not in subset["models"]):
+                continue
             if (pairs and row["pair"] not in pairs) or (conditions and row["condition"] not in conditions):
                 continue
             uid = row["request_id"]

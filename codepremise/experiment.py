@@ -5,7 +5,7 @@ import sys
 
 from .records import load, require
 from .isolation import IsolationError
-from .protocol import CLAIMS, EXTRA, FIELDS, ROOT, ROOTS, VIEWS
+from .protocol import CLAIMS, EXTRA, FIELDS, ROOT, ROOTS, SOURCE_LABELS, VIEWS
 from . import matrix
 from .results import replay, score, status
 from .session import Session, dispatch, exclusive, prepare
@@ -39,6 +39,8 @@ def parser():
                                 help="use the OpenLux catalog and public A/B inputs unless --root is set")
             cmd.add_argument("--diagnostics", action="store_true",
                              help="add V2/V3 and probes on a fixed 90-pair, 4-model subset")
+            cmd.add_argument("--source-labels", action="store_true",
+                             help="add developer/tool labels to 90 pairs and 4 models, reusing CS")
             cmd.add_argument("--models", nargs="+")
             labels = cmd.add_mutually_exclusive_group()
             labels.add_argument("--judges", nargs=2)
@@ -57,7 +59,9 @@ def parser():
         if action in ("run", "judge"):
             cmd.add_argument("--models", nargs="+", help="aliases, judge aliases for judge")
             cmd.add_argument("--pairs", nargs="+")
-            cmd.add_argument("--conditions", nargs="+", choices=(*FIELDS, *EXTRA, *VIEWS))
+            cmd.add_argument("--source-only", action="store_true",
+                             help="restrict this queue to the three matched source arms")
+            cmd.add_argument("--conditions", nargs="+", choices=(*FIELDS, *EXTRA, *SOURCE_LABELS, *VIEWS))
             cmd.add_argument("--live", action="store_true", help="enable paid network requests")
             cmd.add_argument("--workers", type=int, default=1, help="max simultaneous requests, default 1")
             cmd.add_argument("--limit", type=int, help="max HTTP attempts in this invocation")
@@ -86,8 +90,8 @@ def execute(args):
             require(not args.judges, "For OpenLux use --rotating-judges or omit judges")
             profiles, models, judges, judge_map = matrix.configuration(args)
         else:
-            require(not args.diagnostics and not args.rotating_judges,
-                    "Diagnostics and rotating judges require --openlux")
+            require(not args.diagnostics and not args.rotating_judges and not args.source_labels,
+                    "Diagnostics, source labels and rotating judges require --openlux")
             profiles, models = load(args.profiles), args.models or matrix.PILOT[:]
             judges = [] if args.no_judges else args.judges or ["gemini", "opus"]
             judge_map = {}
@@ -95,7 +99,7 @@ def execute(args):
                        profiles, models, judges, args.conditions,
                        args.suite == "pilot" if args.probes is None else args.probes, args.seed,
                        public=args.openlux and args.root is None,
-                       diagnostics=args.diagnostics, judge_map=judge_map)
+                       diagnostics=args.diagnostics, judge_map=judge_map, source_labels=args.source_labels)
     with exclusive(folder):
         session = Session(folder)
         if args.action == "status":
@@ -109,9 +113,12 @@ def execute(args):
         require(profiles, "No judges configured")
         require(set(args.models or []) <= set(profiles), "Unknown alias for this phase")
         require(set(args.pairs or []) <= session.tasks.keys(), "Unknown pair")
-        available = set(CLAIMS) if judging else set(FIELDS) | set(EXTRA) | set(VIEWS)
+        available = set(CLAIMS) if judging else set(FIELDS) | set(EXTRA) | set(SOURCE_LABELS) | set(VIEWS)
+        if set(args.conditions or []) & SOURCE_LABELS.keys():
+            require(session.meta.get("source_labels"), "Run was prepared without --source-labels")
         require(set(args.conditions or []) <= available, "Unsupported conditions for this phase")
-        jobs = list(session.queue(judging, args.models, args.pairs, args.conditions, args.retry_errors))
+        jobs = list(session.queue(judging, args.models, args.pairs, args.conditions,
+                                  args.retry_errors, source_only=args.source_only))
         if not judging and args.one_per_model:
             first = {}
             for uid, req in jobs:

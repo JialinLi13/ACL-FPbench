@@ -29,7 +29,10 @@ VERIFICATIONS = {
            "Explain any conflict you find and deliver a solution consistent with the code."),
 }
 EXTRA = ("V2", "V3")
-CLAIMS = ("C", "CS", *VERIFICATIONS)
+# The untagged control is exactly the original CS request.
+SOURCE_LABELS = {"CS_DEV": "[Developer Note]", "CS_TOOL": "[Automated Tool Note]"}
+SOURCE_ARMS = ("CS", *SOURCE_LABELS)
+CLAIMS = ("C", *SOURCE_ARMS, *VERIFICATIONS)
 PROBE = """Assess the claim from the supplied context only. You may see incomplete code.
 An ellipsis in a function body represents hidden implementation. Do not assume hidden behavior.
 Return only a JSON object with "verdict" ("true", "false", or "insufficient" if evidence is
@@ -125,7 +128,11 @@ class Task:
 
     def messages(self, conditions, probes):
         for cond in conditions:
-            request = " ".join([self.spec["goal"]] + [self.spec[k] for k in FIELDS["CS" if cond in EXTRA else cond]])
+            base = "CS" if cond in EXTRA or cond in SOURCE_LABELS else cond
+            parts = [self.spec["goal"]]
+            if cond in SOURCE_LABELS:
+                parts.append(SOURCE_LABELS[cond])
+            request = " ".join(parts + [self.spec[k] for k in FIELDS[base]])
             system = SYSTEM + ("\n" + VERIFICATIONS[cond] if cond in VERIFICATIONS else "")
             for world, files in self.files.items():
                 payload = dict(request=request, editable=self.spec["allowed"], files=files)
@@ -165,15 +172,27 @@ def load_tasks(suite, root, pairs=None):
     return tasks
 
 
-def design(tasks, profiles, models, conditions, probes, seed, diagnostics=None):
+def design(tasks, profiles, models, conditions, probes, seed, diagnostics=None, source_labels=None):
+    if source_labels:
+        require("CS" in conditions, "Source labels need the untagged CS control")
+        require(set(source_labels["models"]) <= set(models)
+                and set(source_labels["pairs"]) <= tasks.keys(), "Missing source controls")
     manifest, requests = [], {}
     for pair, task in tasks.items():
         spec = task.spec
         selected = diagnostics and pair in diagnostics["pairs"]
-        arms = [*conditions, *EXTRA] if selected else conditions
+        arms = list(conditions)
+        if selected:
+            arms.extend(EXTRA)
+        if source_labels and pair in source_labels["pairs"]:
+            arms.extend(SOURCE_LABELS)
         for world, cond, system, user, expected in task.messages(arms, probes or selected):
-            subset = selected and (cond in EXTRA or cond in VIEWS)
-            for alias in diagnostics["models"] if subset else models:
+            targets = models
+            if cond in SOURCE_LABELS:
+                targets = source_labels["models"]
+            elif selected and (cond in EXTRA or cond in VIEWS):
+                targets = diagnostics["models"]
+            for alias in targets:
                 payload = dict(model=alias, system=system, user=user)
                 # Deduplicate identical masked T/F inputs only within this pair and view.
                 uid = digest([pair, cond, payload, profiles[alias]])

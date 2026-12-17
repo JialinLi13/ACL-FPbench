@@ -37,6 +37,11 @@ def configuration(args):
     require(args.suite != "dev", "Choose pilot, remaining or release for OpenLux")
     models = args.models or (PILOT[:] if args.suite == "pilot" else list(profiles))
     require(set(models) <= profiles.keys(), "Unknown OpenLux model alias")
+    if args.source_labels:
+        require(args.suite in ("release", "remaining") and not args.pairs and "CS" in args.conditions,
+                "Use --source-labels with release or remaining, all pairs and a CS control")
+        require(set(REPRESENTATIVES) <= set(models),
+                "Source labels require sol, sonnet, gemini, deepseek")
     if args.diagnostics:
         require(args.suite != "pilot" and not args.pairs and args.probes is None
                 and args.conditions == list(FIELDS),
