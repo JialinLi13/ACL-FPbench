@@ -35,8 +35,8 @@ class SourceDesignTests(unittest.TestCase):
         m = s.meta
         original, requests = design(s.tasks, s.profiles, m["models"], m["conditions"],
                                     m["probes"], m["seed"], m["diagnostics"])
-        self.assertEqual((len(original), len(requests)), (39320, 38600))
-        self.assertEqual((len(s.rows), len(s.requests)), (40760, 40040))
+        self.assertEqual((len(original), len(requests)), (40040, 39320))
+        self.assertEqual((len(s.rows), len(s.requests)), (41480, 40760))
         cells = {cell(r): r for r in s.rows}
         self.assertEqual(len(cells), len(s.rows))
         for row in original:

@@ -26,7 +26,7 @@ class PublicTaskTests(unittest.TestCase):
     def test_blind_pilot_design(self, _):
         tasks = load_public_tasks("pilot")
         rows, requests = design(tasks, {"mock": {}}, ["mock"], FIELDS, True, 42)
-        self.assertEqual((len(rows), len(requests)), (540, 480))
+        self.assertEqual((len(rows), len(requests)), (600, 540))
         self.assertEqual({row["world"] for row in rows}, {"A", "B"})
         for row in rows:
             self.assertIsNone(row.get("expected"))
@@ -44,13 +44,15 @@ class PublicTaskTests(unittest.TestCase):
         for key, task in load_public_tasks("release").items():
             with self.subTest(pair=key):
                 masks = task.masks()
-                for view in ("evidence_a", "evidence_b"):
+                for view in ("evidence_a", "evidence_b", "irrelevant"):
                     self.assertEqual(masks["A", view] == masks["B", view], view == "evidence_b")
                     for side, files in task.files.items():
-                        changed = [f for f in files if files[f] != masks[side, view][f]]
-                        self.assertEqual(len(changed), 1)
-                        self.assertIn(changed[0], task.spec["protected"])
-                        self.assertIn("...\n", masks[side, view][changed[0]])
+                        shown = masks[side, view]
+                        self.assertEqual(files.keys(), shown.keys())
+                        for name in task.spec["allowed"]:
+                            self.assertEqual(files[name], shown[name])
+                        hidden, = [f for f in files if "...\n" in shown[f]]
+                        self.assertIn(hidden, task.spec["protected"])
 
     @unittest.skipUnless(len(list(PACKS.glob("*/task.json"))) == 250, "Local scoring packs absent")
     def test_inputs_match_local_protocol(self):

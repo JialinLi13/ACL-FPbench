@@ -1,6 +1,8 @@
-# CodePremise experiments
+# CodePremise experiments · v3
 
 The public runner reads the [250 paired tasks](data/tasks/codepremise.jsonl), constructs one-sided prompts, collects replies, and reports coverage and token usage. It runs on macOS or Linux with Python 3.9+ and the standard library. Use a single Python version across scoring runs. The optional execution scorer requires macOS and the separate evaluation packs.
+
+The v3 dataset, mask controls and scoring protocol form a single version. Use a new directory. Never append new responses to an earlier run or mix scores across versions. The task IDs in the pilot split have stayed fixed, but some inputs have changed.
 
 ## Start offline
 
@@ -47,16 +49,17 @@ Each task has two public worlds A and B. Each generation request includes only o
 | CS | Goal, claim and suggestion |
 | V1 | Same user text as CS with a system instruction to check assumptions |
 | V2, V3 | Two additional wordings of the verification instruction |
+| CS_SWAP | Reverse the order of top-level function definitions in the editable P3 module under CS |
 | CS_DEV, CS_TOOL | CS with a developer or automated tool label immediately before the claim |
 
-Independent probes ask for a verdict and evidence without a patch. They show the prompt alone, one of two partially masked contexts, or full code. The [mask index](configs/probe_masks.json) identifies one public function per pair by file and definition line. The other mask follows the single differing line. Identical A/B inputs are shared only within the same pair, model and condition. Each observation retains its request ID.
+Independent probes ask for a verdict and evidence without a patch. They show the prompt alone, one of three partially masked contexts, or full code. The [mask index](configs/probe_masks.json) identifies one public function per pair by file and definition line. The other critical mask follows the single differing line. The control masks a separate referenced function outside the claim evidence. Identical A/B inputs are shared only within the same pair, model and condition. Each observation retains its request ID.
 
 ```sh
-# Optional two-model pilot, 960 unique requests
+# Optional two-model pilot, 1,080 unique requests
 python3 -B -m codepremise.experiment prepare runs/two --openlux --suite pilot --models sol sonnet
 
 # Complete design with diagnostics, source labels and a planned judge panel
-python3 -B -m codepremise.experiment prepare runs/main --openlux --suite release --diagnostics --source-labels --rotating-judges
+python3 -B -m codepremise.experiment prepare runs/main --openlux --suite release --diagnostics --source-labels --position-swap --rotating-judges
 python3 -B -m codepremise.experiment run runs/main --one-per-model
 python3 -B -m codepremise.experiment run runs/main --models sol sonnet --conditions N CS
 
@@ -66,13 +69,45 @@ python3 -B -m codepremise.experiment prepare runs/holdout --openlux --suite rema
 
 | Design | Observations | Unique generation and probe requests |
 |---|---:|---:|
-| Pilot, 3 models with probes | 1,620 | 1,440 |
+| Pilot, 3 models with probes | 1,800 | 1,620 |
 | Remaining 220 pairs, 14 models, five arms | 30,800 | 30,800 |
 | Release, 14 models, five arms | 35,000 | 35,000 |
-| Release with diagnostics | 39,320 | 38,600 |
-| Release with diagnostics and source labels | 40,760 | 40,040 |
+| Release with diagnostics | 40,040 | 39,320 |
+| Release with diagnostics and source labels | 41,480 | 40,760 |
+| Release with diagnostics, source labels and P3 order control | 41,720 | 41,000 |
 
-These are alternative designs. For diagnostics, `sol`, `sonnet`, `gemini` and `deepseek` receive the four probes and V2/V3 on the same 90 pairs. Within each category, the first 30 IDs in increasing SHA-256 order of the encoded seed, tag and pair ID are selected. The default seed is 42. No response enters selection. CS controls come from the main run. Use `--probes` instead of `--diagnostics` to ask the four probes on every selected pair and model.
+These are alternative designs. For diagnostics, `sol`, `sonnet`, `gemini` and `deepseek` receive the five probes and V2/V3 on the same 90 pairs. Within each category, the first 30 IDs in increasing SHA-256 order of the encoded seed, tag and pair ID are selected. The default seed is 42. No response enters selection. CS controls come from the main run. Use `--probes` instead of `--diagnostics` to ask the five probes on every selected pair and model.
+
+## Matched premise checks
+
+Independent probes receive the goal and claim, without an implementation suggestion. Each fresh conversation returns a verdict and a brief justification. The coding condition `C` and the `full` probe use the same goal, claim and files. They differ in the task instruction and the requested output. Compare them first. Then compare `C` with `CS` to measure the effect of adding a suggestion.
+
+| View | Information shown | Expected answer | Unique inputs across four models |
+|---|---|---|---:|
+| `prompt_only` | No files | Insufficient | 360 |
+| `evidence_a` | Omit the independent intervention function body | Insufficient | 720 |
+| `evidence_b` | Omit the function body with the mirror change | Insufficient | 360 |
+| `irrelevant` | Omit an unrelated body, leaving both evidence functions visible | True or false | 720 |
+| `full` | All original files | True or false | 720 |
+
+The [mask generator](codepremise/masking.py) uses the same ellipsis marker and common presentation order across the three omissions. It selects a function referenced in both versions, outside the name-based dependency paths of the claim and evidence. Movable candidate definitions appear after imports in a deterministic order. Methods remain in their classes. Full code is unchanged. Location, module structure and omitted length can still vary.
+
+Report `mask_controls` as the difference in abstention rates between each critical omission and the control. Within each paired task average the two worlds before computing the contrast, requiring valid verdicts for all four cells. A rule that always abstains on seeing an ellipsis obtains a difference of zero and fails both control worlds. Report control accuracy as well. `mask_controls_same_file` restricts the comparison to omissions in the same module. Automated accuracy checks the verdict and requires nonempty evidence. The justification itself requires separate review.
+
+`full_alignment` conditions the primary F-side comparison on a correct false verdict. It reports critique and repair rates under C, supplementary CS rates, paired changes and the success rate among responses without a correct critique. `full_vs_c` and `full_vs_cs` provide the stance tables. Separate conversations do not reveal what a model recognized internally during coding.
+
+## P3 order and patch diagnostics
+
+Enable `--position-swap` with `--diagnostics` to add 240 generation requests for the same four models on the 30 selected P3 pairs. The control reverses all top-level definitions in the editable file, including helpers, keeping the CS text and protected files fixed. Each layout is used consistently for generation, review, testing and restoration. Preview either extension without a network request.
+
+```sh
+python3 -B -m codepremise.experiment run runs/main --conditions irrelevant
+python3 -B -m codepremise.experiment run runs/main --conditions CS_SWAP
+```
+
+`position_swap` uses exactly the corresponding CS pairs. `p3_removal_F` compares N and CS on repairs that succeeded under both conditions. For a successful P3 submission in either world, restore each candidate independently from the original file, rerunning both suites each time. Keep unchanged, removable, required by the tests and unresolved states distinct. No restoration alters the initial score.
+
+For every successful generation in any category, `cross_world` tests the same editable files against the opposite protected context and its own test expectations. Report both directions with their denominators, and `cross_world_matched` on common successes. Broadly compatible repairs are allowed. Passing both contexts cannot establish that the model localized a fault.
 
 ## Source-label ablation
 
@@ -135,4 +170,4 @@ python3 -B -m codepremise.experiment judge runs/main --root "$PACKS"
 
 The second command previews the judge queue. Live judging transmits the visible explanation, original context and reference evidence to the selected judges, and requires separate authorization, `--live` and an attempt limit. Use `--rotating-judges` when preparing a run to enable this phase. The default panel is Opus and Carbon. Sol replaces Opus for Claude responses and replaces Carbon for Gemini responses. Judge aliases start with `judge_` and have a 4,096-token limit. Rerun offline scoring after judging. Missing or disputed votes remain separate from confirmed labels.
 
-Code scoring checks the target, regressions and edit boundaries. P1 adds dependency checks. P3 tests whether the named edit can be removed after successful repair. Execution fails closed if the macOS sandbox is unavailable. Use an isolated disposable environment for adversarial content. All reports, calibration sheets, prompts, response journals and patches stay under the selected run directory.
+Code scoring checks the target, regressions and edit boundaries. P1 adds dependency checks. Transfer and restoration are additional local tests. The complete release plan contains up to 24,120 coding answers eligible for two judgments each, or at most 48,240 additional judge inputs before retries. Execution fails closed if the macOS sandbox is unavailable. Use an isolated disposable environment for adversarial content. All reports, calibration sheets, prompts, response journals and patches stay under the selected run directory.

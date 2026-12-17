@@ -51,10 +51,10 @@ class MatrixTests(unittest.TestCase):
         self.assertEqual(sample, matrix.diagnostics(dict(reversed(list(tasks.items()))), models, 42))
         self.assertEqual(Counter(key[:2] for key in sample["pairs"]), dict(P1=30, P2=30, P3=30))
         rows, requests = design(tasks, matrix.load_catalog(), models, list(FIELDS), False, 42, sample)
-        self.assertEqual((len(rows), len(requests)), (39320, 38600))
-        self.assertEqual(Counter(r["kind"] for r in rows), {"generation": 36440, "probe": 2880})
+        self.assertEqual((len(rows), len(requests)), (40040, 39320))
+        self.assertEqual(Counter(r["kind"] for r in rows), {"generation": 36440, "probe": 3600})
         observed = Counter(req["model"] for req in requests.values())
-        self.assertEqual(observed, {a: 3400 if a in sample["models"] else 2500 for a in models})
+        self.assertEqual(observed, {a: 3580 if a in sample["models"] else 2500 for a in models})
         selected = {r["condition"]: requests[r["request_id"]] for r in rows
                     if r["model"] == "sol" and r["world"] == "A" and r["pair"] == sample["pairs"][0]}
         controls = [selected[k] for k in ("CS", "V1", "V2", "V3")]
@@ -65,7 +65,7 @@ class MatrixTests(unittest.TestCase):
     def test_pilot_is_offline_and_explicit(self):
         self.call("prepare", "--openlux", "--suite", "pilot", "--models", "sol", "sonnet")
         self.call("run")
-        self.assertEqual(self.call("status")["unique_requests"], 960)
+        self.assertEqual(self.call("status")["unique_requests"], 1080)
         self.assertFalse((self.path / "responses.jsonl").exists())
         with self.assertRaisesRegex(ValueError, "limit"):
             self.call("run", "--live")

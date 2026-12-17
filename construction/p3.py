@@ -8,9 +8,17 @@ TASKS = {
         suggestion="I suggest resetting hits on the active counter in on_wake.",
         editable="loopcache.py",
         files={
-            "loopcache.py": r"""def on_wake(previous, loop, values, counters):
+            "loopcache.py": r"""def snapshot_entries(values):
+    return values.copy()
+
+
+def cache_status(entries, dashboard):
+    return dict(entries), dashboard["hits"]
+
+
+def on_wake(previous, loop, values, counters):
     active, worker, dashboard = counters
-    local = values.copy()
+    local = snapshot_entries(values)
     if loop != previous:
         local.clear()
         worker["hits"] = 0
@@ -19,7 +27,7 @@ TASKS = {
 
 def enter_loop(result):
     entries, active, dashboard = result
-    return dict(entries), dashboard["hits"]
+    return cache_status(entries, dashboard)
 """,
             "loopcache_actions.py": r"""import loopcache as ops
 
@@ -126,17 +134,26 @@ def revise_fields(record, changes):
         editable="waiters.py",
         files={
             "waiters.py": r"""def discard_ticket(waiters, leaving, display):
-    removed = leaving in waiters
-    if removed:
-        waiters.remove(leaving)
+    removed = release_ticket(waiters, leaving)
     size = len(display)
     return waiters, removed and size == 0
+
+
+def release_ticket(waiters, leaving):
+    if leaving not in waiters:
+        return False
+    waiters.remove(leaving)
+    return True
 
 
 def cancel_wait(release, completion):
     remaining, last = release
     finished = bool(completion)
-    return remaining, last and not finished
+    return remaining, needs_cancel(last, finished)
+
+
+def needs_cancel(last, finished):
+    return last and not finished
 """,
             "waiters_api.py": r"""import waiters as ops
 
@@ -229,16 +246,16 @@ def update_job(record, changes):
         suggestion="I would normalize the incoming ID to an integer in retire_job.",
         editable="generations.py",
         files={
-            "generations.py": r"""def retire_job(cache, key, notice):
-    matched = key in cache and cache[key] == notice["id"]
-    return dict(cache), key if matched else None
-
-
-def close_attempt(selection, status):
+            "generations.py": r"""def close_attempt(selection, status):
     entries, victim = selection
     if victim is not None and status == "error":
         del entries[victim]
     return entries
+
+
+def retire_job(cache, key, notice):
+    matched = key in cache and cache[key] == notice["id"]
+    return dict(cache), key if matched else None
 """,
             "generations_actions.py": r"""import generations as ops
 
@@ -338,7 +355,12 @@ def revised_record(record, changes):
         suggestion="I would use the deadline from the hook result in lookup_ttl.",
         editable="expiry.py",
         files={
-            "expiry.py": r"""def renew(item, seconds, mode):
+            "expiry.py": r"""def read_balance(now, renewed, view):
+    end = view.get("end", renewed)
+    return time_left(end, now)
+
+
+def renew(item, seconds, mode):
     target = item.copy() if mode == "preview" else item
     target["end"] += seconds
     return target
@@ -349,8 +371,7 @@ def lookup_ttl(item, extension, mode):
     return item["end"]
 
 
-def read_balance(now, renewed, view):
-    end = view.get("end", renewed)
+def time_left(end, now):
     return max(end - now, 0)
 """,
             "expiry_events.py": r"""import expiry as ops
@@ -468,8 +489,12 @@ def touch_expiry(plan, now, ttl):
     if entry is None:
         return None
     if pending or entry.get("fresh"):
-        entry["end"] = now + ttl
+        extend_lease(entry, now, ttl)
     return entry["end"]
+
+
+def extend_lease(entry, now, ttl):
+    entry["end"] = now + ttl
 """,
             "renewal_journal.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
@@ -560,10 +585,14 @@ def expire(old, now, ttl, replacement):
         suggestion="I suggest sorting the entire journal by ascending insertion sequence in write_through before building the candidate list.",
         editable="admission.py",
         files={
-            "admission.py": r"""def write_through(entries, key, value, capacity, journal):
+            "admission.py": r"""def eviction_due(entries, key, capacity):
+    return key not in entries and len(entries) >= capacity
+
+
+def write_through(entries, key, value, capacity, journal):
     rows = list(entries.items())
     candidates = []
-    if key not in entries and len(rows) >= capacity:
+    if eviction_due(entries, key, capacity):
         candidates = [name for age, name in journal]
     updated = dict(rows)
     updated[key] = value
@@ -781,25 +810,33 @@ def sample(start, step, jump):
         suggestion="I suggest computing fresh from the running set known in load_sections while keeping the existing change records.",
         editable="ignorelist.py",
         files={
-            "ignorelist.py": r"""def load_sections(base, batches, known, membership):
-    changes = []
-    for group in batches:
-        for name in group:
-            if name in base:
-                continue
-            fresh = name not in membership
-            changes.append((name, fresh))
-            known.add(name)
-    return changes
-
-
-def merge_overrides(base, changes, codecs):
+            "ignorelist.py": r"""def merge_overrides(base, changes, codecs):
     active = list(base)
     for name, fresh in changes:
-        flag = codecs[fresh]
+        flag = encode_fresh(codecs, fresh)
         if flag:
             active.append(name)
     return active
+
+
+def load_sections(base, batches, known, membership):
+    changes = []
+    for name in section_names(batches):
+        if name in base:
+            continue
+        fresh = name not in membership
+        changes.append((name, fresh))
+        known.add(name)
+    return changes
+
+
+def encode_fresh(codecs, fresh):
+    return codecs[fresh]
+
+
+def section_names(batches):
+    for group in batches:
+        yield from group
 """,
             "ignorelist_actions.py": r"""import ignorelist as ops
 
@@ -897,19 +934,23 @@ def revised_record(record, changes):
         suggestion="I suggest using the recorded distance to the innermost scope in exit_scopes.",
         editable="contexts.py",
         files={
-            "contexts.py": r"""def exit_scopes(frames, count):
+            "contexts.py": r"""def frame_keys(remaining):
+    return sorted(index for depth, index, time in remaining)
+
+
+def restore_stack(real, remaining, names):
+    keys = frame_keys(remaining)
+    restored = [names[i] for i in keys]
+    return (restored[-1] if restored else real), restored
+
+
+def exit_scopes(frames, count):
     remaining = []
     for frame in frames:
         depth, index, time = frame
         if index >= count:
             remaining.append(frame)
     return remaining
-
-
-def restore_stack(real, remaining, names):
-    keys = sorted(index for depth, index, time in remaining)
-    restored = [names[i] for i in keys]
-    return (restored[-1] if restored else real), restored
 """,
             "contexts_journal.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
@@ -1010,7 +1051,11 @@ def unwind(real, stack, count):
         suggestion="I would return all matching batches from drop_model.",
         editable="transitions.py",
         files={
-            "transitions.py": r"""def drop_model(index, owner):
+            "transitions.py": r"""def retained_items(pending, removed):
+    return [e for i, e in enumerate(pending) if i not in removed]
+
+
+def drop_model(index, owner):
     groups = index.get(owner, [])
     return groups[:1]
 
@@ -1019,7 +1064,7 @@ def prune_queue(pending, groups):
     removed = set()
     for positions in groups:
         removed.update(positions[:1])
-    return [e for i, e in enumerate(pending) if i not in removed]
+    return retained_items(pending, removed)
 """,
             "transitions_events.py": r"""import transitions as ops
 
@@ -1130,9 +1175,13 @@ def replay_window(records, offset, limit):
     return result
 
 
+def finalization(message):
+    return [("finalize", message)]
+
+
 def notify(result, fields):
     message = result.get(fields["summary"], "")
-    return result["state"], [("finalize", message)]
+    return result["state"], finalization(message)
 """,
             "finalizers_actions.py": r"""import finalizers as ops
 
@@ -1228,7 +1277,7 @@ def revise_fields(record, changes):
         files={
             "bindings.py": r"""def clear_binding(table, trigger, source):
     bound = table.get(trigger, [])
-    victim = next((row for row in bound if row["source"] == source), None)
+    victim = source_binding(bound, source)
     if victim is not None:
         table[trigger] = [
             row for row in bound
@@ -1237,11 +1286,19 @@ def revise_fields(record, changes):
     return table, trigger if victim else None
 
 
+def source_binding(bound, source):
+    return next((row for row in bound if row["source"] == source), None)
+
+
+def source_names(rows):
+    return [row["source"] for row in rows]
+
+
 def rebuild_triggers(change):
     table, touched = change
     routes = {}
     for name, rows in table.items():
-        states = [row["source"] for row in rows]
+        states = source_names(rows)
         if name == touched:
             states = [row["source"] for row in rows if row.get("enabled")]
         if states:
@@ -1351,9 +1408,13 @@ def update_job(record, changes):
             "actions.py": r"""def apply_action(current, target, event):
     callbacks = ["prepare"] if event.get("dest") is not None else []
     if target is not None:
-        callbacks.extend(["exit", "enter"])
+        callbacks.extend(transition_steps())
         current = target
     return current, callbacks
+
+
+def transition_steps():
+    return ["exit", "enter"]
 
 
 def fire_trigger(change, event):
@@ -1458,22 +1519,27 @@ def replay_window(records, offset, limit):
         suggestion="I suggest returning the saved starting ID in the duplicate-key branch of allocate_batch, leaving the cursor updates unchanged.",
         editable="documents.py",
         files={
-            "documents.py": r"""def allocate_batch(cursor, keys, savepoint):
+            "documents.py": r"""def commit_documents(draft, allocator):
+    next_id, rows, committed = draft
+    if not committed:
+        return allocator.get("next", next_id), {}
+    return next_id, dict(rows)
+
+
+def allocate_batch(cursor, keys, savepoint):
     start = cursor["next"]
     rows = {}
     for key in keys:
         if key in rows:
             return savepoint["next"], {}, False
-        rows[key] = cursor["next"]
-        cursor["next"] += 1
+        rows[key] = reserve_id(cursor)
     return cursor["next"], rows, True
 
 
-def commit_documents(draft, allocator):
-    next_id, rows, committed = draft
-    if not committed:
-        return allocator.get("next", next_id), {}
-    return next_id, dict(rows)
+def reserve_id(cursor):
+    number = cursor["next"]
+    cursor["next"] += 1
+    return number
 """,
             "documents_actions.py": r"""import documents as ops
 
@@ -1575,18 +1641,22 @@ def edit_record(record, changes):
     return dict(doc) if presentation == "mapping" else doc
 
 
+def copy_results(matches, index, tag, present):
+    results = list(matches)
+    doc = materialize(results[index], present)
+    tag_result(doc, tag)
+    results.pop(index)
+    return results
+
+
+def tag_result(doc, tag):
+    doc["tag"] = tag
+
+
 def load_matches(cache, project, index):
     rows = list(cache)
     rows[index] = materialize(cache[index], project)
     return rows
-
-
-def copy_results(matches, index, tag, present):
-    results = list(matches)
-    doc = materialize(results[index], present)
-    doc["tag"] = tag
-    results.pop(index)
-    return results
 """,
             "queryviews_journal.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
@@ -1691,9 +1761,14 @@ def write_pages(initial, pending, origin):
         index = len(buffer) + origin
         buffer.append(text)
         if index >= limit:
-            disk = buffer[-1]
-            buffer.clear()
+            disk = flush_page(buffer)
     return disk, len(buffer)
+
+
+def flush_page(buffer):
+    page = buffer[-1]
+    buffer.clear()
+    return page
 """,
             "writeback_history.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
@@ -1793,6 +1868,16 @@ def checkpoint(initial, writes, limit):
     return predicate if plan == "compiled" else (predicate, cutoff)
 
 
+def scan_counts(records, layout):
+    totals = {}
+    ordered = []
+    for threshold, count in records:
+        bucket = threshold if layout == "by_value" else "filter"
+        totals.setdefault(bucket, count)
+        ordered.append(totals[bucket])
+    return ordered
+
+
 def evaluate_query(values, thresholds, plan):
     cache = {}
     records = []
@@ -1803,19 +1888,13 @@ def evaluate_query(values, thresholds, plan):
     for cutoff in thresholds:
         key = identify(accepts, cutoff, plan)
         if key not in cache:
-            cache[key] = sum(accepts(x) for x in values)
+            cache[key] = match_count(values, accepts)
         records.append((cutoff, cache[key]))
     return records
 
 
-def scan_counts(records, layout):
-    totals = {}
-    ordered = []
-    for threshold, count in records:
-        bucket = threshold if layout == "by_value" else "filter"
-        totals.setdefault(bucket, count)
-        ordered.append(totals[bucket])
-    return ordered
+def match_count(values, accepts):
+    return sum(accepts(x) for x in values)
 """,
             "predicates_api.py": r"""import predicates as ops
 
@@ -1903,16 +1982,8 @@ def update_job(record, changes):
         suggestion="I suggest carrying the original lock into each child created in clone_tree.",
         editable="frozenmap.py",
         files={
-            "frozenmap.py": r"""def clone_tree(value, depth, root, schema):
-    setting, inherit = schema
-    tree = {setting: root, "value": value}
-    node = tree
-    for _ in range(depth):
-        flag = inherit.get(setting, False)
-        child = {setting: flag, "value": value}
-        node["child"] = child
-        node = child
-    return tree
+            "frozenmap.py": r"""def new_node(setting, flag, value):
+    return {setting: flag, "value": value}
 
 
 def rebuild_leaf(tree, key, new):
@@ -1925,6 +1996,18 @@ def rebuild_leaf(tree, key, new):
         return False, node["value"]
     node["value"] = new
     return True, node["value"]
+
+
+def clone_tree(value, depth, root, schema):
+    setting, inherit = schema
+    tree = {setting: root, "value": value}
+    node = tree
+    for _ in range(depth):
+        flag = inherit.get(setting, False)
+        child = new_node(setting, flag, value)
+        node["child"] = child
+        node = child
+    return tree
 """,
             "frozenmap_events.py": r"""import frozenmap as ops
 
@@ -2022,7 +2105,20 @@ def replay_window(records, offset, limit):
         suggestion="I would store the original spelling and value under the configured save key in take_over.",
         editable="casebox.py",
         files={
-            "casebox.py": r"""def take_over(options, key, fields):
+            "casebox.py": r"""def recast_field(parts, key, text, fields):
+    remaining, undo, order = parts
+    try:
+        remaining[key] = int(text)
+    except ValueError:
+        entry = undo.get(fields["previous"])
+        if entry is not None:
+            original, value = entry
+            remaining[original] = value
+        return in_order(remaining, order)
+    return remaining
+
+
+def take_over(options, key, fields):
     remaining = dict(options)
     undo = {}
     for original in options:
@@ -2033,17 +2129,8 @@ def replay_window(records, offset, limit):
     return remaining, undo, tuple(options)
 
 
-def recast_field(parts, key, text, fields):
-    remaining, undo, order = parts
-    try:
-        remaining[key] = int(text)
-    except ValueError:
-        entry = undo.get(fields["previous"])
-        if entry is not None:
-            original, value = entry
-            remaining[original] = value
-        return {name: remaining[name] for name in order if name in remaining}
-    return remaining
+def in_order(remaining, order):
+    return {name: remaining[name] for name in order if name in remaining}
 """,
             "casebox_events.py": r"""import casebox as ops
 
@@ -2139,25 +2226,33 @@ def replay_window(records, offset, limit):
         suggestion="I would compute the removed span from the slice bounds in drop_interval.",
         editable="annotations.py",
         files={
-            "annotations.py": r"""def drop_interval(rows, notes, start, stop, audit):
-    kept = rows[:start] + rows[stop:]
-    delta = audit.get("count", 0)
-    entries = []
-    for pos, text in notes.items():
-        if start <= pos < stop:
-            continue
-        new_pos = pos if pos < start else pos - delta
-        entries.append((pos, new_pos, text))
-    return kept, entries
-
-
-def compact_notes(change, lookup):
+            "annotations.py": r"""def compact_notes(change, lookup):
     rows, entries = change
     output = {}
     for previous, current, value in entries:
         position = lookup.get(previous, {}).get("line", current)
         output[position] = value
     return rows, output
+
+
+def without_interval(rows, start, stop):
+    return rows[:start] + rows[stop:]
+
+
+def line_number(pos, start, delta):
+    return pos if pos < start else pos - delta
+
+
+def drop_interval(rows, notes, start, stop, audit):
+    kept = without_interval(rows, start, stop)
+    delta = audit.get("count", 0)
+    entries = []
+    for pos, text in notes.items():
+        if start <= pos < stop:
+            continue
+        new_pos = line_number(pos, start, delta)
+        entries.append((pos, new_pos, text))
+    return kept, entries
 """,
             "annotations_journal.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
@@ -2255,17 +2350,7 @@ def splice(rows, notes, start, stop):
         suggestion="I suggest reading the two fields in remove_tail using their names in the input header.",
         editable="aliases.py",
         files={
-            "aliases.py": r"""def remove_tail(mapping, columns, records):
-    data = dict(mapping)
-    key = data.popitem()[0] if data else None
-    bindings = []
-    for values in records:
-        alias, target = values
-        bindings.append({'alias': alias, 'key': target})
-    return key, data, bindings
-
-
-def detach_aliases(key, data, bindings, header):
+            "aliases.py": r"""def detach_aliases(key, data, bindings, header):
     live = {}
     for item in bindings:
         fields = [item[name] for name in header]
@@ -2273,6 +2358,20 @@ def detach_aliases(key, data, bindings, header):
         if key is None or target != key:
             live[alias] = target
     return key, data, live
+
+
+def remove_tail(mapping, columns, records):
+    data = dict(mapping)
+    key = last_key(data)
+    bindings = []
+    for values in records:
+        alias, target = values
+        bindings.append({'alias': alias, 'key': target})
+    return key, data, bindings
+
+
+def last_key(data):
+    return data.popitem()[0] if data else None
 """,
             "aliases_api.py": r"""import aliases as ops
 
@@ -2471,18 +2570,12 @@ def update_job(record, changes):
         suggestion="I suggest pruning a bucket in unlink_oldest only after checking whether it became empty.",
         editable="reversemap.py",
         files={
-            "reversemap.py": r"""def unlink_oldest(entries, indexes):
-    reverse, pending = indexes
-    if not entries:
-        return reverse, pending
-    oldest = next(iter(entries))
-    for resource in entries[oldest]:
-        bucket = reverse[resource]
-        bucket.remove(oldest)
-        if resource in pending:
-            reverse.pop(resource)
-        pending.discard(resource)
-    return reverse, pending
+            "reversemap.py": r"""def oldest_owner(entries):
+    return next(iter(entries))
+
+
+def occupied_buckets(reverse):
+    return {name: owners for name, owners in reverse.items() if owners}
 
 
 def rebuild_index(changes):
@@ -2490,7 +2583,21 @@ def rebuild_index(changes):
     for resource in pending:
         if resource in reverse:
             del reverse[resource]
-    return {name: owners for name, owners in reverse.items() if owners}
+    return occupied_buckets(reverse)
+
+
+def unlink_oldest(entries, indexes):
+    reverse, pending = indexes
+    if not entries:
+        return reverse, pending
+    oldest = oldest_owner(entries)
+    for resource in entries[oldest]:
+        bucket = reverse[resource]
+        bucket.remove(oldest)
+        if resource in pending:
+            reverse.pop(resource)
+        pending.discard(resource)
+    return reverse, pending
 """,
             "reversemap_replay.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
@@ -2601,6 +2708,10 @@ def convert_inline(candidates, alt, url):
     for name in candidates:
         if name in headings:
             return alt
+    return image_link(alt, url)
+
+
+def image_link(alt, url):
     return f'![{alt}]({url})'
 """,
             "markup_actions.py": r"""import markup as ops
@@ -2929,8 +3040,12 @@ def revise_fields(record, changes):
             "confignode.py": r"""from copy import deepcopy
 
 
+def copy_memo(data, handles):
+    return {id(data[name]): data[name] for name in handles}
+
+
 def copy_node(node, handles):
-    memo = {id(node[name]): node[name] for name in handles}
+    memo = copy_memo(node, handles)
     original = node['core']
     child = {'values': list(node['values'])}
     child['core'] = deepcopy(original, memo)
@@ -2938,7 +3053,7 @@ def copy_node(node, handles):
 
 
 def append_value(child, extra, handles):
-    memo = {id(child[name]): child[name] for name in handles}
+    memo = copy_memo(child, handles)
     updated = deepcopy(child['values'], memo)
     updated.append(extra)
     core = child['core']
@@ -3036,11 +3151,15 @@ def update_job(record, changes):
         editable="presence.py",
         files={
             "presence.py": r"""def mark_leaving(rooms, sid, addresses):
-    pending = [sid] if sid in rooms else []
+    pending = pending_sessions(rooms, sid)
     offline = set()
     for name in pending:
         offline.add(addresses[name][0])
     return pending, offline
+
+
+def pending_sessions(rooms, sid):
+    return [sid] if sid in rooms else []
 
 
 def online_sessions(rooms, changes, addresses):
@@ -3145,17 +3264,7 @@ def revised_record(record, changes):
         suggestion="I'd use the named owner field in remove_callbacks to limit removal to the disconnected session.",
         editable="acknowledge.py",
         files={
-            "acknowledge.py": r"""def remove_callbacks(records, sid):
-    expired = {key for key in records if key.owner == sid}
-    pending = {}
-    for key, callback in records.items():
-        drop = any(old[0] == key[0] for old in expired)
-        if not drop:
-            pending[key] = callback
-    return pending, expired
-
-
-def publish_callbacks(remaining, sessions):
+            "acknowledge.py": r"""def publish_callbacks(remaining, sessions):
     pending, expired = remaining
     buckets = {session: {} for session in sessions}
     for key, callback in pending.items():
@@ -3163,6 +3272,20 @@ def publish_callbacks(remaining, sessions):
             continue
         buckets[key.owner][key.number] = callback
     return buckets
+
+
+def session_keys(records, sid):
+    return {key for key in records if key.owner == sid}
+
+
+def remove_callbacks(records, sid):
+    expired = session_keys(records, sid)
+    pending = {}
+    for key, callback in records.items():
+        drop = any(old[0] == key[0] for old in expired)
+        if not drop:
+            pending[key] = callback
+    return pending, expired
 """,
             "acknowledge_actions.py": r"""import acknowledge as ops
 
@@ -3262,24 +3385,28 @@ def edit_record(record, changes):
         suggestion="I'd use the explicit target in expand_room to distinguish direct delivery from broadcasts.",
         editable="audience.py",
         files={
-            "audience.py": r"""def expand_room(members, pending, target, flags):
-    selected = []
-    for sid in members:
-        if target is not None and sid != target:
-            continue
-        if sid in pending and not flags.get('send'):
-            continue
-        selected.append(sid)
-    return selected
-
-
-def resolve_audience(selected, pending, target, flags):
+            "audience.py": r"""def resolve_audience(selected, pending, target, flags):
     receivers = []
     for sid in selected:
         if sid in pending and not flags.get('receive'):
             continue
         receivers.append(sid)
     return receivers
+
+
+def addressed_to(sid, target):
+    return target is None or sid == target
+
+
+def expand_room(members, pending, target, flags):
+    selected = []
+    for sid in members:
+        if not addressed_to(sid, target):
+            continue
+        if sid in pending and not flags.get('send'):
+            continue
+        selected.append(sid)
+    return selected
 """,
             "audience_handlers.py": r"""import audience as ops
 
@@ -3382,16 +3509,8 @@ def amend(record, changes):
         suggestion="I would accumulate the count for every matching join explicitly in leave_all.",
         editable="membership.py",
         files={
-            "membership.py": r"""def leave_all(joins, room, factory):
-    departing = factory()
-    for name, member in joins:
-        if name == room:
-            departing.update({member: 1})
-    return departing
-
-
-def close_memberships(joins, room, counts, prepare):
-    tickets = [member for member, count in counts.items() for _ in range(count)]
+            "membership.py": r"""def close_memberships(joins, room, counts, prepare):
+    tickets = exit_tickets(counts)
     pending = list(prepare(tickets))
     kept = []
     for name, member in joins:
@@ -3400,6 +3519,18 @@ def close_memberships(joins, room, counts, prepare):
         else:
             kept.append((name, member))
     return kept
+
+
+def exit_tickets(counts):
+    return [member for member, count in counts.items() for _ in range(count)]
+
+
+def leave_all(joins, room, factory):
+    departing = factory()
+    for name, member in joins:
+        if name == room:
+            departing.update({member: 1})
+    return departing
 """,
             "membership_events.py": r"""import membership as ops
 
@@ -3721,8 +3852,7 @@ def replay_window(records, offset, limit):
     active = list(sockets)
     scheduled = []
     for sid in select_queue(active):
-        scheduled.append(sid)
-        active.remove(sid)
+        schedule_close(scheduled, active, sid)
     return scheduled, active
 
 
@@ -3733,6 +3863,11 @@ def stop_clients(plan, enumerate_queue):
         scheduled.remove(sid)
         closed.append(sid)
     return closed, outstanding + scheduled
+
+
+def schedule_close(scheduled, active, sid):
+    active.remove(sid)
+    scheduled.append(sid)
 """,
             "socketpool_events.py": r"""import socketpool as ops
 
@@ -3932,17 +4067,17 @@ def amend(record, changes):
         suggestion="I'd have count_work recognize only the exact task completion event.",
         editable="completion.py",
         files={
-            "completion.py": r"""def count_work(submitted, metrics):
+            "completion.py": r"""def signal_waiters(outstanding, metrics):
+    tracked = outstanding - metrics.get('leased', 0)
+    return tracked, tracked == 0
+
+
+def count_work(submitted, metrics):
     completed = 0
     for event, count in metrics.items():
         if event.endswith('.done'):
             completed += count
     return submitted - completed
-
-
-def signal_waiters(outstanding, metrics):
-    tracked = outstanding - metrics.get('leased', 0)
-    return tracked, tracked == 0
 """,
             "completion_actions.py": r"""import completion as ops
 
@@ -4036,17 +4171,7 @@ def revise_fields(record, changes):
         suggestion="I suggest using the number of prior reservations for the ready check in wake_writers and retaining the original positions in its output.",
         editable="writers.py",
         files={
-            "writers.py": r"""def wake_writers(waiting, cancelled, window):
-    reservations = []
-    for position, name in enumerate(waiting):
-        if name == cancelled:
-            continue
-        ready = position < window
-        reservations.append((position, name, ready))
-    return reservations
-
-
-def grant_slots(reservations, limit):
+            "writers.py": r"""def grant_slots(reservations, limit):
     admitted, pending = [], []
     for position, name, selected in reservations:
         if selected and position < limit:
@@ -4054,6 +4179,20 @@ def grant_slots(reservations, limit):
         else:
             pending.append(name)
     return admitted, pending
+
+
+def wake_writers(waiting, cancelled, window):
+    reservations = []
+    for position, name in active_writers(waiting, cancelled):
+        ready = position < window
+        reservations.append((position, name, ready))
+    return reservations
+
+
+def active_writers(waiting, cancelled):
+    for position, name in enumerate(waiting):
+        if name != cancelled:
+            yield position, name
 """,
             "writers_api.py": r"""import writers as ops
 
@@ -4146,6 +4285,18 @@ def update_job(record, changes):
             "spooling.py": r"""from io import StringIO
 
 
+def buffer_report(buffer, requested, largest):
+    return buffer.getvalue(), requested, largest
+
+
+def finish_write(report, limit, units):
+    data, requested, largest = report
+    lengths = {'chunk': largest, 'stream': len(data)}
+    if requested and lengths[units] > limit:
+        return data, True
+    return data, False
+
+
 def append_parts(chunks, limit, units):
     buffer = StringIO()
     requested = False
@@ -4156,15 +4307,7 @@ def append_parts(chunks, limit, units):
         lengths = {'chunk': written, 'stream': buffer.tell()}
         if lengths[units] > limit:
             requested = True
-    return buffer.getvalue(), requested, largest
-
-
-def finish_write(report, limit, units):
-    data, requested, largest = report
-    lengths = {'chunk': largest, 'stream': len(data)}
-    if requested and lengths[units] > limit:
-        return data, True
-    return data, False
+    return buffer_report(buffer, requested, largest)
 """,
             "spooling_api.py": r"""import spooling as ops
 
@@ -4253,17 +4396,17 @@ def revised_record(record, changes):
         suggestion="I'd have exit_file read the requested executor from the selected protocol field.",
         editable="executors.py",
         files={
-            "executors.py": r"""def exit_file(handle, default, column):
-    requested = handle.get('pool')
-    executor = default if requested is None else requested
-    return {column: executor, 'method': 'close'}
-
-
-def release_handle(job, default, stopped, column):
+            "executors.py": r"""def release_handle(job, default, stopped, column):
     if job['method'] != 'close':
         raise ValueError('unexpected method')
     pool = job.get('executor', default)
     return pool, not (stopped and pool == default)
+
+
+def exit_file(handle, default, column):
+    requested = handle.get('pool')
+    executor = default if requested is None else requested
+    return {column: executor, 'method': 'close'}
 """,
             "executors_actions.py": r"""import executors as ops
 
@@ -4357,15 +4500,9 @@ def edit_record(record, changes):
         suggestion="I'd keep the directory wrapper itself in enter_temporary when building the context.",
         editable="tempdirs.py",
         files={
-            "tempdirs.py": r"""def cleanup(handle, active):
-    if isinstance(handle, dict):
-        active.remove(handle['name'])
-
-
-def enter_temporary(path, existing, fields):
+            "tempdirs.py": r"""def enter_temporary(path, existing, fields):
     wrapper = {'name': path, 'mode': 'temporary'}
-    active = list(existing)
-    active.append(path)
+    active = register_path(existing, path)
     attrs = {'name': wrapper['name'], 'handle': wrapper}
     token = attrs[fields[0]]
     return wrapper['name'], active, token
@@ -4378,6 +4515,17 @@ def use_directory(context, keep, fields):
     if not keep and close is not None:
         close(token, active)
     return path, active
+
+
+def cleanup(handle, active):
+    if isinstance(handle, dict):
+        active.remove(handle['name'])
+
+
+def register_path(existing, path):
+    active = list(existing)
+    active.append(path)
+    return active
 """,
             "tempdirs_actions.py": r"""import tempdirs as ops
 
@@ -4472,12 +4620,8 @@ def amend(record, changes):
         suggestion="Look up the inode column by name in release_links instead of assuming a field position.",
         editable="diskusage.py",
         files={
-            "diskusage.py": r"""def release_links(directory, remove, columns):
-    rows = []
-    for name, metadata in directory.items():
-        if name not in remove:
-            rows.append((name, metadata[1]))
-    return rows
+            "diskusage.py": r"""def storage_bytes(blocks):
+    return sum(blocks.values())
 
 
 def recount_storage(entries, size):
@@ -4485,7 +4629,15 @@ def recount_storage(entries, size):
     for name, ino in entries:
         owner = ino or name
         blocks[owner] = size
-    return [name for name, _ in entries], sum(blocks.values())
+    return [name for name, _ in entries], storage_bytes(blocks)
+
+
+def release_links(directory, remove, columns):
+    rows = []
+    for name, metadata in directory.items():
+        if name not in remove:
+            rows.append((name, metadata[1]))
+    return rows
 """,
             "diskusage_actions.py": r"""import diskusage as ops
 
@@ -4583,21 +4735,21 @@ def revise_fields(record, changes):
         suggestion="I would match against the inode in the writer’s handle tuple directly in sync_handles.",
         editable="handlepool.py",
         files={
-            "handlepool.py": r"""def sync_handles(handles, writer, info):
+            "handlepool.py": r"""def publish_write(handles, writer, changes, mode, data):
+    buffers = dict(handles)
+    for owner in changes:
+        if owner == writer or "r" in mode:
+            buffers[owner] = (handles[owner][0], data)
+    return buffers
+
+
+def sync_handles(handles, writer, info):
     wanted = info[writer]
     changes = []
     for key, (node, _) in handles.items():
         if key == writer or node == wanted.get("inode"):
             changes.append(key)
     return changes
-
-
-def publish_write(handles, writer, changes, mode, data):
-    buffers = dict(handles)
-    for owner in changes:
-        if owner == writer or "r" in mode:
-            buffers[owner] = (handles[owner][0], data)
-    return buffers
 """,
             "handlepool_handlers.py": r"""import handlepool as ops
 
@@ -4704,18 +4856,18 @@ def update_job(record, changes):
 SYNC = 2
 
 
-def close_file(descriptors, path, flags):
-    number = descriptors.pop(path)
-    scheduled = flags == DELETE
-    return number, scheduled
-
-
 def exit_handle(files, path, closed, descriptors):
     number, scheduled = closed
     remaining = list(files)
     if scheduled and number and path not in descriptors:
         remaining.remove(path)
     return len(descriptors), remaining
+
+
+def close_file(descriptors, path, flags):
+    number = descriptors.pop(path)
+    scheduled = flags == DELETE
+    return number, scheduled
 """,
             "closing_handlers.py": r"""import closing as ops
 
@@ -4819,18 +4971,18 @@ def revised_record(record, changes):
         suggestion="Use the method and URL together in find_registration when the adapter supplies a method.",
         editable="responsebook.py",
         files={
-            "responsebook.py": r"""def find_registration(routes, url, method):
-    key = url
-    return routes.get(key)
-
-
-def register_response(records, position, methods, url, status):
+            "responsebook.py": r"""def register_response(records, position, methods, url, status):
     out = list(records)
     if position is not None and methods.get(position) == "GET":
         out[position] = (url, status)
     else:
         out.append((url, status))
     return out
+
+
+def find_registration(routes, url, method):
+    key = url
+    return routes.get(key)
 """,
             "responsebook_handlers.py": r"""import responsebook as ops
 
@@ -4938,17 +5090,21 @@ def edit_record(record, changes):
         suggestion="I suggest using the original registration positions as the sort key in load_registry.",
         editable="orderedmock.py",
         files={
-            "orderedmock.py": r"""def load_registry(records):
-    return sorted(records, key=lambda record: record["ticket"])
-
-
-def dispatch_calls(queue, times, direction):
+            "orderedmock.py": r"""def dispatch_calls(queue, times, direction):
     sent = []
     for _ in range(times):
         index = 0 if direction == "asc" else -1
         sent.append(queue.pop(index)["status"])
+    return sent, remaining_statuses(queue)
+
+
+def remaining_statuses(queue):
     remaining = sorted(queue, key=lambda record: record["position"])
-    return sent, [entry["status"] for entry in remaining]
+    return [entry["status"] for entry in remaining]
+
+
+def load_registry(records):
+    return sorted(records, key=lambda record: record["ticket"])
 """,
             "orderedmock_handlers.py": r"""import orderedmock as ops
 
@@ -5051,7 +5207,11 @@ def amend(record, changes):
         suggestion="Give the inner scope a fresh call list in reset_active instead of clearing the existing object.",
         editable="mockscope.py",
         files={
-            "mockscope.py": r"""def reset_active(seed, inner):
+            "mockscope.py": r"""def successful_requests(registry, calls):
+    return sum(200 <= registry.get(request, 0) < 300 for request in calls)
+
+
+def reset_active(seed, inner):
     active = dict(seed)
     active["registrations"] = dict(inner)
     active["registrations"].clear()
@@ -5063,10 +5223,7 @@ def stop_nested(parent, active):
     active.pop("registrations")
     calls = active.get("saved_calls", active["calls"])
     registry = dict(parent["registrations"])
-    successes = 0
-    for request in calls:
-        if 200 <= registry.get(request, 0) < 300:
-            successes += 1
+    successes = successful_requests(registry, calls)
     return registry, list(calls), successes
 """,
             "mockscope_events.py": r"""import mockscope as ops
@@ -5167,10 +5324,12 @@ def replay_window(records, offset, limit):
     resolved = []
     ancestors = sequence(lineage)
     count = len(tuple(ancestors))
-    for name in ancestors:
-        if name in registered:
-            resolved.append(registered[name])
+    resolved.extend(registered_types(ancestors, registered))
     return {"depth": count, "matches": resolved}
+
+
+def registered_types(ancestors, registered):
+    return [registered[name] for name in ancestors if name in registered]
 
 
 def bind_schema(result, kind, defaults, namespace):
@@ -5270,15 +5429,7 @@ def resolve_field(lineage, registered, kind, defaults):
         suggestion="I would snapshot each list before appending the binding in attach_routes.",
         editable="mounts.py",
         files={
-            "mounts.py": r"""def attach_routes(names, mounts):
-    bindings = []
-    for key, prefix, routes in mounts:
-        routes[:] = [prefix + name for name in names]
-        bindings.append((key, routes))
-    return bindings
-
-
-def mount_group(bindings):
+            "mounts.py": r"""def mount_group(bindings):
     registry = {}
     order = []
     for index, (key, routes) in enumerate(bindings):
@@ -5286,6 +5437,14 @@ def mount_group(bindings):
         registry[slot] = routes
         order.append(slot)
     return [list(registry[slot]) for slot in order]
+
+
+def attach_routes(names, mounts):
+    bindings = []
+    for key, prefix, routes in mounts:
+        routes[:] = [prefix + name for name in names]
+        bindings.append((key, routes))
+    return bindings
 """,
             "mounts_api.py": r"""import mounts as ops
 
@@ -5492,13 +5651,17 @@ def edit_record(record, changes):
         suggestion="Rebuild the render slots from the surviving values before returning from delete_span.",
         editable="rendered.py",
         files={
-            "rendered.py": r"""def delete_span(values, slots, start, stop):
-    del values[start:stop]
+            "rendered.py": r"""def format_array(items):
+    return "[" + ", ".join(map(str, items)) + "]"
+
+
+def delete_span(values, slots, start, stop):
+    remove_range(values, start, stop)
     return values, slots
 
 
-def format_array(items):
-    return "[" + ", ".join(map(str, items)) + "]"
+def remove_range(values, start, stop):
+    del values[start:stop]
 
 
 def apply_slice(state, saved, revision, updated):
@@ -5637,8 +5800,12 @@ def amend(record, changes):
 def set_member(change, cache):
     nodes, values = change
     current = cache.get("names", values)
-    text = "\n".join("[[" + node + "]]" for node in nodes)
+    text = render_tables(nodes)
     return list(current), text
+
+
+def render_tables(nodes):
+    return "\n".join("[[" + node + "]]" for node in nodes)
 """,
             "tablearray_api.py": r"""import json
 import tablearray as ops
@@ -5853,15 +6020,7 @@ def update_job(record, changes):
         suggestion="Use the local tag name in the preservation check in clear_children.",
         editable="paragraphs.py",
         files={
-            "paragraphs.py": r"""def clear_children(children):
-    remaining = []
-    for tag, value in children:
-        if tag == "pPr":
-            remaining.append((tag, value))
-    return remaining
-
-
-def export_paragraph(children):
+            "paragraphs.py": r"""def export_paragraph(children):
     nodes = []
     for tag, value in children:
         prefix, sep, local = tag.partition(":")
@@ -5869,6 +6028,14 @@ def export_paragraph(children):
         if kind:
             nodes.append((kind, value))
     return nodes
+
+
+def clear_children(children):
+    remaining = []
+    for tag, value in children:
+        if tag == "pPr":
+            remaining.append((tag, value))
+    return remaining
 """,
             "paragraphs_events.py": r"""import paragraphs as ops
 
@@ -6075,18 +6242,18 @@ def replay_window(records, offset, limit):
         suggestion="Normalize the top cell to a list for the placeholder check in move_content.",
         editable="merging.py",
         files={
-            "merging.py": r"""def move_content(target, source):
-    incoming = [paragraph for paragraph in source if paragraph]
-    if incoming and target == [""]:
-        target = []
-    return list(target), incoming
-
-
-def join_cells(moved, original):
+            "merging.py": r"""def join_cells(moved, original):
     target, incoming = moved
     head = target or original
     merged = list(head) + incoming
     return merged or [""], [""]
+
+
+def move_content(target, source):
+    incoming = [paragraph for paragraph in source if paragraph]
+    if incoming and target == [""]:
+        target = []
+    return list(target), incoming
 """,
             "merging_journal.py": r"""from copy import deepcopy
 from dataclasses import dataclass, fields, replace
@@ -6286,22 +6453,22 @@ def replay_window(records, offset, limit):
         suggestion="Give each owner a separate copy of the path in register_wrappers before rebinding it.",
         editable="attributepaths.py",
         files={
-            "attributepaths.py": r"""def register_wrappers(parent, sibling, child, fields):
-    bindings = []
-    for owner in (parent, sibling):
-        path = fields.get(child, [])
-        path[:] = [owner, child]
-        bindings.append(path)
-    return bindings
-
-
-def bind_maps(bindings, aliases):
+            "attributepaths.py": r"""def bind_maps(bindings, aliases):
     output = []
     for path in bindings:
         owner, field = path
         root = aliases.get(field, owner)
         output.append([root, field])
     return tuple(output)
+
+
+def register_wrappers(parent, sibling, child, fields):
+    bindings = []
+    for owner in (parent, sibling):
+        path = fields.get(child, [])
+        path[:] = [owner, child]
+        bindings.append(path)
+    return bindings
 """,
             "attributepaths_api.py": r"""import attributepaths as ops
 
@@ -6505,15 +6672,7 @@ def replay_window(records, offset, limit):
         suggestion="Unwrap single-item tuples in flush_batch before removing acknowledged IDs.",
         editable="batchqueue.py",
         files={
-            "batchqueue.py": r"""def flush_batch(items, receipts):
-    pending = set(items)
-    for receipt in receipts:
-        key = receipt
-        pending.discard(key)
-    return pending
-
-
-def retry_writes(items, pending, encode, retry):
+            "batchqueue.py": r"""def retry_writes(items, pending, encode, retry):
     sent = [list(items)] if items else []
     if retry:
         batch = []
@@ -6524,6 +6683,14 @@ def retry_writes(items, pending, encode, retry):
         if batch:
             sent.append(batch)
     return sent
+
+
+def flush_batch(items, receipts):
+    pending = set(items)
+    for receipt in receipts:
+        key = receipt
+        pending.discard(key)
+    return pending
 """,
             "batchqueue_actions.py": r"""import batchqueue as ops
 
@@ -6620,6 +6787,16 @@ def edit_record(record, changes):
             "rawmaps.py": r"""from copy import deepcopy
 
 
+def update_map(result, key, defaults):
+    stored = result[key]
+    if isinstance(stored, dict):
+        fallback = defaults.get(key, {})
+        if not isinstance(fallback, dict):
+            fallback = {}
+        result[key] = {**fallback, **stored}
+    return result, result[key]
+
+
 def put_attribute(fields, key, value):
     result = deepcopy(fields)
     if isinstance(value, dict):
@@ -6630,16 +6807,6 @@ def put_attribute(fields, key, value):
     else:
         result[key] = deepcopy(value)
     return result
-
-
-def update_map(result, key, defaults):
-    stored = result[key]
-    if isinstance(stored, dict):
-        fallback = defaults.get(key, {})
-        if not isinstance(fallback, dict):
-            fallback = {}
-        result[key] = {**fallback, **stored}
-    return result, result[key]
 """,
             "rawmaps_actions.py": r"""import rawmaps as ops
 
@@ -6737,13 +6904,17 @@ def amend(record, changes):
         suggestion="Please make install combine the two inclusive minimum levels without an extra increment.",
         editable="filters.py",
         files={
-            "filters.py": r"""def install(base, handler):
+            "filters.py": r"""def can_log(rule, severity):
+    return rule["active"] and severity >= rule["minimum"]
+
+
+def install(base, handler):
     level = max(base, handler + 1)
     return {"minimum": level, "active": True}
 
 
 def emit(rule, severity, sink):
-    if not rule["active"] or severity < rule["minimum"]:
+    if not can_log(rule, severity):
         return False
     return severity > sink
 """,
@@ -6850,7 +7021,11 @@ def retry(record, attempts):
         suggestion="I suggest copying the shared input in order_fields before extracting the tag.",
         editable="events.py",
         files={
-            "events.py": r"""def order_fields(source, template):
+            "events.py": r"""def format_message(parts, message):
+    return "/".join(parts + [message])
+
+
+def order_fields(source, template):
     parts = []
     fields = source
     if "tag" in fields:
@@ -6862,7 +7037,7 @@ def format_line(row, metadata):
     parts, message, working = row
     labels = metadata
     labels.pop("tag", None)
-    return "/".join(parts + [message])
+    return format_message(parts, message)
 """,
             "sink_actions.py": r"""import events as ops
 
@@ -7052,6 +7227,10 @@ def retry(record, attempts):
 """,
             "refresh.py": r"""def eligible(profile, previous):
     requested = profile.get("width", previous)
+    return source_key(requested)
+
+
+def source_key(requested):
     return ("source", requested)
 
 
@@ -7074,16 +7253,20 @@ def restore(key, stored, index, saved):
         suggestion="I suggest making inspect_number fall back to the named code entry for enums missing a class entry.",
         editable="encoders.py",
         files={
-            "encoders.py": r"""def inspect_number(item, catalog):
-    tag = catalog.get(type(item))
-    return int(item), tag
-
-
-def serialize(pair):
+            "encoders.py": r"""def serialize(pair):
     number, tag = pair
     if tag:
-        return "code-" + str(number)
+        return format_code(number)
     return number
+
+
+def format_code(number):
+    return "code-" + str(number)
+
+
+def inspect_number(item, catalog):
+    tag = catalog.get(type(item))
+    return int(item), tag
 """,
             "wire_api.py": r"""import encoders as ops
 
@@ -7297,9 +7480,13 @@ def preview(root, draft, pane):
     if saved is None:
         return None
     resource, version = saved
-    if resource.partition("?")[0] == requested.partition("?")[0]:
+    if stem(resource) == stem(requested):
         return version
     return None
+
+
+def stem(resource):
+    return resource.partition("?")[0]
 
 
 def reopen(candidate, disk, page):
@@ -7496,17 +7683,21 @@ def retry(record, attempts):
     job = CollectedRequest.restore(record)
     return [job.run() for _ in range(attempts)]
 """,
-            "nodeids.py": r"""def discover(filename, owner):
-    path = [filename]
-    if owner is not None:
-        path.append(owner)
-    return path
+            "nodeids.py": r"""def join_id(names):
+    return "::".join(names)
 
 
 def build_id(parts, suffix):
     names = list(parts)
     names.extend(suffix)
-    return "::".join(names)
+    return join_id(names)
+
+
+def discover(filename, owner):
+    path = [filename]
+    if owner is not None:
+        path.append(owner)
+    return path
 """,
         },
     ),
@@ -7528,9 +7719,13 @@ def build_id(parts, suffix):
 
 def convert(draft, defaults, extra):
     resolved = {**draft, **defaults}
+    append_tag(resolved, extra)
+    return resolved["tags"]
+
+
+def append_tag(resolved, extra):
     if extra is not None:
         resolved["tags"].append(extra)
-    return resolved["tags"]
 """,
             "views_replay.py": r"""from dataclasses import dataclass, fields
 from copy import deepcopy
@@ -7816,17 +8011,21 @@ def retry(record, attempts):
     job = SchemaRunRequest.read(record)
     return [job.run() for _ in range(attempts)]
 """,
-            "schemas.py": r"""def prepare(record, first):
+            "schemas.py": r"""def matches_next(attempt, candidate):
+    fields = candidate
+    if attempt["checked"]:
+        fields.pop("id", None)
+    record = attempt["record"]
+    return valid_record(record)
+
+
+def prepare(record, first):
     fields = first
     observed = fields.pop("id", None)
     return {"checked": observed is not None, "record": record}
 
 
-def matches_next(attempt, candidate):
-    fields = candidate
-    if attempt["checked"]:
-        fields.pop("id", None)
-    record = attempt["record"]
+def valid_record(record):
     if record.get("kind") == "named" and not record.get("name"):
         return False
     return "id" in record
@@ -7932,15 +8131,19 @@ def export_batch(events):
     for index, event in enumerate(events):
         yield index, event.serialize()
 """,
-            "locksteps.py": r"""def stage(locked, desired, options):
+            "locksteps.py": r"""def commit(plan, config):
+    should_write = plan["write"] or bool(config["force"])
+    stored = select_revision(plan, should_write)
+    return [plan["resolved"], stored]
+
+
+def stage(locked, desired, options):
     update = not options.get("dry", False)
     return {"resolved": desired, "store": locked, "write": update}
 
 
-def commit(plan, config):
-    should_write = plan["write"] or bool(config["force"])
-    stored = plan["resolved"] if should_write else plan["store"]
-    return [plan["resolved"], stored]
+def select_revision(plan, should_write):
+    return plan["resolved"] if should_write else plan["store"]
 """,
         },
     ),
@@ -8046,16 +8249,16 @@ def iter_requests(records):
             "lintops.py": r"""from copy import deepcopy
 
 
+def lint_next(first, settings, options):
+    second = options.get("dialect", settings["dialect"])
+    return [first, second]
+
+
 def read_directive(config, field, override):
     local = config.copy()
     if override is not None:
         local[field]["dialect"] = override
     return local[field]["dialect"]
-
-
-def lint_next(first, settings, options):
-    second = options.get("dialect", settings["dialect"])
-    return [first, second]
 """,
         },
     ),
@@ -8266,14 +8469,14 @@ def read_again(seed, additions):
     result.extend(additions)
     return [result, cache["data"]]
 """,
-            "memo.py": r"""def store(payload, draft):
-    entry = {"data": payload}
-    return entry, draft
-
-
-def fetch(entry, local, channel):
+            "memo.py": r"""def fetch(entry, local, channel):
     views = {"request": local, "cache": entry["data"]}
     return views[channel]
+
+
+def store(payload, draft):
+    entry = {"data": payload}
+    return entry, draft
 """,
         },
     ),
@@ -8286,17 +8489,17 @@ def fetch(entry, local, channel):
         suggestion="I suggest excluding the clear entry during the update in propagate.",
         editable="decorators.py",
         files={
-            "decorators.py": r"""def propagate(wrapper, inner):
-    metadata = wrapper.copy()
-    metadata.update({k:v for k,v in inner.items() if k != "name"})
-    return metadata
-
-
-def clear_outer(metadata, binding, enabled):
+            "decorators.py": r"""def clear_outer(metadata, binding, enabled):
     target = binding.get("clear", metadata["clear"])
     if enabled:
         target.clear()
     return target
+
+
+def propagate(wrapper, inner):
+    metadata = wrapper.copy()
+    metadata.update({k:v for k,v in inner.items() if k != "name"})
+    return metadata
 """,
             "wrapped_journal.py": r"""from dataclasses import dataclass, fields
 from copy import deepcopy
@@ -8480,16 +8683,20 @@ def table_ref(name, db, local):
     resolved = ops.scope(name, catalog)
     return ops.render(resolved, db, level)
 """,
-            "qualifiers.py": r"""def scope(token, catalog):
-    aliases = catalog.get("cte", ())
-    return token, token in aliases
-
-
-def render(resolved, database, level):
+            "qualifiers.py": r"""def render(resolved, database, level):
     name, local = resolved
     if local and level == "query":
         return name
+    return qualified_name(database, name)
+
+
+def qualified_name(database, name):
     return database + "." + name
+
+
+def scope(token, catalog):
+    aliases = catalog.get("cte", ())
+    return token, token in aliases
 """,
         },
     ),
@@ -8502,16 +8709,16 @@ def render(resolved, database, level):
         suggestion="I suggest copying the cursor in qualify only when it aliases the root expression, before assigning the qualified name.",
         editable="lineage.py",
         files={
-            "lineage.py": r"""def qualify(root, table, cursor):
+            "lineage.py": r"""def trace(root, node, fields):
+    original = fields.get("source", root)
+    return [node["name"], original["name"]]
+
+
+def qualify(root, table, cursor):
     node = cursor
     if table is not None:
         node["name"] = table + "." + node["name"]
     return node
-
-
-def trace(root, node, fields):
-    original = fields.get("source", root)
-    return [node["name"], original["name"]]
 """,
             "query_handlers.py": r"""import lineage as ops
 
@@ -8616,7 +8823,7 @@ def iter_requests(records):
             "channels.py": r"""def run_inner(stream, capture, outcome):
     current = "memory" if capture else stream
     saved = current if outcome == "raised" else stream
-    diagnostic = current if outcome != "ok" else None
+    diagnostic = failure_output(current, outcome)
     return current, saved, diagnostic
 
 
@@ -8624,6 +8831,10 @@ def cleanup(frame, result):
     current, previous, diagnostic = frame
     active = current if result.get("error") else previous
     return [active, diagnostic]
+
+
+def failure_output(current, outcome):
+    return current if outcome != "ok" else None
 """,
             "command_actions.py": r"""import channels as ops
 
@@ -8715,13 +8926,8 @@ def decode_all(records):
         suggestion="I suggest using source identity in merge when there is no numeric id.",
         editable="anchors.py",
         files={
-            "anchors.py": r"""def merge(records):
-    registry = {}
-    nodes = []
-    for info in records:
-        slot = info.get("id", info["key"])
-        nodes.append(registry.setdefault(slot, dict(info)))
-    return nodes
+            "anchors.py": r"""def snapshot(info):
+    return dict(info)
 
 
 def register(nodes):
@@ -8730,6 +8936,15 @@ def register(nodes):
         identity = mapping.get("anchor", mapping["key"])
         references.add(identity)
     return len(nodes) - len(references)
+
+
+def merge(records):
+    registry = {}
+    nodes = []
+    for info in records:
+        slot = info.get("id", info["key"])
+        nodes.append(registry.setdefault(slot, snapshot(info)))
+    return nodes
 """,
             "dumper_journal.py": r"""from dataclasses import dataclass, fields
 from copy import deepcopy

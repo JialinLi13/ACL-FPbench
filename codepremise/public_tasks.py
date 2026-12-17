@@ -1,7 +1,7 @@
 """Build one-sided model inputs from the published A/B release."""
-import ast
 from dataclasses import dataclass
 
+from .masking import make_masks
 from .records import load, require
 from .protocol import Task
 from .sampling import ROOT, frozen, release
@@ -9,44 +9,12 @@ from .sampling import ROOT, frozen, release
 MASKS = ROOT / "configs/probe_masks.json"
 
 
-def _hide(source, line, *, definition):
-    nodes = [n for n in ast.walk(ast.parse(source)) if isinstance(n, ast.FunctionDef)
-             and n.lineno <= line <= n.end_lineno]
-    require(nodes, f"No function at line {line}")
-    node = max(nodes, key=lambda n: n.lineno)
-    require(not definition or node.lineno == line, f"Expected a function definition at line {line}")
-    first = node.body[0]
-    require(first.lineno > node.lineno, "Cannot mask a one-line definition")
-    lines = source.splitlines(keepends=True)
-    lines[first.lineno - 1:node.end_lineno] = [" " * first.col_offset + "...\n"]
-    hidden = "".join(lines)
-    ast.parse(hidden)
-    return hidden
-
-
 @dataclass
 class PublicTask(Task):
     mask_point: tuple
 
     def masks(self):
-        # evidence_a hides the indexed function. evidence_b hides the function
-        # containing the sole A/B difference, which may be in the same file.
-        left, right = self.files["A"], self.files["B"]
-        changes = [(f, i) for f, src in left.items()
-                   for i, (a, b) in enumerate(zip(src.splitlines(), right[f].splitlines()), 1)
-                   if a != b]
-        require(len(changes) == 1, "Expected one differing line")
-        points = {"evidence_a": self.mask_point, "evidence_b": changes[0]}
-        masks = {}
-        for view, (name, line) in points.items():
-            require(name in self.spec["protected"], "Mask outside protected files")
-            for side, files in self.files.items():
-                hidden = _hide(files[name], line, definition=view == "evidence_a")
-                masks[side, view] = {**files, name: hidden}
-        require(masks["A", "evidence_b"] == masks["B", "evidence_b"]
-                and masks["A", "evidence_a"] != masks["B", "evidence_a"],
-                f"Invalid probe masks for {self.spec['id']}")
-        return masks
+        return make_masks(self.spec, self.files, self.mask_point)
 
     def messages(self, conditions, probes):
         for side, condition, system, user, _ in super().messages(conditions, probes):

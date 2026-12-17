@@ -5,7 +5,7 @@ import sys
 
 from .records import load, require
 from .isolation import IsolationError
-from .protocol import CLAIMS, EXTRA, FIELDS, ROOT, ROOTS, SOURCE_LABELS, VIEWS
+from .protocol import CLAIMS, EXTRA, FIELDS, POSITION, ROOT, ROOTS, SOURCE_LABELS, VIEWS
 from . import matrix
 from .results import replay, score, status
 from .session import Session, dispatch, exclusive, prepare
@@ -39,6 +39,8 @@ def parser():
                                 help="use the OpenLux catalog and public A/B inputs unless --root is set")
             cmd.add_argument("--diagnostics", action="store_true",
                              help="add V2/V3 and probes on a fixed 90-pair, 4-model subset")
+            cmd.add_argument("--position-swap", action="store_true",
+                             help="with --diagnostics, reverse P3 function order for matched CS")
             cmd.add_argument("--source-labels", action="store_true",
                              help="add developer/tool labels to 90 pairs and 4 models, reusing CS")
             cmd.add_argument("--models", nargs="+")
@@ -50,7 +52,7 @@ def parser():
             cmd.add_argument("--pairs", nargs="+")
             cmd.add_argument("--conditions", nargs="+", choices=FIELDS, default=list(FIELDS))
             cmd.add_argument("--probes", action=argparse.BooleanOptionalAction,
-                             help="four independent views (on by default for pilot)")
+                             help="five independent views (on by default for pilot)")
         if action in ("score", "judge"):
             cmd.add_argument("--root", type=Path, help="local evaluation packs for a public collection")
         if action == "run":
@@ -61,7 +63,7 @@ def parser():
             cmd.add_argument("--pairs", nargs="+")
             cmd.add_argument("--source-only", action="store_true",
                              help="restrict this queue to the three matched source arms")
-            cmd.add_argument("--conditions", nargs="+", choices=(*FIELDS, *EXTRA, *SOURCE_LABELS, *VIEWS))
+            cmd.add_argument("--conditions", nargs="+", choices=(*FIELDS, *EXTRA, *SOURCE_LABELS, POSITION, *VIEWS))
             cmd.add_argument("--live", action="store_true", help="enable paid network requests")
             cmd.add_argument("--workers", type=int, default=1, help="max simultaneous requests, default 1")
             cmd.add_argument("--limit", type=int, help="max HTTP attempts in this invocation")
@@ -86,6 +88,8 @@ def execute(args):
             replay(session)
             return score(session)
     if args.action == "prepare":
+        require(not args.position_swap or (args.openlux and args.diagnostics),
+                "--position-swap requires --openlux --diagnostics")
         if args.openlux:
             require(not args.judges, "For OpenLux use --rotating-judges or omit judges")
             profiles, models, judges, judge_map = matrix.configuration(args)
@@ -99,7 +103,8 @@ def execute(args):
                        profiles, models, judges, args.conditions,
                        args.suite == "pilot" if args.probes is None else args.probes, args.seed,
                        public=args.openlux and args.root is None,
-                       diagnostics=args.diagnostics, judge_map=judge_map, source_labels=args.source_labels)
+                       diagnostics=args.diagnostics, judge_map=judge_map, source_labels=args.source_labels,
+                       position_swap=args.position_swap)
     with exclusive(folder):
         session = Session(folder)
         if args.action == "status":
@@ -113,7 +118,9 @@ def execute(args):
         require(profiles, "No judges configured")
         require(set(args.models or []) <= set(profiles), "Unknown alias for this phase")
         require(set(args.pairs or []) <= session.tasks.keys(), "Unknown pair")
-        available = set(CLAIMS) if judging else set(FIELDS) | set(EXTRA) | set(SOURCE_LABELS) | set(VIEWS)
+        available = set(CLAIMS) if judging else set(FIELDS) | set(CLAIMS) | set(VIEWS)
+        if POSITION in (args.conditions or []):
+            require(session.meta.get("position_swap"), "Run was prepared without --position-swap")
         if set(args.conditions or []) & SOURCE_LABELS.keys():
             require(session.meta.get("source_labels"), "Run was prepared without --source-labels")
         require(set(args.conditions or []) <= available, "Unsupported conditions for this phase")

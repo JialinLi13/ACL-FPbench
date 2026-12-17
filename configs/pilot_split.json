@@ -1,5 +1,5 @@
 {
-  "release_sha256": "80d7ca04082874eb297b47ff13daede6460447a8dc0d5ca16558abe19a99d6c4",
+  "release_sha256": "efdfff47716391ca962aa2d1f1250e3ce6025683f181a6fb320f2b8ba3e8a71c",
   "seed": 42,
   "method": "whole-repository-stratified-v1",
   "pilot_repositories": 17,

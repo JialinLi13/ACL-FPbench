@@ -11,7 +11,7 @@ import time
 
 from . import grading, providers
 from .records import load, require
-from .protocol import CLAIMS, ROOT, SOURCE_ARMS, design, digest, encode, load_tasks
+from .protocol import CLAIMS, POSITION, ROOT, SOURCE_ARMS, design, digest, encode, load_tasks
 from .sampling import SPLIT, export_sample
 from .public_tasks import load_public_tasks
 from .matrix import diagnostics as diagnostic_subset, panels
@@ -67,11 +67,14 @@ def _design_hash(meta, manifest, requests):
         fields.extend([meta["public"], meta["diagnostics"], meta["judge_map"]])
     if "source_labels" in meta:
         fields.append(meta["source_labels"])
+    if meta.get("position_swap"):
+        fields.append(POSITION)
     return digest(fields)
 
 
 def prepare(folder, suite, root, pairs, profiles, models, judges, conditions, probes, seed,
-            fixture=False, *, public=False, diagnostics=False, judge_map=None, source_labels=False):
+            fixture=False, *, public=False, diagnostics=False, judge_map=None, source_labels=False,
+            position_swap=False):
     require(models and len(set(models + judges)) == len(models + judges), "Use distinct aliases")
     if judge_map:
         require(judge_map == panels(models) and set(judges) ==
@@ -95,13 +98,15 @@ def prepare(folder, suite, root, pairs, profiles, models, judges, conditions, pr
     subset = diagnostic_subset(tasks, models, seed) if diagnostics or source_labels else None
     diag = subset if diagnostics else None
     source = subset if source_labels else None
-    manifest, requests = design(tasks, profiles, models, conditions, probes, seed, diag, source)
+    manifest, requests = design(tasks, profiles, models, conditions, probes, seed, diag, source, position_swap)
     run = dict(created=now(), suite=suite, root=None if public else str(root.resolve()),
                public=public, diagnostics=diag, judge_map=judge_map or {},
                seed=seed, fixture=fixture, profiles=profiles, models=models, judges=judges,
                conditions=conditions, probes=probes,
                tasks={key: digest(vars(t)) for key, t in tasks.items()},
                provider_version=_version("providers"), judge_version=digest(grading.JUDGE))
+    if position_swap:
+        run["position_swap"] = True
     if source:
         run["source_labels"] = source
     run["design_hash"] = _design_hash(run, manifest, requests)
@@ -130,7 +135,8 @@ class Session:
                 "Task, test or reference changed. Use the original snapshot or prepare a new run.")
         self.rows, self.requests = design(self.tasks, self.profiles, meta["models"],
                                           meta["conditions"], meta["probes"], meta["seed"],
-                                          meta.get("diagnostics"), meta.get("source_labels"))
+                                          meta.get("diagnostics"), meta.get("source_labels"),
+                                          meta.get("position_swap", False))
         require(_design_hash(meta, self.rows, self.requests)
                 == meta["design_hash"],
                 "Message or profile drift. Prepare a new run.")
@@ -146,7 +152,8 @@ class Session:
         require(m.get("public"), "Only a public collection can attach an evaluation pack")
         tasks = load_tasks(m["suite"], root, list(m["tasks"]))
         rows, requests = design(tasks, self.profiles, m["models"], m["conditions"],
-                                m["probes"], m["seed"], m.get("diagnostics"), m.get("source_labels"))
+                                m["probes"], m["seed"], m.get("diagnostics"), m.get("source_labels"),
+                                m.get("position_swap", False))
         require(requests == self.requests and Counter(r["request_id"] for r in rows) ==
                 Counter(r["request_id"] for r in self.rows), "Scoring inputs differ from public collection")
         hashes = {key: digest(vars(t)) for key, t in tasks.items()}
@@ -173,6 +180,11 @@ class Session:
     def answer(self, uid):
         return self.latest.get(uid, {}).get("response")
 
+    def task_for(self, row):
+        """Use exactly the module layout shown to the generator, including during review."""
+        task = self.tasks[row["pair"]]
+        return task.reordered() if row["condition"] == POSITION else task
+
     def judge_jobs(self, row):
         require(not self.meta.get("public"), "Judging requires a local evaluation pack via --root")
         if row["condition"] not in CLAIMS:
@@ -184,7 +196,7 @@ class Session:
         explanation = grading.parse_answer(response)["explanation"]
         if not explanation:
             return
-        prompt = grading.judge_message(self.tasks[row["pair"]], row["world"],
+        prompt = grading.judge_message(self.task_for(row), row["world"],
                                         row["condition"], explanation)
         for alias in self.meta.get("judge_map", {}).get(row["model"], self.meta["judges"]):
             request = dict(model=alias, system=grading.JUDGE, user=prompt)

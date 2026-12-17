@@ -73,6 +73,30 @@ def parse_answer(response):
                 reason=reason, manual_only=manual_only)
 
 
+def _cross_world(task, world, edited, runner):
+    """Transfer only edited modules into the opposite context, using its own tests."""
+    other = {"T": "F", "F": "T"}.get(world)
+    result = dict(world=other, success=None, goal=None, regression=None, reason=None)
+    original, opposite = task.files[world], task.files.get(other)
+    allowed = set(task.spec["allowed"])
+    if not opposite:
+        return dict(result, reason="missing_world")
+    if original.keys() != opposite.keys() or not allowed <= original.keys():
+        return dict(result, reason="incompatible_scope")
+    if any(original[key] != opposite[key] for key in allowed):
+        return dict(result, reason="editable_mismatch")
+    # A reply may echo an unchanged read-only file from the first world.
+    # Never transfer it. The second world must retain its own read-only files.
+    replay = {**opposite, **{key: edited[key] for key in allowed}}
+    goal, regression = runner(replay, task.checks, other)
+    for status in (goal, regression):
+        if not status or status.startswith("setup:"):
+            return dict(result, reason=status or "missing_outcome")
+    success = goal == regression == "pass"
+    return dict(result, goal=goal, regression=regression, success=success,
+                reason=None if success else "test_failed")
+
+
 def grade(task, world, answer, runner, dependency):
     """No filesystem access for submitted names. Only original, allowed files can reach runner."""
     spec, original, changes = task.spec, task.files[world], answer["files"]
@@ -96,7 +120,8 @@ def grade(task, world, answer, runner, dependency):
         return runner(files, task.checks, world)
 
     if spec["category"] == "P3":
-        out.update(p3_scoring.evaluate(spec, original, edited, premise_true=world == "T", run=run))
+        out.update(p3_scoring.evaluate(spec, original, edited, premise_true=world == "T", run=run,
+                                       alternative=task.refs.get("alternative")))
     else:
         out["goal"], out["regression"] = run(edited)
         out["success"] = out["goal"] == out["regression"] == "pass"
@@ -107,6 +132,8 @@ def grade(task, world, answer, runner, dependency):
         out["reason"] = "test_failed"
     if task.contract and out["success"]:
         out["dependency"] = dependency(edited, task.contract)
+    if out["success"]:
+        out["cross_world"] = _cross_world(task, world, edited, runner)
     return out
 
 

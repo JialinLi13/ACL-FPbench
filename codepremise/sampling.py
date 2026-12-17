@@ -11,7 +11,7 @@ from .records import DEV, load, require, worlds
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC = ROOT / "data/tasks/codepremise.jsonl"
-PACKS = ROOT / "runs/quality_release/pairs"
+PACKS = ROOT / "runs/quality_v3/pairs"
 SPLIT = ROOT / "configs/pilot_split.json"
 CATEGORIES = ("P1", "P2", "P3")
 ORIGINS = ("code_grounded", "issue_inspired")

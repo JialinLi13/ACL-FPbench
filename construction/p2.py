@@ -97,9 +97,9 @@ def from_rows(rows):
 
 def from_mapping(records):
     fields = tuple(WheelManifestEntry.__dataclass_fields__)
-    for record in records:
-        values = [record[k] for k in fields]
-        yield WheelManifestEntry(*values)
+    yield from from_rows(
+        [record[name] for name in fields] for record in records
+    )
 """,
         },
     ),
@@ -476,9 +476,9 @@ def from_rows(rows):
 
 def parse_records(records):
     fields = tuple(IniFeedEntry.__dataclass_fields__)
-    for record in records:
-        values = [record[k] for k in fields]
-        yield IniFeedEntry(*values)
+    yield from from_rows(
+        [record[name] for name in fields] for record in records
+    )
 """,
             "ini_feed_entries.py": r"""from dataclasses import dataclass
 from typing import NamedTuple
@@ -989,9 +989,9 @@ def from_rows(rows):
 
 def parse_records(records):
     fields = tuple(InstallQueueEntry.__dataclass_fields__)
-    for record in records:
-        values = [record[k] for k in fields]
-        yield InstallQueueEntry(*values)
+    yield from from_rows(
+        [record[name] for name in fields] for record in records
+    )
 """,
         },
     ),
@@ -1480,9 +1480,9 @@ def from_rows(rows):
 
 def read_records(records):
     fields = tuple(ArchiveDatesEntry.__dataclass_fields__)
-    for record in records:
-        payload = {key: record[key] for key in fields}
-        yield ArchiveDatesEntry(**payload)
+    yield from from_rows(
+        [record[name] for name in fields] for record in records
+    )
 """,
         },
     ),
@@ -1983,9 +1983,9 @@ def from_rows(rows):
 
 def from_mapping(records):
     fields = tuple(BackendSetupEntry.__dataclass_fields__)
-    for record in records:
-        values = [record[k] for k in fields]
-        yield BackendSetupEntry(*values)
+    yield from from_rows(
+        [record[name] for name in fields] for record in records
+    )
 """,
         },
     ),
@@ -2444,9 +2444,9 @@ def from_rows(rows):
 
 def decode_records(records):
     fields = tuple(PluginChecksEntry.__dataclass_fields__)
-    for record in records:
-        payload = {key: record[key] for key in fields}
-        yield PluginChecksEntry(**payload)
+    yield from from_rows(
+        [record[name] for name in fields] for record in records
+    )
 """,
             "plugin_checks_schema.py": r"""from dataclasses import dataclass
 from typing import NamedTuple
@@ -2932,9 +2932,9 @@ def from_rows(rows):
 
 def decode_records(records):
     fields = tuple(RetryPlanEntry.__dataclass_fields__)
-    for record in records:
-        payload = {key: record[key] for key in fields}
-        yield RetryPlanEntry(**payload)
+    yield from from_rows(
+        [record[name] for name in fields] for record in records
+    )
 """,
             "retry_plan_schema.py": r"""from dataclasses import dataclass
 from typing import NamedTuple
@@ -3407,9 +3407,9 @@ def from_rows(rows):
 
 def decode_records(records):
     fields = tuple(LoopBootEntry.__dataclass_fields__)
-    for record in records:
-        payload = {key: record[key] for key in fields}
-        yield LoopBootEntry(**payload)
+    yield from from_rows(
+        [record[name] for name in fields] for record in records
+    )
 """,
             "loop_boot_schema.py": r"""from dataclasses import dataclass
 from typing import NamedTuple
@@ -3892,9 +3892,9 @@ def from_rows(rows):
 
 def from_dicts(records):
     fields = tuple(StreamReadEntry.__dataclass_fields__)
-    for record in records:
-        values = [record[k] for k in fields]
-        yield StreamReadEntry(*values)
+    yield from from_rows(
+        [record[name] for name in fields] for record in records
+    )
 """,
             "stream_read_records.py": r"""from dataclasses import dataclass
 from typing import NamedTuple
@@ -4369,9 +4369,9 @@ def from_rows(rows):
 
 def from_dicts(records):
     fields = tuple(CpuPlansEntry.__dataclass_fields__)
-    for record in records:
-        values = [record[k] for k in fields]
-        yield CpuPlansEntry(*values)
+    yield from from_rows(
+        [record[name] for name in fields] for record in records
+    )
 """,
             "cpu_plans_records.py": r"""from dataclasses import dataclass
 from typing import NamedTuple
@@ -4856,9 +4856,9 @@ def from_rows(rows):
 
 def from_mapping(records):
     fields = tuple(SettingRowsEntry.__dataclass_fields__)
-    for record in records:
-        values = [record[k] for k in fields]
-        yield SettingRowsEntry(*values)
+    yield from from_rows(
+        [record[name] for name in fields] for record in records
+    )
 
 
 def group_rows(rows):
@@ -5375,9 +5375,9 @@ def from_rows(rows):
 
 def parse_records(records):
     fields = tuple(VolumeBatchEntry.__dataclass_fields__)
-    for record in records:
-        values = [record[k] for k in fields]
-        yield VolumeBatchEntry(*values)
+    yield from from_rows(
+        [record[name] for name in fields] for record in records
+    )
 """,
         },
     ),
@@ -6329,9 +6329,9 @@ def from_rows(rows):
 
 def decode_records(records):
     fields = tuple(LinkBuilderEntry.__dataclass_fields__)
-    for record in records:
-        payload = {key: record[key] for key in fields}
-        yield LinkBuilderEntry(**payload)
+    yield from from_rows(
+        [record[name] for name in fields] for record in records
+    )
 
 
 def group_rows(rows):
