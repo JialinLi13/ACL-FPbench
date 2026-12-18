@@ -73,6 +73,10 @@ def parser():
             cmd.add_argument("--env-file", type=Path, help="optional local file of NAME=value lines")
         if action == "score":
             cmd.add_argument("--decisions", type=Path, help="adjudicated review rows, one JSON per line")
+            cmd.add_argument("--evidence-reviews", type=Path, nargs=2, metavar=("FIRST", "SECOND"),
+                             help="two independently labeled copies of probe_reviewer_1/2.jsonl")
+            cmd.add_argument("--evidence-adjudication", type=Path,
+                             help="resolved copy of probe_disagreements.jsonl, with both reviews")
     return cli
 
 
@@ -112,7 +116,8 @@ def execute(args):
         if args.action in ("score", "judge") and args.root:
             session.attach_evaluation(args.root)
         if args.action == "score":
-            return score(session, args.decisions)
+            return score(session, args.decisions, evidence_reviews=args.evidence_reviews,
+                         evidence_adjudication=args.evidence_adjudication)
         judging = args.action == "judge"
         profiles = session.meta["judges" if judging else "models"]
         require(profiles, "No judges configured")

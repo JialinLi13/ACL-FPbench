@@ -10,6 +10,8 @@ import unittest
 from unittest.mock import patch
 
 from codepremise import experiment
+from codepremise.masking import make_masks, _function
+from codepremise.mask_audit import features
 from codepremise.protocol import POSITION, PROBE, VIEWS, Task
 from codepremise.public_tasks import load_public_tasks
 from codepremise.sampling import PACKS
@@ -31,7 +33,8 @@ class ContextControls(unittest.TestCase):
     def test_only_one_omission_and_referenced_names(self):
         for key, task in load_public_tasks("release").items():
             with self.subTest(key=key):
-                masks = task.masks()
+                masks, layouts, points = make_masks(
+                    task.spec, task.files, task.mask_point, with_layout=True)
                 for side in "AB":
                     names = []
                     reconstructed = []
@@ -39,27 +42,40 @@ class ContextControls(unittest.TestCase):
                         files = masks[side, view]
                         (path, name), = omitted(files)
                         names.append((path, name))
-                        # Restore the omitted body in memory. All three views must
-                        # then be identical and differ from full only in order.
-                        unpacked = {}
-                        for f, text in files.items():
-                            original = ast.parse(task.files[side][f])
-                            tree = ast.parse(text)
-                            if f == path:
-                                ref, = [n for n in ast.walk(original)
-                                        if isinstance(n, ast.FunctionDef) and n.name == name]
-                                masked, = [n for n in ast.walk(tree)
-                                           if isinstance(n, ast.FunctionDef) and n.name == name]
-                                masked.body = ref.body
-                            self.assertEqual(sorted(map(ast.dump, original.body)),
-                                             sorted(map(ast.dump, tree.body)))
-                            unpacked[f] = ast.dump(tree)
+                        shown, positions = layouts[side]
+                        owner, operation = positions[view]
+                        self.assertEqual((owner, operation.name), (path, name))
+                        self.assertEqual([n.arg for n in operation.args.args], ["inputs"])
+                        original, line = points[view]
+                        fn = _function(ast.parse(task.files[side][original]), line)
+                        offset = int(bool(fn.args.args))
+                        # Apart from tuple unpacking, the original computations
+                        # must be present verbatim in the unmasked operation.
+                        self.assertEqual(list(map(ast.dump, operation.body[offset:])),
+                                         list(map(ast.dump, fn.body)))
+                        calls = [n for n in ast.walk(ast.parse(shown[path]))
+                                 if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
+                                 and n.func.id == name]
+                        self.assertEqual(len(calls), 1)
+                        self.assertEqual([n.id for n in calls[0].args[0].elts],
+                                         [n.arg for n in fn.args.args])
+                        flags = features(dict(files=files, goal=task.spec["goal"], claim=task.spec["claim"]))
+                        self.assertFalse(flags["direct_name"] or flags["cross_file"])
+                        self.assertIn(flags["caller_position"], (1, 2, 3))
+                        # Restoring one body must reconstruct the exact common layout.
+                        unpacked = files.copy()
+                        lines = files[path].splitlines(keepends=True)
+                        lines[operation.lineno:operation.lineno + 1] = (
+                            shown[path].splitlines(keepends=True)[operation.lineno:operation.end_lineno])
+                        unpacked[path] = "".join(lines)
+                        self.assertEqual(unpacked, shown)
                         reconstructed.append(unpacked)
                         self.assertIn(path, task.spec["protected"])
                         # An unreferenced control would reveal which omission it was.
                         text = "\n".join(files.values()) + task.spec["goal"] + " " + task.spec["claim"]
                         self.assertGreaterEqual(len(re.findall(r"\b" + re.escape(name) + r"\b", text)), 2)
                     self.assertEqual(len(set(names)), 3)
+                    self.assertEqual(len({f for f, _ in names}), 1)
                     self.assertEqual(reconstructed[0], reconstructed[1])
                     self.assertEqual(reconstructed[1], reconstructed[2])
                     if task.spec["category"] == "P3":
@@ -70,8 +86,9 @@ class ContextControls(unittest.TestCase):
 
     @unittest.skipUnless(len(list(PACKS.glob("*/task.json"))) == 250, "Local scoring packs absent")
     def test_controls_preserve_the_private_evidence_and_label(self):
-        for key in load_public_tasks("release"):
+        for key, public in load_public_tasks("release").items():
             task = Task.read(PACKS / key)
+            _, layouts, points = make_masks(public.spec, public.files, public.mask_point, with_layout=True)
             with self.subTest(key=key):
                 rows = list(task.messages(("C",), True))
                 for w, truth in zip("TF", ("true", "false")):
@@ -88,16 +105,17 @@ class ContextControls(unittest.TestCase):
                         self.assertEqual(message["claim"], full["claim"])
                         self.assertEqual(message["goal"], full["goal"])
                     control = probes["irrelevant"][0]["files"]
-                    (f, name), = omitted(control)
-                    self.assertNotIn(f + ":" + name, task.evidence["symbols"])
-                    for symbol in task.evidence["symbols"]:
-                        module, _, function = symbol.partition(":")
-                        if module not in full["files"]:
-                            continue
-                        def definitions(files):
-                            return [ast.dump(n) for n in ast.walk(ast.parse(files[module]))
-                                    if isinstance(n, ast.FunctionDef) and n.name == function]
-                        self.assertEqual(definitions(control), definitions(full["files"]))
+                    side, = [s for s, files in public.files.items() if files == task.files[w]]
+                    original, line = points["irrelevant"]
+                    name = _function(ast.parse(full["files"][original]), line).name
+                    self.assertNotIn(original + ":" + name, task.evidence["symbols"])
+                    # Both critical bodies survive in the unrelated control.
+                    unmasked, operations = layouts[side]
+                    for v in ("evidence_a", "evidence_b"):
+                        f, node = operations[v]
+                        actual, = [n for n in ast.parse(control[f]).body
+                                   if isinstance(n, ast.FunctionDef) and n.name == node.name]
+                        self.assertEqual(ast.dump(actual), ast.dump(node))
 
     def test_full_matrix_position_control_and_resume(self):
         with TemporaryDirectory() as tmp, redirect_stdout(None), \

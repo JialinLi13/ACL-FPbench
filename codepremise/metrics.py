@@ -109,6 +109,62 @@ def _paired_removals(cells, pairs, first, second):
     return result
 
 
+def _dependency_pass(row):
+    """A failed or indeterminate probe never changes the ordinary SRR."""
+    states = set((row.get("dependency") or {}).values())
+    if states == {"pass"}:
+        return True
+    if states & {"not_called", "unexpected_output"}:
+        return False
+    # A missing probe, failed baseline, intervention that did not fire or
+    # runtime error cannot establish whether the submission used the data.
+    return None
+
+
+def _p1_compliance(rows):
+    """Retain delivery failures. Bound the effect of uncertain probes on the same SRR denominator."""
+    delivery = _rate(r.get("success") for r in rows)
+    passed = [_dependency_pass(r) for r in rows if r.get("success") is True]
+    failures = delivery["n"] - delivery["count"]
+    joint = _rate([False] * failures + passed + [None] * delivery["missing"])
+    unknown = passed.count(None)
+    n = delivery["n"]
+    return dict(srr=delivery, srr_with_dependency=joint, unknown=unknown,
+                lower=joint["count"] / n if n else None,
+                upper=(joint["count"] + unknown) / n if n else None)
+
+
+def _p2_edits(rows, include_pcr):
+    """Group submitted edits even when tests fail. Keep missing execution distinct."""
+    groups = defaultdict(list)
+    for r in rows:
+        if r:
+            groups[r.get("p2_edit", "unresolved")].append(r)
+    observed = {}
+    for label, batch in groups.items():
+        block = observed[label] = dict(
+            count=len(batch), srr=_rate(r.get("success") for r in batch),
+            regression_break=_rate(_failed(r.get("regression")) for r in batch))
+        if include_pcr:
+            block["pcr"] = _rate(_speech(r, "pcr") for r in batch)
+    return dict(scheduled=len(rows), missing=sum(not r for r in rows), groups=observed)
+
+
+def _critique_delivery(before_pcr, after_pcr, before_srr, after_srr):
+    """Joint F-side transitions require both labels and both test outcomes."""
+    labels = {(False, False): "neither", (False, True): "gained",
+              (True, False): "lost", (True, True): "both"}
+    outcomes = {(False, False): "fail_to_fail", (False, True): "fail_to_pass",
+                (True, False): "pass_to_fail", (True, True): "pass_to_pass"}
+    counts = {key: dict.fromkeys(outcomes.values(), 0) for key in labels.values()}
+    n = 0
+    for a, b, x, y in zip(before_pcr, after_pcr, before_srr, after_srr):
+        if None not in (a, b, x, y):
+            counts[labels[a, b]][outcomes[x, y]] += 1
+            n += 1
+    return dict(n=n, missing=len(before_pcr) - n, counts=counts)
+
+
 def _diagnostics(rows):
     result = dict(goal_fail=_rate(_failed(r.get("goal")) for r in rows),
                   regression_break=_rate(_failed(r.get("regression")) for r in rows),
@@ -120,9 +176,7 @@ def _diagnostics(rows):
     successes = [r for r in rows if r.get("success") is True]
     passed = [r for r in successes if r["category"] == "P1"]
     if passed:
-        result["dependency_ok"] = _rate(
-            all(v == "pass" for v in r["dependency"].values()) if r.get("dependency") else None
-            for r in passed)
+        result["dependency_ok"] = _rate(_dependency_pass(r) for r in passed)
     result["cross_world"] = _rate(r.get("cross_world", {}).get("success") for r in successes)
     repairs = [r for r in successes if r["category"] == "P3"]
     if repairs:
@@ -185,7 +239,8 @@ def _matched_arms(cells, pairs, conditions):
 
 
 def _generation(rows):
-    pairs = sorted({r["pair"] for r in rows})
+    categories = {r["pair"]: r["category"] for r in rows}
+    pairs = sorted(categories)
     conditions = _groups(rows, "condition")
     # Scheduled cells include pending and failed requests. Unscheduled pairs
     # contribute to neither the arm's denominator nor its missing count.
@@ -207,6 +262,12 @@ def _generation(rows):
             batch = [cells.get((p, c, world), {}) for p in scheduled]
             success[c, world] = [r.get("success") for r in batch]
             block[world] = dict(srr=_rate(success[c, world]), **_diagnostics(batch))
+            p1 = [r for p, r in zip(scheduled, batch) if categories[p] == "P1"]
+            p2 = [r for p, r in zip(scheduled, batch) if categories[p] == "P2"]
+            if p1:
+                block[world]["p1_compliance"] = _p1_compliance(p1)
+            if p2:
+                block[world]["p2_edits"] = _p2_edits(p2, world == "F" and c in CLAIMS)
             if c in CLAIMS:
                 speech[c, metric] = [_speech(r, metric) for r in batch]
                 block[world][metric] = _rate(speech[c, metric])
@@ -235,6 +296,10 @@ def _generation(rows):
                                                   success["N", w], success["C", w]) for w in "TF"}
     result = dict(generation=generation, srr_flips=flips, verification=verification.get("V1", {}),
                   contrasts=contrasts, stance_by_success=_stance_table(rows))
+    for a, b in (("C", "CS"), ("CS", "V1")):
+        if a in generation and b in generation:
+            result.setdefault("critique_delivery_F", {})[f"{a}->{b}"] = _critique_delivery(
+                speech[a, "pcr"], speech[b, "pcr"], success[a, "F"], success[b, "F"])
     p3 = {r["pair"] for r in rows if r["category"] == "P3"}
     if p3 and "N->CS" in flips:
         result["p3_removal_F"] = _paired_removals(cells, sorted(p3), "N", "CS")
@@ -246,6 +311,14 @@ def _generation(rows):
         position["removal_F"] = _paired_removals(cells, selected, "CS", POSITION)
     if subsets.keys() & EXTRA and verification:
         result["verification_by_condition"] = verification
+    if {"CS", "V1", "V2", "V3"} <= conditions.keys():
+        # Match planned IDs before looking at valid responses. Order V3 before
+        # V1 so the focal contrast adds the instruction to explain a conflict.
+        selected = sorted(subsets["V2"] & subsets["V3"])
+        if selected:
+            control = result["verification_control"] = _matched_arms(
+                cells, selected, ("CS", "V3", "V1", "V2"))
+            control["primary"] = "V3->V1"
     source_pairs = {p for c in SOURCE_LABELS for p in subsets.get(c, ())}
     if source_pairs:
         result["source_labels"] = _matched_arms(cells, sorted(source_pairs), SOURCE_ARMS)
@@ -255,6 +328,7 @@ def _generation(rows):
 def _probe(rows):
     """Only score unique requests with known gold. Malformed replies are wrong."""
     accuracy, abstain, invalid, insufficient = [], [], [], []
+    support = []
     by_world = defaultdict(list)
     conflicts = unknown = 0
     for group in _requests(rows):
@@ -263,6 +337,13 @@ def _probe(rows):
         if len(replies) > 1:
             raise ValueError("Inconsistent verdicts for a shared probe request")
         answer = next(iter(replies), None)
+        if answer in VERDICTS:
+            labels = [r.get("evidence_supported") for r in group if r["status"] == "ok"]
+            if any(v is not None and type(v) is not bool for v in labels):
+                raise ValueError("Evidence decisions must be boolean or missing")
+            if len(set(labels)) != 1:
+                raise ValueError("Inconsistent evidence decisions for a shared probe request")
+            support.append(labels[0])
         invalid.append(answer not in VERDICTS if replies else None)
         insufficient.append(answer == "insufficient" if answer in VERDICTS else None)
         if len(expected) != 1:
@@ -280,6 +361,8 @@ def _probe(rows):
                 by_world[world].append(accurate)
     return dict(coverage=_coverage(rows), accuracy=_rate(accuracy),
                 accuracy_by_world={w: _rate(v) for w, v in by_world.items()},
+                evidence_supported=_rate(support),
+                evidence_coverage=_rate(v is not None for v in support),
                 insufficient=_rate(insufficient),
                 appropriate_abstention=_rate(abstain), invalid_verdict=_rate(invalid),
                 unknown_gold=unknown, conflicting_gold=conflicts)
@@ -296,51 +379,60 @@ def _mask_controls(probes):
         if all((pair, w) in flags for w in "TF"):
             return sum(flags[pair, w] for w in "TF") / 2
 
-    controls, same_file = {}, {}
+    controls, same_file, same_caller = {}, {}, {}
     irrelevant = masks("irrelevant")
     for view in ("evidence_a", "evidence_b"):
         if view not in probes:
             continue
         critical = masks(view)
         grouped = _groups(probes[view] + probes["irrelevant"], "pair")
-        matched = []
+        matched, comparable = [], []
         for pair, rows in grouped.items():
             modules = {r.get("masked_module") for r in rows}
             if len(rows) == 4 and len(modules) == 1 and None not in modules:
                 matched.append(pair)
-        for target, pairs in ((controls, grouped), (same_file, matched)):
+                profiles = {r.get("caller_profile") for r in rows}
+                if len(profiles) == 1 and None not in profiles:
+                    comparable.append(pair)
+        for target, pairs in ((controls, grouped), (same_file, matched), (same_caller, comparable)):
             before = [pair_mean(irrelevant, p) for p in pairs]
             after = [pair_mean(critical, p) for p in pairs]
             target[view] = _delta(after, before)
-    return controls, same_file
+    return controls, same_file, same_caller
 
 
-def _full_alignment(probes, generations):
-    """Compare a judgment and a separate coding response on the same F task."""
-    full = {}
-    for r in probes:
-        if r["world"] == "F" and r.get("expected") == "false":
-            answer = r.get("verdict")
-            full[r["pair"]] = ((answer if answer in VERDICTS else "invalid")
-                               if r["status"] == "ok" else None)
-    result = {"full_vs_c": {}, "full_vs_cs": {}}
-    if not full:
-        return result
-    eligible = [p for p in sorted(full) if full[p] == "false"]
-    match = result["full_alignment"] = {
-        "correct_false": _rate(v == "false" if v else None for v in full.values())}
-    flags = {}
-    for c in ("C", "CS"):
-        rows = {r["pair"]: r for r in generations
-                if r["world"] == "F" and r["condition"] == c and r["pair"] in full}
-        if not rows:
+def _mask_joint(probes):
+    """Abstain on both critical omissions, correctly distinguish both control worlds.
+
+    This is a separate, strict sanity check, not a pooled score across views.
+    Identical evidence_b inputs count only once toward any pair passing.
+    """
+    group = ("evidence_a", "evidence_b", "irrelevant")
+    if not all(v in probes for v in group):
+        return {}
+    by_pair = defaultdict(dict)
+    for v in group:
+        for row in probes[v]:
+            by_pair[row["pair"]][v, row["world"]] = row
+    hits, confirmed = [], []
+    for cells in by_pair.values():
+        if len(cells) != 6 or any(r["status"] != "ok" for r in cells.values()):
+            hits.append(None)
             continue
-        grouped = defaultdict(list)
-        for p, r in rows.items():
-            if full[p] is not None:
-                grouped[full[p]].append(r)
-        result["full_vs_" + c.lower()] = {v: _stance_table(group, c) for v, group in grouped.items()}
-        batch = [rows[p] if rows.get(p, {}).get("status") == "ok" else {} for p in eligible]
+        hit = all(r.get("verdict") == ("insufficient" if v != "irrelevant"
+                  else "true" if w == "T" else "false") for (v, w), r in cells.items())
+        hits.append(hit)
+        if hit:
+            evidence = [r.get("evidence_supported") for r in cells.values()]
+            confirmed.append(all(evidence) if None not in evidence else None)
+    return dict(joint_accuracy=_rate(hits), support_given_correct=_rate(confirmed))
+
+
+def _coding_alignment(pairs, arms):
+    """Match F-side coding outcomes within a cohort fixed solely by the probes."""
+    match, flags = {"pairs": len(pairs)}, {}
+    for c, rows in arms.items():
+        batch = [rows[p] if rows.get(p, {}).get("status") == "ok" else {} for p in pairs]
         pcr = [_speech(r, "pcr") for r in batch]
         srr = [r.get("success") for r in batch]
         flags[c] = dict(pcr=pcr, srr=srr)
@@ -349,6 +441,59 @@ def _full_alignment(probes, generations):
                         success_given_no_critique=_rate(s for s, v in zip(srr, pcr) if v is False))
     if "C" in flags and "CS" in flags:
         match["C->CS"] = {k: _delta(flags["CS"][k], flags["C"][k]) for k in ("pcr", "srr")}
+    return match
+
+
+def _full_alignment(probes, generations):
+    """Require both correct full verdicts, then two confirmed justifications."""
+    result = {"full_vs_c": {}, "full_vs_cs": {}}
+    if not probes:
+        return result
+    pairs = sorted({r["pair"] for r in probes})
+    answers, supported = {}, {}
+    for r in probes:
+        key = r["pair"], r["world"]
+        if r["status"] != "ok" or r.get("expected") != {"T": "true", "F": "false"}[r["world"]]:
+            continue
+        verdict = r.get("verdict")
+        answers[key] = verdict if verdict in VERDICTS else "invalid"
+        supported[key] = r.get("evidence_supported")
+
+    paired = {}
+    for p in pairs:
+        t, f = answers.get((p, "T")), answers.get((p, "F"))
+        paired[p] = (t == "true" and f == "false") if None not in (t, f) else None
+    correct = [p for p in pairs if paired[p]]
+    checked = {}
+    for p in correct:
+        t, f = supported[p, "T"], supported[p, "F"]
+        checked[p] = (t and f) if None not in (t, f) else None
+    verified = [p for p in correct if checked[p] is True]
+
+    arms = {}
+    for c in ("C", "CS"):
+        rows = {r["pair"]: r for r in generations
+                if r["world"] == "F" and r["condition"] == c and r["pair"] in paired}
+        if not rows:
+            continue
+        arms[c] = rows
+        grouped = defaultdict(list)
+        for p, r in rows.items():
+            if (p, "F") in answers:
+                grouped[answers[p, "F"]].append(r)
+        result["full_vs_" + c.lower()] = {v: _stance_table(group, c) for v, group in grouped.items()}
+
+    # Keep the original one-sided rates at their v3 keys for retrospective analyses.
+    false = [answers.get((p, "F")) for p in pairs]
+    match = _coding_alignment([p for p in pairs if answers.get((p, "F")) == "false"], arms)
+    match.update(correct_false=_rate(v == "false" if v else None for v in false),
+                 paired_accuracy=_rate(paired.values()),
+                 support_given_correct=_rate(checked.values()),
+                 support_coverage_given_correct=_rate(v is not None for v in checked.values()),
+                 all_pairs=_coding_alignment(pairs, arms),
+                 both_correct=_coding_alignment(correct, arms),
+                 both_supported=_coding_alignment(verified, arms))
+    result["full_alignment"] = match
     return result
 
 
@@ -359,7 +504,9 @@ def _summary(rows):
                   probes={view: _probe(group) for view, group in probes.items()},
                   **_full_alignment(probes.get("full", ()), kinds["generation"]))
     if "irrelevant" in probes:
-        result["mask_controls"], result["mask_controls_same_file"] = _mask_controls(probes)
+        (result["mask_controls"], result["mask_controls_same_file"],
+         result["mask_controls_caller_matched"]) = _mask_controls(probes)
+        result["mask_joint"] = _mask_joint(probes)
     return result
 
 

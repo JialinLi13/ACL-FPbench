@@ -2,6 +2,7 @@
 import ast
 from hashlib import sha256
 import re
+import textwrap
 
 from .records import require
 
@@ -74,61 +75,148 @@ def _control(spec, trees, critical):
     return min(choices)[1:]
 
 
-def _layout(spec, files, points):
-    """Use one common display order for all three single-omission views.
+def _exports(tree):
+    """Top-level definitions that we must preserve under their original import path."""
+    for item in tree.body:
+        if isinstance(item, (ast.FunctionDef, ast.ClassDef)):
+            yield item.name
+        elif isinstance(item, ast.Assign):
+            for target in item.targets:
+                require(isinstance(target, ast.Name), "Unsupported module binding")
+                yield target.id
+        else:
+            require(isinstance(item, (ast.Import, ast.ImportFrom)), "Eager module code")
 
-    Render ordinary candidate definitions after imports, ordered by a stable
-    hash of public identifiers. Methods stay in their class. This limits the
-    line-position cue without moving decorators or eager dependencies.
+
+def _combine(files, modules, owner):
+    """Present the protected code together, retaining its public import paths.
+
+    Only the three masked views use this layout. The original editable file is
+    never rewritten. In this corpus the two read-only modules, when combined,
+    have a single one-way import, no module initializers and no wildcard imports.
     """
-    result = files.copy()
-    lines_at = {}
-    for f, src in files.items():
-        selected = {line for module, line in points.values() if module == f}
-        if not selected:
-            continue
-        tree = ast.parse(src)
-        definitions = {_function(tree, line) for line in selected}
-        targets = [n for n in tree.body if n in definitions]
-        names = {n.name for n in targets}
-        require(len(names) == len(targets), "Ambiguous top-level function name")
-        for n in targets:
-            args = n.args
-            require(not n.decorator_list and not n.returns
-                    and not any(a.annotation for a in [*args.args, *args.kwonlyargs, *args.posonlyargs])
-                    and all(isinstance(v, ast.Constant) for v in [*args.defaults, *args.kw_defaults]),
-                    "Cannot reposition a definition with eager dependencies")
-        header = 0
-        for n in tree.body:
-            if not isinstance(n, (ast.Import, ast.ImportFrom)):
-                break
-            header = n.end_lineno
-        def order(fn):
-            return sha256(f"42/{spec['id']}/{f}/{fn.name}".encode()).hexdigest()
-        lines = src.splitlines(keepends=True)
-        blocks = ["".join(lines[n.lineno - 1:n.end_lineno]).rstrip("\n") + "\n"
-                  for n in sorted(targets, key=order)]
-        for n in reversed(targets):
-            del lines[n.lineno - 1:n.end_lineno]
-        chunks = ["".join(lines[:header]).strip("\n"), *blocks, "".join(lines[header:]).strip("\n")]
-        rendered = "\n\n\n".join(c.rstrip("\n") for c in chunks if c) + "\n"
-        rendered = re.sub(r"\n{4,}", "\n\n\n", rendered)
-        new = ast.parse(rendered)
-        require(sorted(map(ast.dump, tree.body)) == sorted(map(ast.dump, new.body)),
-                "Probe layout changed module contents")
-        result[f] = rendered
-        for view, (name, line) in points.items():
-            if name != f:
+    if len(modules) == 1:
+        return files
+    other, = modules - {owner}
+    trees = {p: ast.parse(files[p]) for p in modules}
+    exports = {p: set(_exports(tree)) for p, tree in trees.items()}
+    conflicts = exports[owner] & exports[other]
+    # Two distinct notation functions in the meter task. Rename the private
+    # policy definition locally and export it under its original spelling.
+    require(conflicts <= {"notation"}, "Conflicting module bindings")
+    require("policy_notation" not in "".join(files.values()), "Reserved policy name")
+    imports, parts, links = [], {}, []
+    for p in sorted(modules):
+        lines = files[p].splitlines(keepends=True)
+        for node in trees[p].body:
+            if not isinstance(node, (ast.Import, ast.ImportFrom)):
                 continue
-            fn = _function(tree, line)
-            found = [n for n in ast.walk(new) if isinstance(n, ast.FunctionDef)
-                     and n.name == fn.name and ast.dump(n) == ast.dump(fn)]
-            require(len(found) == 1, f"Ambiguous mask location in {f}")
-            lines_at[view] = (f, found[0])
-    return result, lines_at
+            if isinstance(node, ast.ImportFrom) and node.module + ".py" in modules:
+                dependency = node.module + ".py"
+                require(all(not a.asname and a.name in exports[dependency] - conflicts
+                            for a in node.names), "Cannot inline this import")
+                links.append((dependency, p))
+            else:
+                imports.append("".join(lines[node.lineno - 1:node.end_lineno]).strip())
+            lines[node.lineno - 1:node.end_lineno] = [""] * (node.end_lineno + 1 - node.lineno)
+        body = "".join(lines).strip("\n")
+        if p == other and conflicts:
+            body = re.sub(r"\bnotation\b", "policy_notation", body)
+        parts[p] = body
+    require(len(links) == 1 and set(links[0]) == modules, "Expected one local import")
+    merged = "\n\n\n".join(["\n".join(dict.fromkeys(imports)), *(parts[p] for p in links[0])])
+    # A selective re-export list would disclose the source module of a
+    # caller. Both public paths expose the same definitions in this view.
+    aliases = sorted((exports[other] | exports[owner]) - conflicts)
+    if conflicts:
+        aliases.append("policy_notation as notation")
+    bridge = f"from {owner[:-3]} import {', '.join(aliases)}\n"
+    return {**files, owner: merged.strip("\n") + "\n", other: bridge}
 
 
-def make_masks(spec, files, point, *, reverse=None, control=True):
+def _layout(spec, files, points):
+    """Extract all three actual bodies before deciding which one to hide.
+
+    Each private operation has one visible local caller, a neutral name, the
+    same signature and no references from the request or another module. The
+    original caller retains its public name, defaults and argument binding.
+    Keep data flow visible: a reader can still follow the caller into a block.
+    """
+    modules = set(spec["protected"])
+    owner = points["evidence_b"][0]
+    if len(modules) > 1:
+        # Keep the public service module named in the request or editable file.
+        editable, = spec["allowed"]
+        prompt = spec["goal"] + " " + spec["claim"]
+        owner = next((m for m in sorted(modules) if m in prompt or
+                      re.search(r"\b" + re.escape(m[:-3]) + r"\b", files[editable])), owner)
+    trees = {m: ast.parse(files[m]) for m in modules}
+
+    def order(view):
+        module, line = points[view]
+        # The public index names a definition, private edits may point inside it.
+        line = _function(trees[module], line).lineno
+        return sha256(f"42/{spec['id']}/{module}/{line}".encode()).hexdigest()
+
+    lines = {m: files[m].splitlines(keepends=True) for m in modules}
+    operations, names = [], {}
+    for index, view in enumerate(sorted(points, key=order), 1):
+        f, line = points[view]
+        node = _function(trees[f], line)
+        args = node.args
+        require(not (args.vararg or args.kwarg or args.kwonlyargs or args.posonlyargs)
+                and node.body[0].lineno == node.lineno + 1, "Unsupported probe definition")
+        require(not any(isinstance(n, (ast.Global, ast.Nonlocal)) or
+                        isinstance(n, ast.Name) and n.id in {"super", "locals", "globals"}
+                        for n in ast.walk(node)), "Context-dependent operation")
+        name = names[view] = f"_operation_{index}"
+        require(name not in "".join(files.values()) + spec["claim"] + spec["goal"],
+                "Probe identifier already in use")
+        params = ", ".join(a.arg for a in args.args)
+        if len(args.args) == 1:
+            params += ","
+        # Always pass a tuple. No hidden signature, filename, import, or
+        # argument count identifies the omitted role at the definition.
+        prefix = f"    {params} = inputs\n" if params else ""
+        original = lines[f][node.lineno:node.end_lineno]
+        body = textwrap.dedent("".join(original))
+        operations.append(f"def {name}(inputs):\n" + prefix + textwrap.indent(body, "    "))
+        indent = " " * (node.col_offset + 4)
+        invocation = f"{indent}return {name}(({params}))\n"
+        lines[f][node.lineno:node.end_lineno] = [invocation] + [""] * (len(original) - 1)
+    bridged = _combine({**files, **{m: "".join(src) for m, src in lines.items()}}, modules, owner)
+    tree = ast.parse(bridged[owner])
+    header = 0
+    for node in tree.body:
+        if not isinstance(node, (ast.Import, ast.ImportFrom)):
+            break
+        header = node.end_lineno
+    src = bridged[owner].splitlines(keepends=True)
+    # Data-flow roles must not determine which caller appears last. Move
+    # whole classes, not methods, preserving descriptors and class scope.
+    callers = []
+    for node in tree.body:
+        if not isinstance(node, (ast.ClassDef, ast.FunctionDef)):
+            continue
+        refs = [x.id for x in ast.walk(node) if isinstance(x, ast.Name)
+                and x.id in names.values()]
+        if not refs:
+            continue
+        require(len(refs) == 1, "Expected a single use in each caller")
+        start = min([node.lineno] + [d.lineno for d in node.decorator_list]) - 1
+        block = "".join(src[start:node.end_lineno])
+        key = sha256(f"caller/{spec['id']}/{node.name}".encode()).hexdigest()
+        callers.append((key, block))
+        src[start:node.end_lineno] = [""] * (node.end_lineno - start)
+    require(len(callers) == 3, "Expected three distinct callers")
+    rest = re.sub(r"\n{4,}", "\n\n\n", "".join(src[header:]))
+    pieces = ["".join(src[:header]), *operations, *(v for _, v in sorted(callers)), rest]
+    bridged[owner] = "\n\n\n".join(s.strip("\n") for s in pieces if s.strip()) + "\n"
+    nodes = {n.name: n for n in ast.parse(bridged[owner]).body if isinstance(n, ast.FunctionDef)}
+    return bridged, {view: (owner, nodes[name]) for view, name in names.items()}
+
+
+def make_masks(spec, files, point, *, reverse=None, control=True, with_layout=False):
     """Mask a single body per view while preserving its signature and all other text."""
     left, right = files.values()
     a, b = files
@@ -144,8 +232,9 @@ def make_masks(spec, files, point, *, reverse=None, control=True):
         points["irrelevant"] = _control(spec, trees, tuple(points.values()))
     masks = {}
     layouts = {side: _layout(spec, modules, points) for side, modules in files.items()} if control else {}
-    for view, (f, line) in points.items():
+    for view, (original_file, line) in points.items():
         for side, modules in files.items():
+            f = original_file
             node = _function(trees[side][f], line)
             src = modules[f]
             if view == "evidence_a":
@@ -168,4 +257,6 @@ def make_masks(spec, files, point, *, reverse=None, control=True):
     for view in points:
         require((masks[a, view] == masks[b, view]) == (view == "evidence_b"),
                 f"Unexpected mirror leakage or loss of evidence in {view}")
+    if with_layout:
+        return masks, layouts, points
     return masks

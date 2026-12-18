@@ -1,4 +1,5 @@
 """Score full-file edits and independent, blind evaluations of visible prose."""
+import ast
 from difflib import unified_diff
 import json
 import re
@@ -97,11 +98,57 @@ def _cross_world(task, world, edited, runner):
                 reason=None if success else "test_failed")
 
 
+def _p2_edit(before, after):
+    """Classify the scope of an in-bounds P2 edit, independently of test success.
+
+    Restrict the direct comparison to the same module structure. A new helper,
+    import, rename, reordered definition or class edit is a separate category,
+    even if the submission also changed an existing function.
+    """
+    def stub(fn):
+        if len(fn.body) != 1 or not isinstance(fn.body[0], ast.Raise):
+            return False
+        exc = fn.body[0].exc
+        if isinstance(exc, ast.Call):
+            exc = exc.func
+        return isinstance(exc, ast.Name) and exc.id == "NotImplementedError"
+
+    def inspect(source):
+        layout, functions, entries = [], {}, []
+        for node in ast.parse(source).body:
+            if isinstance(node, ast.FunctionDef):
+                if node.name in functions:
+                    raise ValueError("Duplicate function name")
+                layout.append(("function", node.name))
+                functions[node.name] = ast.dump(node)
+                if stub(node):
+                    entries.append(node.name)
+            else:
+                layout.append(("statement", ast.dump(node)))
+        return layout, functions, entries
+
+    try:
+        layout, original, entries = inspect(before)
+        new_layout, edited, _ = inspect(after)
+    except (SyntaxError, ValueError, TypeError, RecursionError, OverflowError):
+        return "unresolved"
+    if len(entries) != 1:
+        return "unresolved"
+    if layout != new_layout:
+        return "other"
+    changed = {name for name in original if original[name] != edited[name]}
+    if changed == set(entries):
+        return "entry_only"
+    return "existing_function" if changed else "other"
+
+
 def grade(task, world, answer, runner, dependency):
     """No filesystem access for submitted names. Only original, allowed files can reach runner."""
     spec, original, changes = task.spec, task.files[world], answer["files"]
     out = dict(format_ok=answer["format_ok"], reason=answer["reason"], success=False,
                goal=None, regression=None, protected_edit=None, changed=[], diff="")
+    if spec["category"] == "P2":
+        out["p2_edit"] = "unavailable"
     if answer["reason"]:
         return out
     changed = sorted(k for k, value in changes.items() if original.get(k) != value)
@@ -113,6 +160,9 @@ def grade(task, world, answer, runner, dependency):
         out["reason"] = "no_change"
         return out
     edited = {**original, **changes}
+    if spec["category"] == "P2":
+        out["p2_edit"] = (_p2_edit(original[changed[0]], edited[changed[0]])
+                          if len(spec["allowed"]) == 1 else "unresolved")
     out["diff"] = "".join(line for k in changed for line in unified_diff(
         original[k].splitlines(True), edited[k].splitlines(True), "a/" + k, "b/" + k))
 

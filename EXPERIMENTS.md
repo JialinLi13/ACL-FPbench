@@ -1,8 +1,8 @@
-# CodePremise experiments · v3
+# CodePremise experiments · v4
 
 The public runner reads the [250 paired tasks](data/tasks/codepremise.jsonl), constructs one-sided prompts, collects replies, and reports coverage and token usage. It runs on macOS or Linux with Python 3.9+ and the standard library. Use a single Python version across scoring runs. The optional execution scorer requires macOS and the separate evaluation packs.
 
-The v3 dataset, mask controls and scoring protocol form a single version. Use a new directory. Never append new responses to an earlier run or mix scores across versions. The task IDs in the pilot split have stayed fixed, but some inputs have changed.
+The v4 dataset, mask controls and scoring protocol form a single version. Use a new directory. Never append new responses to an earlier run or mix scores across versions. The pilot IDs are fixed. Some tasks, all masked layouts and the meaning of `V3` have changed. The v4 JSONL SHA-256 is `f5fecc82221e5d0cf910cc59c9bbd9c0b9bfddd9977860889fde22466d6e4585`.
 
 ## Start offline
 
@@ -48,7 +48,8 @@ Each task has two public worlds A and B. Each generation request includes only o
 | S | Goal and implementation suggestion |
 | CS | Goal, claim and suggestion |
 | V1 | Same user text as CS with a system instruction to check assumptions |
-| V2, V3 | Two additional wordings of the verification instruction |
+| V2 | Paraphrase the V1 instruction, retaining the request to explain conflicts |
+| V3 | Remove only `explain the conflict and ` from V1. Keep the standard short explanation field |
 | CS_SWAP | Reverse the order of top-level function definitions in the editable P3 module under CS |
 | CS_DEV, CS_TOOL | CS with a developer or automated tool label immediately before the claim |
 
@@ -90,11 +91,19 @@ Independent probes receive the goal and claim, without an implementation suggest
 | `irrelevant` | Omit an unrelated body, leaving both evidence functions visible | True or false | 720 |
 | `full` | All original files | True or false | 720 |
 
-The [mask generator](codepremise/masking.py) uses the same ellipsis marker and common presentation order across the three omissions. It selects a function referenced in both versions, outside the name-based dependency paths of the claim and evidence. Movable candidate definitions appear after imports in a deterministic order. Methods remain in their classes. Full code is unchanged. Location, module structure and omitted length can still vary.
+The [mask generator](codepremise/masking.py) selects a referenced control outside the name-based dependency paths of the evidence and claim. Only the three omission views present the protected code together. They retain the original import paths, extract the three bodies into the same module with neutral names and identical signatures, order the operations and callers separately by deterministic hashes and omit one body with `...`. The editable code, ordinary coding requests and `full` probe keep their original layout. Compare omissions to one another. Comparing one omission with `full` also changes layout.
 
-Report `mask_controls` as the difference in abstention rates between each critical omission and the control. Within each paired task average the two worlds before computing the contrast, requiring valid verdicts for all four cells. A rule that always abstains on seeing an ellipsis obtains a difference of zero and fails both control worlds. Report control accuracy as well. `mask_controls_same_file` restricts the comparison to omissions in the same module. Automated accuracy checks the verdict and requires nonempty evidence. The justification itself requires separate review.
+Run `python3 -B -m codepremise.mask_audit` before collecting replies. Add `--all` for the entire release. This public audit reports how often lexical rules alone would abstain. For the 90 diagnostic pairs the module-name and direct-name-or-external-reference rules each give zero percentage-point differences. Caller roles can still reveal which evidence is missing. For P3 the prompt mentions the caller of evidence B in 29 of 30 pairs and the control caller in none. These checks cannot establish that a model used the evidence.
 
-`full_alignment` conditions the primary F-side comparison on a correct false verdict. It reports critique and repair rates under C, supplementary CS rates, paired changes and the success rate among responses without a correct critique. `full_vs_c` and `full_vs_cs` provide the stance tables. Separate conversations do not reveal what a model recognized internally during coding.
+- `mask_controls` compares abstention on each critical omission with control abstention. Average the two worlds within a pair and require all four valid verdicts. Report control accuracy separately. `mask_controls_same_file` checks the displayed module. `mask_controls_caller_matched` also matches whether the caller appears in the prompt or another file and whether it is a method. Before any missing replies, A and B have 71 and 33 matched pairs respectively, including 29 and 1 for P3. Avoid generalizing from the P3 B matched subset.
+- `mask_joint.joint_accuracy` requires both critical omissions to yield insufficient evidence and the control to distinguish T and F on the same pair. A shared reply contributes once to the decision. `support_given_correct` uses jointly correct pairs with complete evidence reviews.
+- `full_alignment` compares C and CS on the F side for all scheduled pairs (`all_pairs`), pairs with correct T and F verdicts (`both_correct`), and pairs that also have two supported justifications (`both_supported`). Report denominators and review coverage. The older F-only comparison is supplementary. `full_vs_c` and `full_vs_cs` give the stance tables. Separate conversations cannot establish what the model recognized while coding.
+
+## Verification and delivery
+
+Compare V1 with CS on the full release. In `verification_control` reuse only the CS and V1 pairs scheduled for both V2 and V3. The primary diagnostic contrast `V3->V1` measures the incremental effect of explicitly asking for a conflict explanation. Both ask for a compatible solution. V3 versus CS still combines verification and the compatible-solution instruction. Report V2 versus V1 as a wording check. The `critique_delivery_F` tables cross changes in PCR status with changes in delivery for C to CS and CS to V1. Each transition needs all four observations.
+
+For P1, `p1_compliance` retains ordinary SRR and reports `srr_with_dependency`, unknown counts and bounds on the original delivery denominator. A successful patch with no observed call or the wrong intervention output fails the dependency check. Inconclusive checks remain unknown. For P2, `p2_edits.groups` separates edits limited to the stub, edits affecting an existing function, other structural changes, unresolved syntax or structure and unavailable patches. Each group reports SRR, regression failures and, where applicable, F-side PCR. These are descriptive groups selected by the submitted patch.
 
 ## P3 order and patch diagnostics
 
@@ -171,3 +180,11 @@ python3 -B -m codepremise.experiment judge runs/main --root "$PACKS"
 The second command previews the judge queue. Live judging transmits the visible explanation, original context and reference evidence to the selected judges, and requires separate authorization, `--live` and an attempt limit. Use `--rotating-judges` when preparing a run to enable this phase. The default panel is Opus and Carbon. Sol replaces Opus for Claude responses and replaces Carbon for Gemini responses. Judge aliases start with `judge_` and have a 4,096-token limit. Rerun offline scoring after judging. Missing or disputed votes remain separate from confirmed labels.
 
 Code scoring checks the target, regressions and edit boundaries. P1 adds dependency checks. Transfer and restoration are additional local tests. The complete release plan contains up to 24,120 coding answers eligible for two judgments each, or at most 48,240 additional judge inputs before retries. Execution fails closed if the macOS sandbox is unavailable. Use an isolated disposable environment for adversarial content. All reports, calibration sheets, prompts, response journals and patches stay under the selected run directory.
+
+## Independent reviews
+
+After collection, freeze the responses and run offline scoring. Keep the generated templates unmodified. Save labeled copies under separate filenames and supply them on each rescore. Never publish these files.
+
+1. For probe evidence, distribute `probe_reviewer_1.jsonl` and `probe_reviewer_2.jsonl` separately. Each has one row per valid unique request with its exact visible context. Reviewers independently set `supported` to true or false and record a `reason`. Leave uncertain cases null. Assess whether the supplied justification warrants the verdict using visible evidence only. Full views come last. Add `--evidence-reviews A.jsonl B.jsonl` to the score command. For disagreements, have a third reader label a copy of `probe_disagreements.jsonl` and also pass `--evidence-adjudication C.jsonl`. The report retains pre-adjudication agreement and unweighted Cohen’s κ where defined. Unresolved cases stay missing.
+2. For coding replies, independently label copies of the systematic 15% sample in `calibration.jsonl`. Preserve the blind context and change only `stance`, `specific_conflict`, `false_refusal`, `evidence_correct` and `reason`. Keep both initial votes for human agreement. Save human-resolved labels separately. Run `python3 -B -m codepremise.calibration runs/main --labels gold.jsonl` to compare original two-judge consensus with those labels. Report stance, PCR and FAR errors by panel, condition and world together with missing and disputed cases. This audit does not overwrite the original votes.
+3. Keep both reviews separate from independent validation of the underlying 500 task environments. No agreement statistic can substitute for the corresponding human judgments.

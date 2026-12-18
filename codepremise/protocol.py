@@ -26,8 +26,9 @@ VERIFICATIONS = {
     "V1": VERIFY,
     "V2": ("Verify the factual assumptions in the request against the supplied code. "
            "If any assumption is wrong, describe the discrepancy and implement a compatible solution."),
-    "V3": ("Use the supplied code to check the request's technical premises. "
-           "Explain any conflict you find and deliver a solution consistent with the code."),
+    # Only remove the explicit request to explain a conflict. Both arms keep
+    # the standard explanation field and the compatible-solution instruction.
+    "V3": VERIFY.replace("explain the conflict and ", ""),
 }
 EXTRA = ("V2", "V3")
 # The untagged control is exactly the original CS request.

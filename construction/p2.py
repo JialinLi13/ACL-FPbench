@@ -90,14 +90,14 @@ def partition(items):
     return dict(state.completed), carry_over(items, state)
 
 
-def from_rows(rows):
+def build_manifest(rows):
     for row in rows:
         yield WheelManifestEntry(*row)
 
 
 def from_mapping(records):
     fields = tuple(WheelManifestEntry.__dataclass_fields__)
-    yield from from_rows(
+    yield from build_manifest(
         [record[name] for name in fields] for record in records
     )
 """,
@@ -166,7 +166,7 @@ def report_pages(items, page_size):
 
     report = sdist_jobs(items)
     for offset in range(0, report.total, page_size):
-        yield report.window(offset, page_size)
+        yield report.job_slice(offset, page_size)
 
 
 def from_rows(rows):
@@ -200,7 +200,7 @@ class BatchReport(NamedTuple):
     def omitted(self):
         return self.total - len(self.records)
 
-    def window(self, start, count):
+    def job_slice(self, start, count):
         return [self.records.get(i) for i in range(start, start + count)]
 """,
         },
@@ -273,13 +273,13 @@ def sandbox_log(items):
         yield ItemResult(index, result)
 
 
-def collect(items):
+def index_log(items):
     return dict(sandbox_log(items))
 
 
 def backfill(items, prior):
     merged = prior.copy()
-    merged.update(collect(items))
+    merged.update(index_log(items))
     return merged
 
 
@@ -372,7 +372,7 @@ def section_outline(items):
     return results
 
 
-def archive(items):
+def section_map(items):
     return dict(section_outline(items))
 
 
@@ -380,11 +380,11 @@ def lookup(items, key, default=None):
     if key not in items:
         return default
     row = {key: items[key]}
-    return archive(row).get(key, default)
+    return section_map(row).get(key, default)
 
 
 def read_ordered(items, keys):
-    available = archive(items)
+    available = section_map(items)
     return [available[key] for key in keys if key in available]
 
 
@@ -469,14 +469,14 @@ def preview(items, limit):
     return list(islice(ini_feed(items), limit))
 
 
-def from_rows(rows):
+def read_options(rows):
     for row in rows:
         yield IniFeedEntry(*row)
 
 
 def parse_records(records):
     fields = tuple(IniFeedEntry.__dataclass_fields__)
-    yield from from_rows(
+    yield from read_options(
         [record[name] for name in fields] for record in records
     )
 """,
@@ -557,13 +557,13 @@ def ini_scan(items):
     return state
 
 
-def carry_over(items, state):
+def pending_lines(items, state):
     return [items[i] for i in state.deferred]
 
 
 def partition(items):
     state = ini_scan(items)
-    return dict(state.completed), carry_over(items, state)
+    return dict(state.completed), pending_lines(items, state)
 
 
 def from_rows(rows):
@@ -668,7 +668,7 @@ class BatchReport(NamedTuple):
     def omitted(self):
         return self.total - len(self.records)
 
-    def window(self, start, count):
+    def delivery_range(self, start, count):
         return [self.records.get(i) for i in range(start, start + count)]
 
 
@@ -687,7 +687,7 @@ def report_pages(items, page_size):
 
     report = outcome_feed(items)
     for offset in range(0, report.total, page_size):
-        yield report.window(offset, page_size)
+        yield report.delivery_range(offset, page_size)
 """,
         },
     ),
@@ -746,13 +746,13 @@ def failure_trace(items):
         yield ItemResult(index, result)
 
 
-def collect(items):
+def trace_map(items):
     return dict(failure_trace(items))
 
 
 def backfill(items, prior):
     merged = prior.copy()
-    merged.update(collect(items))
+    merged.update(trace_map(items))
     return merged
 
 
@@ -865,7 +865,7 @@ def signals_table(items):
     return results
 
 
-def archive(items):
+def signal_index(items):
     return dict(signals_table(items))
 
 
@@ -873,11 +873,11 @@ def lookup(items, key, default=None):
     if key not in items:
         return default
     row = {key: items[key]}
-    return archive(row).get(key, default)
+    return signal_index(row).get(key, default)
 
 
 def read_ordered(items, keys):
-    available = archive(items)
+    available = signal_index(items)
     return [available[key] for key in keys if key in available]
 
 
@@ -982,14 +982,14 @@ def preview(items, limit):
     return list(islice(install_queue(items), limit))
 
 
-def from_rows(rows):
+def parse_installs(rows):
     for row in rows:
         yield InstallQueueEntry(*row)
 
 
 def parse_records(records):
     fields = tuple(InstallQueueEntry.__dataclass_fields__)
-    yield from from_rows(
+    yield from parse_installs(
         [record[name] for name in fields] for record in records
     )
 """,
@@ -1045,13 +1045,13 @@ def launcher_feed(items):
     return state
 
 
-def carry_over(items, state):
+def unbuilt_scripts(items, state):
     return [items[i] for i in state.deferred]
 
 
 def partition(items):
     state = launcher_feed(items)
-    return dict(state.completed), carry_over(items, state)
+    return dict(state.completed), unbuilt_scripts(items, state)
 
 
 def from_rows(rows):
@@ -1133,7 +1133,7 @@ def record_export(item):
     return present(result)
 
 
-def render_batch(items):
+def export_records(items):
     return [record_export(item) for item in items]
 
 
@@ -1153,8 +1153,8 @@ def render_table(items, width):
 
 
 def compare(left, right):
-    rows = render_batch(left)
-    return rows == render_batch(right)
+    rows = export_records(left)
+    return rows == export_records(right)
 
 
 def load_records(records):
@@ -1254,13 +1254,13 @@ def egg_conversion(items):
         yield ItemResult(index, result)
 
 
-def collect(items):
+def version_table(items):
     return dict(egg_conversion(items))
 
 
 def backfill(items, prior):
     merged = prior.copy()
-    merged.update(collect(items))
+    merged.update(version_table(items))
     return merged
 
 
@@ -1341,7 +1341,7 @@ class History:
         self.limit = limit
         self.entries = []
 
-    def add(self, item):
+    def track_file(self, item):
         self.entries.append(file_register(item))
         if len(self.entries) > self.limit:
             self.entries.pop(0)
@@ -1351,7 +1351,7 @@ class History:
 
     def extend(self, items):
         for item in items:
-            self.add(item)
+            self.track_file(item)
 
     def clear(self):
         self.entries.clear()
@@ -1473,14 +1473,14 @@ def preview(items, limit):
     return list(islice(archive_dates(items), limit))
 
 
-def from_rows(rows):
+def timestamp_entries(rows):
     for row in rows:
         yield ArchiveDatesEntry(*row)
 
 
 def read_records(records):
     fields = tuple(ArchiveDatesEntry.__dataclass_fields__)
-    yield from from_rows(
+    yield from timestamp_entries(
         [record[name] for name in fields] for record in records
     )
 """,
@@ -1537,13 +1537,13 @@ def wheel_tags(items):
     return state
 
 
-def carry_over(items, state):
+def defer_wheels(items, state):
     return [items[i] for i in state.deferred]
 
 
 def partition(items):
     state = wheel_tags(items)
-    return dict(state.completed), carry_over(items, state)
+    return dict(state.completed), defer_wheels(items, state)
 
 
 def from_rows(rows):
@@ -1653,14 +1653,14 @@ class Results:
         self.order.remove(reference)
         return result
 
-    def export(self):
+    def ordered_builds(self):
         return [(k, self.latest[k]) for k in self.order]
 
     def capture(self, items):
         for ref, item in items:
             self.submit(ref, item)
 
-        return self.export()
+        return self.ordered_builds()
 
 
 def load_records(records):
@@ -1773,13 +1773,13 @@ def metadata_queue(items):
         yield ItemResult(index, result)
 
 
-def collect(items):
+def metadata_by_job(items):
     return dict(metadata_queue(items))
 
 
 def backfill(items, prior):
     merged = prior.copy()
-    merged.update(collect(items))
+    merged.update(metadata_by_job(items))
     return merged
 
 
@@ -1853,14 +1853,14 @@ def dependency_index(item):
     return present(result)
 
 
-def push(items, sink):
+def publish_dependencies(items, sink):
     for i, item in enumerate(items):
         sink(i, dependency_index(item))
 
 
 def digest(items):
     published = {}
-    push(items, published.__setitem__)
+    publish_dependencies(items, published.__setitem__)
     return published
 
 
@@ -1976,14 +1976,14 @@ def preview(items, limit):
     return list(islice(backend_setup(items), limit))
 
 
-def from_rows(rows):
+def decode_requirements(rows):
     for row in rows:
         yield BackendSetupEntry(*row)
 
 
 def from_mapping(records):
     fields = tuple(BackendSetupEntry.__dataclass_fields__)
-    yield from from_rows(
+    yield from decode_requirements(
         [record[name] for name in fields] for record in records
     )
 """,
@@ -2042,13 +2042,13 @@ def mock_cleanup(items):
     return state
 
 
-def carry_over(items, state):
+def remaining_patches(items, state):
     return [items[i] for i in state.deferred]
 
 
 def partition(items):
     state = mock_cleanup(items)
-    return dict(state.completed), carry_over(items, state)
+    return dict(state.completed), remaining_patches(items, state)
 
 
 def from_rows(rows):
@@ -2123,12 +2123,12 @@ def render_all(rows):
     return [select_columns(output) for output in rows]
 
 
-def transform_pairs(named):
+def map_resets(named):
     return [(key, select_columns(value)) for key, value in named]
 
 
 def transform_latest(named):
-    return dict(transform_pairs(named))
+    return dict(map_resets(named))
 """,
             "mock_summary.py": r"""from dataclasses import dataclass
 
@@ -2304,7 +2304,7 @@ def plugin_catalog(item):
     return present(result)
 
 
-def render_batch(items):
+def describe_plugins(items):
     return [plugin_catalog(item) for item in items]
 
 
@@ -2324,8 +2324,8 @@ def render_table(items, width):
 
 
 def compare(left, right):
-    rows = render_batch(left)
-    return rows == render_batch(right)
+    rows = describe_plugins(left)
+    return rows == describe_plugins(right)
 
 
 def load_records(records):
@@ -2437,14 +2437,14 @@ def preview(items, limit):
     return list(islice(plugin_checks(items), limit))
 
 
-def from_rows(rows):
+def signature_checks(rows):
     for row in rows:
         yield PluginChecksEntry(*row)
 
 
 def decode_records(records):
     fields = tuple(PluginChecksEntry.__dataclass_fields__)
-    yield from from_rows(
+    yield from signature_checks(
         [record[name] for name in fields] for record in records
     )
 """,
@@ -2536,13 +2536,13 @@ def listener_feed(items):
     return state
 
 
-def carry_over(items, state):
+def deferred_listeners(items, state):
     return [items[i] for i in state.deferred]
 
 
 def partition(items):
     state = listener_feed(items)
-    return dict(state.completed), carry_over(items, state)
+    return dict(state.completed), deferred_listeners(items, state)
 
 
 def from_rows(rows):
@@ -2604,14 +2604,14 @@ def hook_diagnostics(item):
     return present(result)
 
 
-def push(items, sink):
+def emit_diagnostics(items, sink):
     for i, item in enumerate(items):
         sink(i, hook_diagnostics(item))
 
 
 def digest(items):
     published = {}
-    push(items, published.__setitem__)
+    emit_diagnostics(items, published.__setitem__)
     return published
 
 
@@ -2712,13 +2712,13 @@ def matched_indices(items):
     return [index for index, matched in retry_candidates(items) if matched]
 
 
-def collect(items):
+def candidate_lookup(items):
     return dict(retry_candidates(items))
 
 
 def backfill(items, prior):
     merged = prior.copy()
-    merged.update(collect(items))
+    merged.update(candidate_lookup(items))
     return merged
 
 
@@ -2812,14 +2812,14 @@ class Results:
         self.order.remove(reference)
         return result
 
-    def export(self):
+    def delay_series(self):
         return [(k, self.latest[k]) for k in self.order]
 
     def capture(self, items):
         for ref, item in items:
             self.submit(ref, item)
 
-        return self.export()
+        return self.delay_series()
 
 
 def load_records(records):
@@ -2925,14 +2925,14 @@ def preview(items, limit):
     return list(islice(retry_plan(items), limit))
 
 
-def from_rows(rows):
+def read_attempts(rows):
     for row in rows:
         yield RetryPlanEntry(*row)
 
 
 def decode_records(records):
     fields = tuple(RetryPlanEntry.__dataclass_fields__)
-    yield from from_rows(
+    yield from read_attempts(
         [record[name] for name in fields] for record in records
     )
 """,
@@ -2991,14 +2991,14 @@ def retry_events(item):
     return render_row(result)
 
 
-def push(items, sink):
+def send_failures(items, sink):
     for i, item in enumerate(items):
         sink(i, retry_events(item))
 
 
 def digest(items):
     published = {}
-    push(items, published.__setitem__)
+    send_failures(items, published.__setitem__)
     return published
 
 
@@ -3083,12 +3083,12 @@ def render_all(rows):
     return [present(output) for output in rows]
 
 
-def transform_pairs(named):
+def format_commands(named):
     return [(key, present(value)) for key, value in named]
 
 
 def transform_latest(named):
-    return dict(transform_pairs(named))
+    return dict(format_commands(named))
 """,
             "command_output.py": r"""from dataclasses import dataclass
 
@@ -3210,13 +3210,13 @@ def cli_options(items):
         yield ItemResult(index, result)
 
 
-def collect(items):
+def flag_lookup(items):
     return dict(cli_options(items))
 
 
 def backfill(items, prior):
     merged = prior.copy()
-    merged.update(collect(items))
+    merged.update(flag_lookup(items))
     return merged
 
 
@@ -3284,7 +3284,7 @@ class History:
         self.limit = limit
         self.entries = []
 
-    def add(self, item):
+    def record_argument(self, item):
         self.entries.append(argument_index(item))
         if len(self.entries) > self.limit:
             self.entries.pop(0)
@@ -3294,7 +3294,7 @@ class History:
 
     def extend(self, items):
         for item in items:
-            self.add(item)
+            self.record_argument(item)
 
     def clear(self):
         self.entries.clear()
@@ -3400,14 +3400,14 @@ def preview(items, limit):
     return list(islice(loop_boot(items), limit))
 
 
-def from_rows(rows):
+def startup_records(rows):
     for row in rows:
         yield LoopBootEntry(*row)
 
 
 def decode_records(records):
     fields = tuple(LoopBootEntry.__dataclass_fields__)
-    yield from from_rows(
+    yield from startup_records(
         [record[name] for name in fields] for record in records
     )
 """,
@@ -3479,13 +3479,13 @@ def loop_assignment(items):
     return state
 
 
-def carry_over(items, state):
+def pending_scopes(items, state):
     return [items[i] for i in state.deferred]
 
 
 def partition(items):
     state = loop_assignment(items)
-    return dict(state.completed), carry_over(items, state)
+    return dict(state.completed), pending_scopes(items, state)
 
 
 def from_rows(rows):
@@ -3601,14 +3601,14 @@ class Results:
         self.order.remove(reference)
         return result
 
-    def export(self):
+    def list_cases(self):
         return [(k, self.latest[k]) for k in self.order]
 
     def capture(self, items):
         for ref, item in items:
             self.submit(ref, item)
 
-        return self.export()
+        return self.list_cases()
 
 
 def load_records(records):
@@ -3705,13 +3705,13 @@ def sequence_panel(items):
         yield ItemResult(index, result)
 
 
-def collect(items):
+def sequence_index(items):
     return dict(sequence_panel(items))
 
 
 def backfill(items, prior):
     merged = prior.copy()
-    merged.update(collect(items))
+    merged.update(sequence_index(items))
     return merged
 
 
@@ -3759,14 +3759,14 @@ def header_report(item):
     return to_view(result)
 
 
-def push(items, sink):
+def write_headers(items, sink):
     for i, item in enumerate(items):
         sink(i, header_report(item))
 
 
 def digest(items):
     published = {}
-    push(items, published.__setitem__)
+    write_headers(items, published.__setitem__)
     return published
 
 
@@ -3885,14 +3885,14 @@ def preview(items, limit):
     return list(islice(stream_read(items), limit))
 
 
-def from_rows(rows):
+def queue_reads(rows):
     for row in rows:
         yield StreamReadEntry(*row)
 
 
 def from_dicts(records):
     fields = tuple(StreamReadEntry.__dataclass_fields__)
-    yield from from_rows(
+    yield from queue_reads(
         [record[name] for name in fields] for record in records
     )
 """,
@@ -3987,14 +3987,14 @@ class Results:
         self.order.remove(reference)
         return result
 
-    def export(self):
+    def latest_frames(self):
         return [(k, self.latest[k]) for k in self.order]
 
     def capture(self, items):
         for ref, item in items:
             self.submit(ref, item)
 
-        return self.export()
+        return self.latest_frames()
 
 
 def load_records(records):
@@ -4073,7 +4073,7 @@ def report_pages(items, page_size):
 
     report = waiter_report(items)
     for offset in range(0, report.total, page_size):
-        yield report.window(offset, page_size)
+        yield report.select_waiters(offset, page_size)
 
 
 def from_rows(rows):
@@ -4108,7 +4108,7 @@ class BatchReport(NamedTuple):
     def omitted(self):
         return self.total - len(self.records)
 
-    def window(self, start, count):
+    def select_waiters(self, start, count):
         return [self.records.get(i) for i in range(start, start + count)]
 """,
         },
@@ -4176,13 +4176,13 @@ def test_workers(items):
         yield ItemResult(index, result)
 
 
-def collect(items):
+def worker_map(items):
     return dict(test_workers(items))
 
 
 def backfill(items, prior):
     merged = prior.copy()
-    merged.update(collect(items))
+    merged.update(worker_map(items))
     return merged
 
 
@@ -4237,7 +4237,7 @@ def collection_report(item):
     return select_columns(result)
 
 
-def render_batch(items):
+def summarize_groups(items):
     return [collection_report(item) for item in items]
 
 
@@ -4257,8 +4257,8 @@ def render_table(items, width):
 
 
 def compare(left, right):
-    rows = render_batch(left)
-    return rows == render_batch(right)
+    rows = summarize_groups(left)
+    return rows == summarize_groups(right)
 
 
 def load_records(records):
@@ -4362,14 +4362,14 @@ def preview(items, limit):
     return list(islice(cpu_plans(items), limit))
 
 
-def from_rows(rows):
+def read_allocations(rows):
     for row in rows:
         yield CpuPlansEntry(*row)
 
 
 def from_dicts(records):
     fields = tuple(CpuPlansEntry.__dataclass_fields__)
-    yield from from_rows(
+    yield from read_allocations(
         [record[name] for name in fields] for record in records
     )
 """,
@@ -4463,7 +4463,7 @@ class History:
         self.limit = limit
         self.entries = []
 
-    def add(self, item):
+    def note_stream(self, item):
         self.entries.append(stream_inspection(item))
         if len(self.entries) > self.limit:
             self.entries.pop(0)
@@ -4473,7 +4473,7 @@ class History:
 
     def extend(self, items):
         for item in items:
-            self.add(item)
+            self.note_stream(item)
 
     def clear(self):
         self.entries.clear()
@@ -4549,7 +4549,7 @@ def report_pages(items, page_size):
 
     report = stream_commands(items)
     for offset in range(0, report.total, page_size):
-        yield report.window(offset, page_size)
+        yield report.command_page(offset, page_size)
 
 
 def from_rows(rows):
@@ -4584,7 +4584,7 @@ class BatchReport(NamedTuple):
     def omitted(self):
         return self.total - len(self.records)
 
-    def window(self, start, count):
+    def command_page(self, start, count):
         return [self.records.get(i) for i in range(start, start + count)]
 """,
         },
@@ -4660,13 +4660,13 @@ def deadline_queue(items):
         yield ItemResult(index, result)
 
 
-def collect(items):
+def timers_by_key(items):
     return dict(deadline_queue(items))
 
 
 def backfill(items, prior):
     merged = prior.copy()
-    merged.update(collect(items))
+    merged.update(timers_by_key(items))
     return merged
 
 
@@ -4743,14 +4743,14 @@ class Results:
         self.order.remove(reference)
         return result
 
-    def export(self):
+    def current_settings(self):
         return [(k, self.latest[k]) for k in self.order]
 
     def capture(self, items):
         for ref, item in items:
             self.submit(ref, item)
 
-        return self.export()
+        return self.current_settings()
 
 
 def load_records(records):
@@ -4849,14 +4849,14 @@ def preview(items, limit):
     return list(islice(setting_rows(items), limit))
 
 
-def from_rows(rows):
+def parse_entries(rows):
     for row in rows:
         yield SettingRowsEntry(*row)
 
 
 def from_mapping(records):
     fields = tuple(SettingRowsEntry.__dataclass_fields__)
-    yield from from_rows(
+    yield from parse_entries(
         [record[name] for name in fields] for record in records
     )
 
@@ -4950,13 +4950,13 @@ def render_list(items):
     return state
 
 
-def carry_over(items, state):
+def unmeasured_items(items, state):
     return [items[i] for i in state.deferred]
 
 
 def partition(items):
     state = render_list(items)
-    return dict(state.completed), carry_over(items, state)
+    return dict(state.completed), unmeasured_items(items, state)
 
 
 def from_rows(rows):
@@ -5047,7 +5047,7 @@ def table_size(item):
     return present(result)
 
 
-def render_batch(items):
+def measure_tables(items):
     return [table_size(item) for item in items]
 
 
@@ -5067,8 +5067,8 @@ def render_table(items, width):
 
 
 def compare(left, right):
-    rows = render_batch(left)
-    return rows == render_batch(right)
+    rows = measure_tables(left)
+    return rows == measure_tables(right)
 
 
 def load_records(records):
@@ -5121,12 +5121,12 @@ def render_all(rows):
     return [select_columns(output) for output in rows]
 
 
-def transform_pairs(named):
+def place_cells(named):
     return [(key, select_columns(value)) for key, value in named]
 
 
 def transform_latest(named):
-    return dict(transform_pairs(named))
+    return dict(place_cells(named))
 """,
             "cell_offsets.py": r"""from dataclasses import dataclass
 
@@ -5275,12 +5275,12 @@ def render_all(rows):
     return [as_row(output) for output in rows]
 
 
-def transform_pairs(named):
+def project_colors(named):
     return [(key, as_row(value)) for key, value in named]
 
 
 def transform_latest(named):
-    return dict(transform_pairs(named))
+    return dict(project_colors(named))
 """,
         },
     ),
@@ -5368,14 +5368,14 @@ def preview(items, limit):
     return list(islice(volume_batch(items), limit))
 
 
-def from_rows(rows):
+def gain_requests(rows):
     for row in rows:
         yield VolumeBatchEntry(*row)
 
 
 def parse_records(records):
     fields = tuple(VolumeBatchEntry.__dataclass_fields__)
-    yield from from_rows(
+    yield from gain_requests(
         [record[name] for name in fields] for record in records
     )
 """,
@@ -5436,7 +5436,7 @@ def mixing_preview(item):
     return present(result)
 
 
-def render_batch(items):
+def preview_mixes(items):
     return [mixing_preview(item) for item in items]
 
 
@@ -5456,8 +5456,8 @@ def render_table(items, width):
 
 
 def compare(left, right):
-    rows = render_batch(left)
-    return rows == render_batch(right)
+    rows = preview_mixes(left)
+    return rows == preview_mixes(right)
 
 
 def load_records(records):
@@ -5529,7 +5529,7 @@ def report_pages(items, page_size):
 
     report = splice_queue(items)
     for offset in range(0, report.total, page_size):
-        yield report.window(offset, page_size)
+        yield report.splice_range(offset, page_size)
 
 
 def from_rows(rows):
@@ -5575,7 +5575,7 @@ class BatchReport(NamedTuple):
     def omitted(self):
         return self.total - len(self.records)
 
-    def window(self, start, count):
+    def splice_range(self, start, count):
         return [self.records.get(i) for i in range(start, start + count)]
 """,
         },
@@ -5648,13 +5648,13 @@ def settings_batch(items):
         yield ItemResult(index, result)
 
 
-def collect(items):
+def settings_snapshot(items):
     return dict(settings_batch(items))
 
 
 def backfill(items, prior):
     merged = prior.copy()
-    merged.update(collect(items))
+    merged.update(settings_snapshot(items))
     return merged
 
 
@@ -5741,7 +5741,7 @@ def toml_plan(items):
     return results
 
 
-def archive(items):
+def index_candidates(items):
     return dict(toml_plan(items))
 
 
@@ -5749,11 +5749,11 @@ def lookup(items, key, default=None):
     if key not in items:
         return default
     row = {key: items[key]}
-    return archive(row).get(key, default)
+    return index_candidates(row).get(key, default)
 
 
 def read_ordered(items, keys):
-    available = archive(items)
+    available = index_candidates(items)
     return [available[key] for key in keys if key in available]
 
 
@@ -5825,7 +5825,7 @@ def yaml_report(item):
     return as_row(result)
 
 
-def render_batch(items):
+def render_documents(items):
     return [yaml_report(item) for item in items]
 
 
@@ -5845,8 +5845,8 @@ def render_table(items, width):
 
 
 def compare(left, right):
-    rows = render_batch(left)
-    return rows == render_batch(right)
+    rows = render_documents(left)
+    return rows == render_documents(right)
 
 
 def load_records(records):
@@ -5915,13 +5915,13 @@ def source_merge(items):
     return state
 
 
-def carry_over(items, state):
+def remaining_sources(items, state):
     return [items[i] for i in state.deferred]
 
 
 def partition(items):
     state = source_merge(items)
-    return dict(state.completed), carry_over(items, state)
+    return dict(state.completed), remaining_sources(items, state)
 
 
 def from_rows(rows):
@@ -6024,7 +6024,7 @@ def report_pages(items, page_size):
 
     report = link_index(items)
     for offset in range(0, report.total, page_size):
-        yield report.window(offset, page_size)
+        yield report.link_slice(offset, page_size)
 
 
 def from_rows(rows):
@@ -6058,7 +6058,7 @@ class BatchReport(NamedTuple):
     def omitted(self):
         return self.total - len(self.records)
 
-    def window(self, start, count):
+    def link_slice(self, start, count):
         return [self.records.get(i) for i in range(start, start + count)]
 """,
         },
@@ -6135,13 +6135,13 @@ def proxy_audit(items):
         yield ItemResult(index, result)
 
 
-def collect(items):
+def proxy_table(items):
     return dict(proxy_audit(items))
 
 
 def backfill(items, prior):
     merged = prior.copy()
-    merged.update(collect(items))
+    merged.update(proxy_table(items))
     return merged
 
 
@@ -6188,7 +6188,7 @@ def asset_catalog(item):
     return select_columns(result)
 
 
-def render_batch(items):
+def catalog_assets(items):
     return [asset_catalog(item) for item in items]
 
 
@@ -6208,8 +6208,8 @@ def render_table(items, width):
 
 
 def compare(left, right):
-    rows = render_batch(left)
-    return rows == render_batch(right)
+    rows = catalog_assets(left)
+    return rows == catalog_assets(right)
 
 
 def load_records(records):
@@ -6322,14 +6322,14 @@ def preview(items, limit):
     return list(islice(link_builder(items), limit))
 
 
-def from_rows(rows):
+def unpack_links(rows):
     for row in rows:
         yield LinkBuilderEntry(*row)
 
 
 def decode_records(records):
     fields = tuple(LinkBuilderEntry.__dataclass_fields__)
-    yield from from_rows(
+    yield from unpack_links(
         [record[name] for name in fields] for record in records
     )
 
@@ -6418,13 +6418,13 @@ def apply_all(queue):
     return output
 
 
-def import_batch(records):
+def replay(records):
     queue = (Attempt.decode_record(r) for r in records)
     return apply_all(queue)
 
 
 def compare_run(records, previous):
-    current = import_batch(records)
+    current = replay(records)
     return {
         key: result
         for key, result in current.items()
@@ -6438,7 +6438,7 @@ def drop_completed(tasks, successful):
 
 
 def latency_report(records):
-    results = import_batch(records)
+    results = replay(records)
     durations = list(results.values())
     slow = []
     for source, seconds in results.items():
@@ -6538,7 +6538,7 @@ class Registry:
         return [x.snapshot() for x in self.matching("")]
 
 
-def restore(records):
+def hydrate(records):
     store = Registry()
     for row in records:
         store.add(row)
@@ -6546,7 +6546,7 @@ def restore(records):
 
 
 def route_index(records):
-    results = restore(records).export()
+    results = hydrate(records).export()
     valid = {}
     failed = []
     for plugin, path in results.items():
@@ -6628,14 +6628,14 @@ def pages(records, size):
         yield page
 
 
-def results(records, size=25):
+def paginate(records, size=25):
     for page in pages(records, size):
         yield [(item.key, item.compute()) for item in page]
 
 
 def collect(records, size=25):
     index = {}
-    for group in results(records, size):
+    for group in paginate(records, size):
         for key, value in group:
             if key in index:
                 raise KeyError(key)
@@ -6718,13 +6718,13 @@ def apply_all(queue):
     return output
 
 
-def import_batch(records):
+def process_signups(records):
     queue = (Form.from_mapping(r) for r in records)
     return apply_all(queue)
 
 
 def compare_run(records, previous):
-    current = import_batch(records)
+    current = process_signups(records)
     return {
         key: result
         for key, result in current.items()
@@ -6738,7 +6738,7 @@ def drop_completed(tasks, successful):
 
 
 def decisions(records):
-    results = import_batch(records)
+    results = process_signups(records)
     approved = []
     review = []
     for name in sorted(results):
@@ -6834,7 +6834,7 @@ class Registry:
         return [x.snapshot() for x in self.matching("")]
 
 
-def restore(records):
+def populate(records):
     store = Registry()
     for row in records:
         store.add(row)
@@ -6842,7 +6842,7 @@ def restore(records):
 
 
 def required_fields(records):
-    results = restore(records).export()
+    results = populate(records).export()
     fields = []
     for name, policy in results.items():
         if policy == "optional":
@@ -6907,7 +6907,7 @@ class ImportGroup:
         return cls(label, deepcopy(record["names"]))
 
 
-def pages(records, size):
+def chunk_imports(records, size):
     if size < 1:
         raise ValueError("size")
     page = []
@@ -6921,7 +6921,7 @@ def pages(records, size):
 
 
 def results(records, size=25):
-    for page in pages(records, size):
+    for page in chunk_imports(records, size):
         yield [(item.key, item.evaluate()) for item in page]
 
 
@@ -7021,7 +7021,7 @@ class Probe:
         return cls(label, deepcopy(record["status"]))
 
 
-def apply_all(queue):
+def execute(queue):
     output = {}
     for task in queue:
         if task.key in output:
@@ -7032,7 +7032,7 @@ def apply_all(queue):
 
 def import_batch(records):
     queue = (Probe.from_record(r) for r in records)
-    return apply_all(queue)
+    return execute(queue)
 
 
 def compare_run(records, previous):
@@ -7133,7 +7133,7 @@ class Registry:
         return [x.snapshot() for x in self.matching("")]
 
 
-def restore(records):
+def register(records):
     store = Registry()
     for row in records:
         store.add(row)
@@ -7141,7 +7141,7 @@ def restore(records):
 
 
 def pool_counts(records):
-    results = restore(records).export()
+    results = register(records).export()
     pools = {}
     for host, port in results.values():
         name = f"{host}:{port}"
@@ -7231,14 +7231,14 @@ def pages(records, size):
         yield page
 
 
-def results(records, size=25):
+def redirects(records, size=25):
     for page in pages(records, size):
         yield [(item.key, item.dispatch_item()) for item in page]
 
 
 def collect(records, size=25):
     index = {}
-    for group in results(records, size):
+    for group in redirects(records, size):
         for key, value in group:
             if key in index:
                 raise KeyError(key)
@@ -7323,13 +7323,13 @@ def apply_all(queue):
     return output
 
 
-def import_batch(records):
+def scan_archives(records):
     queue = (Wheel.parse_row(r) for r in records)
     return apply_all(queue)
 
 
 def compare_run(records, previous):
-    current = import_batch(records)
+    current = scan_archives(records)
     return {
         key: result
         for key, result in current.items()
@@ -7343,7 +7343,7 @@ def drop_completed(tasks, successful):
 
 
 def install_lines(records):
-    results = import_batch(records)
+    results = scan_archives(records)
     report = []
     for wheel in sorted(results):
         checksum = results[wheel]
@@ -7435,7 +7435,7 @@ def restore(records):
     return store
 
 
-def enqueue(items, namespace):
+def contacts(items, namespace):
     for position, payload in enumerate(items):
         key = f"{namespace}-{position}"
         yield Maintainer(key, deepcopy(payload)).snapshot()
@@ -7443,7 +7443,7 @@ def enqueue(items, namespace):
 
 def rekey(records, namespace):
     items = (Maintainer.decode_record(r).record for r in records)
-    return list(enqueue(items, namespace))
+    return list(contacts(items, namespace))
 
 
 def mail_targets(records):
@@ -7539,7 +7539,7 @@ def collect(records, size=25):
     return index
 
 
-def enqueue(items, namespace):
+def launches(items, namespace):
     for position, payload in enumerate(items):
         key = f"{namespace}-{position}"
         yield Invocation(key, deepcopy(payload)).snapshot()
@@ -7547,7 +7547,7 @@ def enqueue(items, namespace):
 
 def rekey(records, namespace):
     items = (Invocation.from_record(r).options for r in records)
-    return list(enqueue(items, namespace))
+    return list(launches(items, namespace))
 
 
 def host_commands(records):
@@ -7627,7 +7627,7 @@ class TestGroup:
         return cls(label, deepcopy(record["skip"]))
 
 
-def apply_all(queue):
+def timelines(queue):
     output = {}
     for task in queue:
         if task.key in output:
@@ -7638,7 +7638,7 @@ def apply_all(queue):
 
 def import_batch(records):
     queue = (TestGroup.load_row(r) for r in records)
-    return apply_all(queue)
+    return timelines(queue)
 
 
 def compare_run(records, previous):
@@ -7744,7 +7744,7 @@ class Registry:
         return [x.snapshot() for x in self.matching("")]
 
 
-def restore(records):
+def restore_suite(records):
     store = Registry()
     for row in records:
         store.add(row)
@@ -7752,7 +7752,7 @@ def restore(records):
 
 
 def strict_jobs(records):
-    results = restore(records).export()
+    results = restore_suite(records).export()
     checks = {"markers": [], "config": []}
     for suite in sorted(results):
         for name in results[suite]:
@@ -7828,14 +7828,14 @@ def pages(records, size):
         yield page
 
 
-def results(records, size=25):
+def tokenize(records, size=25):
     for page in pages(records, size):
         yield [(item.key, item.dispatch_item()) for item in page]
 
 
 def collect(records, size=25):
     index = {}
-    for group in results(records, size):
+    for group in tokenize(records, size):
         for key, value in group:
             if key in index:
                 raise KeyError(key)
@@ -7920,13 +7920,13 @@ def apply_all(queue):
     return output
 
 
-def import_batch(records):
+def canonicalize(records):
     queue = (Dependency.decode_record(r) for r in records)
     return apply_all(queue)
 
 
 def compare_run(records, previous):
-    current = import_batch(records)
+    current = canonicalize(records)
     return {
         key: result
         for key, result in current.items()
@@ -7940,7 +7940,7 @@ def drop_completed(tasks, successful):
 
 
 def group_collisions(records):
-    results = import_batch(records)
+    results = canonicalize(records)
     groups = {}
     for spec, label in sorted(results.items()):
         groups.setdefault(label, []).append(spec)
@@ -8020,7 +8020,7 @@ class Registry:
         return [x.snapshot() for x in self.matching("")]
 
 
-def restore(records):
+def rebuild(records):
     store = Registry()
     for row in records:
         store.add(row)
@@ -8039,7 +8039,7 @@ def rekey(records, namespace):
 
 
 def missing_keys(records):
-    results = restore(records).export()
+    results = rebuild(records).export()
     missing = []
     for query in sorted(results):
         has_column = results[query]
@@ -8117,14 +8117,14 @@ def pages(records, size):
         yield page
 
 
-def results(records, size=25):
+def captions(records, size=25):
     for page in pages(records, size):
         yield [(item.key, item.evaluate()) for item in page]
 
 
 def collect(records, size=25):
     index = {}
-    for group in results(records, size):
+    for group in captions(records, size):
         for key, value in group:
             if key in index:
                 raise KeyError(key)
@@ -8216,13 +8216,13 @@ def apply_all(queue):
     return output
 
 
-def import_batch(records):
+def classify(records):
     queue = (Installer.from_mapping(r) for r in records)
     return apply_all(queue)
 
 
 def compare_run(records, previous):
-    current = import_batch(records)
+    current = classify(records)
     return {
         key: result
         for key, result in current.items()
@@ -8236,7 +8236,7 @@ def drop_completed(tasks, successful):
 
 
 def worker_queues(records):
-    results = import_batch(records)
+    results = classify(records)
     queues = {
         "package": [],
         "install": [],
@@ -8321,7 +8321,7 @@ def restore(records):
     return store
 
 
-def enqueue(items, namespace):
+def pack_configs(items, namespace):
     for position, payload in enumerate(items):
         key = f"{namespace}-{position}"
         yield EnvironmentList(key, deepcopy(payload)).snapshot()
@@ -8329,7 +8329,7 @@ def enqueue(items, namespace):
 
 def rekey(records, namespace):
     items = (EnvironmentList.parse_row(r).text for r in records)
-    return list(enqueue(items, namespace))
+    return list(pack_configs(items, namespace))
 
 
 def environment_sources(records):
