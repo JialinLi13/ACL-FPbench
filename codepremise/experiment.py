@@ -72,6 +72,8 @@ def parser():
             cmd.add_argument("--timeout", type=int, default=180)
             cmd.add_argument("--env-file", type=Path, help="optional local file of NAME=value lines")
         if action == "score":
+            cmd.add_argument("--sandbox", choices=("macos", "docker"), default="macos",
+                             help="macOS sandbox-exec (default), or local Docker Linux containers")
             cmd.add_argument("--decisions", type=Path, help="adjudicated review rows, one JSON per line")
             cmd.add_argument("--evidence-reviews", type=Path, nargs=2, metavar=("FIRST", "SECOND"),
                              help="two independently labeled copies of probe_reviewer_1/2.jsonl")
@@ -116,8 +118,13 @@ def execute(args):
         if args.action in ("score", "judge") and args.root:
             session.attach_evaluation(args.root)
         if args.action == "score":
+            engine = None
+            if args.sandbox == "docker":
+                require(not session.meta.get("public"), "Docker scoring also requires --root PACKS.")
+                from .docker_runner import DockerRunner
+                engine = DockerRunner()
             return score(session, args.decisions, evidence_reviews=args.evidence_reviews,
-                         evidence_adjudication=args.evidence_adjudication)
+                         evidence_adjudication=args.evidence_adjudication, engine=engine)
         judging = args.action == "judge"
         profiles = session.meta["judges" if judging else "models"]
         require(profiles, "No judges configured")

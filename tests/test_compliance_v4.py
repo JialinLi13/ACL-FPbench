@@ -133,8 +133,8 @@ class ComplianceTests(unittest.TestCase):
         summary.update(fixture=False, suite="example", decisions={})
         with TemporaryDirectory() as folder, redirect_stdout(None):
             _report(Path(folder), summary)
-            self.assertEqual(json.loads((Path(folder) / "metrics.json").read_text()), summary)
-            text = (Path(folder) / "report.md").read_text()
+            self.assertEqual(json.loads((Path(folder) / "metrics.json").read_text(encoding="utf-8")), summary)
+            text = (Path(folder) / "report.md").read_text(encoding="utf-8")
             for item in ("新增纠偏", "同分母范围", "仅新入口", "旧行为回归"):
                 self.assertIn(item, text)
             for table in text.split("\n\n"):

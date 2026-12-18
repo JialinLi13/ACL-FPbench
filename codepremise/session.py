@@ -3,7 +3,7 @@ from collections import Counter, deque
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from contextlib import contextmanager
 from datetime import datetime, timezone
-import fcntl
+import errno
 import json
 import os
 from pathlib import Path
@@ -26,14 +26,14 @@ def read_rows(path):
 
 def replace_rows(path, records):
     tmp = path.with_suffix(".tmp")
-    with tmp.open("w", encoding="utf-8") as out:
+    with tmp.open("w", encoding="utf-8", newline="\n") as out:
         for record in records:
             out.write(encode(record) + "\n")
     tmp.replace(path)
 
 
 def append(path, item):
-    with path.open("a", encoding="utf-8") as out:
+    with path.open("a", encoding="utf-8", newline="\n") as out:
         out.write(encode(item) + "\n")
         out.flush()
         os.fsync(out.fileno())
@@ -43,14 +43,31 @@ def now():
     return datetime.now(timezone.utc).isoformat()
 
 
+def _set_lock(lock, *, acquire):
+    if os.name == "nt":
+        import msvcrt
+        # Windows locks a range from the current offset, even beyond EOF.
+        lock.seek(0)
+        msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK if acquire else msvcrt.LK_UNLCK, 1)
+    else:
+        import fcntl
+        mode = fcntl.LOCK_EX | fcntl.LOCK_NB if acquire else fcntl.LOCK_UN
+        fcntl.flock(lock.fileno(), mode)
+
+
 @contextmanager
 def exclusive(folder):
-    with (folder / ".lock").open("a") as lock:
+    with (folder / ".lock").open("a+b") as lock:
         try:
-            fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
+            _set_lock(lock, acquire=True)
+        except OSError as exc:
+            if exc.errno not in (errno.EACCES, errno.EAGAIN, errno.EDEADLK):
+                raise
             raise ValueError("Another process is using this run") from None
-        yield
+        try:
+            yield
+        finally:
+            _set_lock(lock, acquire=False)
 
 
 def _version(*modules):
@@ -117,7 +134,8 @@ def prepare(folder, suite, root, pairs, profiles, models, judges, conditions, pr
         export_sample(folder, tasks)
     replace_rows(folder / "manifest.jsonl", manifest)
     replace_rows(folder / "requests.jsonl", (dict(request_id=k, **v) for k, v in requests.items()))
-    (folder / "run.json").write_text(json.dumps(run, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    with (folder / "run.json").open("w", encoding="utf-8", newline="\n") as out:
+        out.write(json.dumps(run, indent=2, ensure_ascii=False) + "\n")
     print(f"{suite}: {len(tasks)} pairs, {len(manifest)} cells, {len(requests)} unique requests. "
           f"No API calls. {folder}")
 
@@ -159,9 +177,9 @@ class Session:
         hashes = {key: digest(vars(t)) for key, t in tasks.items()}
         version = self.folder / "evaluation.sha256"
         if version.exists():
-            require(version.read_text().strip() == digest(hashes), "Evaluation pack changed")
+            require(version.read_text(encoding="ascii").strip() == digest(hashes), "Evaluation pack changed")
         else:
-            version.write_text(digest(hashes) + "\n")
+            version.write_bytes((digest(hashes) + "\n").encode("ascii"))
         self.tasks, self.rows = tasks, rows
         self.meta = dict(m, public=False, tasks=hashes)
 
@@ -231,7 +249,7 @@ def load_env(path, names):
     """Read only named key variables, without shell evaluation or expansion."""
     if not path:
         return
-    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+    for number, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
         line = line.strip()
         if line and not line.startswith("#"):
             key, sep, value = line.partition("=")

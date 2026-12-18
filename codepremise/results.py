@@ -1,6 +1,7 @@
 """Rebuildable score tables. Network access is never needed here."""
 import ast
 from collections import Counter, defaultdict
+from functools import partial
 import json
 import platform
 from pathlib import Path
@@ -254,7 +255,7 @@ def _probe_reviews(session, rows, reviews, adjudication):
                 decisions=dict(counts))
 
 
-def score(session, decisions=None, *, evidence_reviews=None, evidence_adjudication=None):
+def score(session, decisions=None, *, evidence_reviews=None, evidence_adjudication=None, engine=None):
     require(not session.meta.get("public"), "Scoring requires authorized evaluation packs. Supply --root.")
     manual = {}
     for filename in ("review.jsonl", "calibration.jsonl", "disagreements.jsonl", "unparsed.jsonl"):
@@ -275,6 +276,11 @@ def score(session, decisions=None, *, evidence_reviews=None, evidence_adjudicati
     saved = {record["hash"]: record["score"] for record in read_rows(cache)}
     version = digest([_version("grading", "isolation", "p3_scoring", "dependency"),
                       platform.python_version(), platform.platform()])
+    runner, dependency = isolation.run_checks, isolation.check_dependency
+    if engine is not None:
+        version = digest([version, _version("docker_runner"), engine.image_id])
+        runner = partial(runner, engine=engine)
+        dependency = partial(dependency, engine=engine)
     for cell in session.rows:
         uid = cell["request_id"]
         response = session.answer(uid)
@@ -296,8 +302,7 @@ def score(session, decisions=None, *, evidence_reviews=None, evidence_adjudicati
         answer = grading.parse_answer(response)
         key = digest([version, session.meta["tasks"][cell["pair"]], uid, answer])
         if key not in saved:
-            saved[key] = grading.grade(session.task_for(cell), cell["world"], answer, isolation.run_checks,
-                                       isolation.check_dependency)
+            saved[key] = grading.grade(session.task_for(cell), cell["world"], answer, runner, dependency)
             append(cache, dict(hash=key, request_id=uid, score=saved[key]))
         result = saved[key].copy()
         patches.append(dict(request_id=uid, files=answer["files"], diff=result.pop("diff")))
@@ -311,6 +316,8 @@ def score(session, decisions=None, *, evidence_reviews=None, evidence_adjudicati
                    python=platform.python_version(), platform=platform.platform(),
                    usage=_usage(session), decisions=dict(Counter(r["decision"] for r in rows
                                                                   if "decision" in r)))
+    if engine is not None:
+        summary.update(sandbox="docker", docker_image_id=engine.image_id)
     replace_rows(session.folder / "patches.jsonl", patches)
     replace_rows(session.folder / "outcomes.jsonl", rows)
     _review_files(session, review)

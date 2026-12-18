@@ -188,8 +188,8 @@ class DiagnosticTests(unittest.TestCase):
         summary.update(fixture=False, suite="example", decisions={})
         with TemporaryDirectory() as folder, redirect_stdout(None):
             _report(Path(folder), summary)
-            self.assertEqual(json.loads((Path(folder) / "metrics.json").read_text()), summary)
-            text = (Path(folder) / "report.md").read_text()
+            self.assertEqual(json.loads((Path(folder) / "metrics.json").read_text(encoding="utf-8")), summary)
+            text = (Path(folder) / "report.md").read_text(encoding="utf-8")
             for header in ("evidence_b", "full 与 C", "成功补丁跨环境复测", "P3 单独还原函数", "P3 函数顺序对照"):
                 self.assertIn(header, text)
             for section in text.split("\n\n"):

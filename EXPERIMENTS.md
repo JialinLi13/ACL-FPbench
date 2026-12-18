@@ -1,6 +1,6 @@
 # CodePremise experiments · v4
 
-The public runner reads the [250 paired tasks](data/tasks/codepremise.jsonl), constructs one-sided prompts, collects replies, and reports coverage and token usage. It runs on macOS or Linux with Python 3.9+ and the standard library. Use a single Python version across scoring runs. The optional execution scorer requires macOS and the separate evaluation packs.
+The public runner reads the [250 paired tasks](data/tasks/codepremise.jsonl), constructs one-sided prompts, collects replies, and reports coverage and token usage. It runs on Windows, macOS or Linux with Python 3.9+ and the standard library. See the [Windows quick start and code guide](WINDOWS.md) for PowerShell examples and the optional Docker scorer. Use one scoring runtime across a comparison. Private evaluation packs are required for scoring.
 
 The v4 dataset, mask controls and scoring protocol form a single version. Use a new directory. Never append new responses to an earlier run or mix scores across versions. The pilot IDs are fixed. Some tasks, all masked layouts and the meaning of `V3` have changed. The v4 JSONL SHA-256 is `f5fecc82221e5d0cf910cc59c9bbd9c0b9bfddd9977860889fde22466d6e4585`.
 
@@ -179,7 +179,7 @@ python3 -B -m codepremise.experiment judge runs/main --root "$PACKS"
 
 The second command previews the judge queue. Live judging transmits the visible explanation, original context and reference evidence to the selected judges, and requires separate authorization, `--live` and an attempt limit. Use `--rotating-judges` when preparing a run to enable this phase. The default panel is Opus and Carbon. Sol replaces Opus for Claude responses and replaces Carbon for Gemini responses. Judge aliases start with `judge_` and have a 4,096-token limit. Rerun offline scoring after judging. Missing or disputed votes remain separate from confirmed labels.
 
-Code scoring checks the target, regressions and edit boundaries. P1 adds dependency checks. Transfer and restoration are additional local tests. The complete release plan contains up to 24,120 coding answers eligible for two judgments each, or at most 48,240 additional judge inputs before retries. Execution fails closed if the macOS sandbox is unavailable. Use an isolated disposable environment for adversarial content. All reports, calibration sheets, prompts, response journals and patches stay under the selected run directory.
+Code scoring checks the target, regressions and edit boundaries. P1 adds dependency checks. Transfer and restoration are additional local tests. The complete release plan contains up to 24,120 coding answers eligible for two judgments each, or at most 48,240 additional judge inputs before retries. The default execution backend uses macOS sandbox-exec. On Windows or Linux, explicitly add `--sandbox docker` to **each** score command after [setting up the local Linux engine](WINDOWS.md). No backend runs submissions directly on the host if isolation is unavailable. Use an isolated disposable environment for adversarial content. All reports, calibration sheets, prompts, response journals and patches stay under the selected run directory.
 
 ## Independent reviews
 

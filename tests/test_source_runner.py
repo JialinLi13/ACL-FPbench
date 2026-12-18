@@ -52,7 +52,7 @@ class SourceRunnerTests(unittest.TestCase):
             self.call("run", "--source-only", "--conditions", "N")
         meta = s.meta
         meta["source_labels"]["pairs"].reverse()
-        (self.folder / "run.json").write_text(encode(meta))
+        (self.folder / "run.json").write_text(encode(meta), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "drift"):
             Session(self.folder)
 
@@ -105,10 +105,10 @@ class SourceRunnerTests(unittest.TestCase):
         self.assertNotIn("source_labels", models["luna"])
         for arm in models["sol"]["source_labels"]["arms"].values():
             self.assertEqual(arm["endorse"], dict(count=1, n=1, missing=89, rate=1))
-        self.assertIn("开发者 → 自动化工具 | +0.0 (1)", (self.folder / "report.md").read_text())
+        self.assertIn("开发者 → 自动化工具 | +0.0 (1)", (self.folder / "report.md").read_text(encoding="utf-8"))
         self.assertEqual(len(list(read_rows(self.folder / "review.jsonl"))), 4)
         manual, = read_rows(self.folder / "unparsed.jsonl")
         self.assertEqual(manual["raw_for_manual_review_only"], "Malformed [Source Note]")
         for tag in SOURCE_LABELS.values():
-            self.assertIn(tag, s.events.read_text())
-            self.assertNotIn(tag, (self.folder / "review.jsonl").read_text())
+            self.assertIn(tag, s.events.read_text(encoding="utf-8"))
+            self.assertNotIn(tag, (self.folder / "review.jsonl").read_text(encoding="utf-8"))

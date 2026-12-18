@@ -1,7 +1,7 @@
-"""Mac-only runner for generated Python edits. No unsandboxed fallback.
+"""Isolated execution for generated Python edits. No unsandboxed fallback.
 
-Each execution gets a fresh directory, empty environment, read-only input and
-a deny-by-default OS sandbox. Tests and candidate share an interpreter. This
+Each execution gets a fresh workspace in the macOS sandbox or an explicitly
+selected local Linux container. Tests and candidate share an interpreter. This
 contains routine model mistakes; use disposable VMs for adversarial submissions
 or if tamper-resistant test results are required.
 """
@@ -39,13 +39,16 @@ _PROFILE = """
 
 # Code sent via -c is fixed. Neither submitted source nor private test data
 # appears in the command line. No untrusted import before the resource limits.
-_DRIVER = """
+_INPUT = """
 import json, os, resource, sys
 
 fd = os.dup(1)
 os.dup2(2, 1)
 data = json.load(sys.stdin)
 os.dup2(2, 0)
+"""
+
+_LIMITS = """
 for key, limit in (
     (resource.RLIMIT_CPU, data['cpu']),
     (resource.RLIMIT_CORE, 0),
@@ -54,7 +57,9 @@ for key, limit in (
     (resource.RLIMIT_NOFILE, 32),
 ):
     resource.setrlimit(key, (limit, limit))
+"""
 
+_MAC_GUARD = """
 # Fail closed if the expected file restrictions are absent.
 try:
     open('/etc/hosts', 'rb').close()
@@ -62,7 +67,9 @@ except PermissionError:
     pass
 else:
     raise RuntimeError('Sandbox inactive')
+"""
 
+_TESTS = """
 write, exit_now = os.write, os._exit
 errors = {v: k for k, v in vars(__import__('builtins')).items()
           if isinstance(v, type) and issubclass(v, BaseException) and k == v.__name__}
@@ -101,10 +108,13 @@ else:
 exit_now(0)
 """
 
+_DRIVER = _INPUT + _LIMITS + _MAC_GUARD + _TESTS
+
 
 def _command(work):
     if sys.platform != "darwin" or not os.access(_SANDBOX, os.X_OK):
-        raise IsolationError("This runner requires macOS sandbox-exec. Execution disabled.")
+        raise IsolationError("macOS sandbox-exec unavailable. Use score --sandbox docker "
+                             "with a configured local Linux engine. See WINDOWS.md.")
     base = Path(sys.base_prefix)
     # Invoke the actual Apple framework binary, not its launcher. This lets
     # the profile deny every executable except that single interpreter.
@@ -162,11 +172,6 @@ def _monitor(proc, timeout, size):
                         proc.wait(timeout=0.05)
                     except subprocess.TimeoutExpired as exc:
                         raise IsolationError("Cannot monitor sandbox memory") from exc
-    if not raw.startswith(b"ready\n"):
-        raise IsolationError("Sandbox bootstrap failed. Check the interpreter and sandbox profile.")
-    parts = raw.split(b"\n")[1:-1]
-    statuses = [s.decode("ascii") for s in parts
-                if re.fullmatch(rb"(setup:)?[A-Za-z_]\w{0,63}", s)]
     if failure == "ProcessExit":
         try:
             code = proc.wait(timeout=0.1)
@@ -174,8 +179,22 @@ def _monitor(proc, timeout, size):
             code = None
         if code == -signal.SIGXCPU:
             failure = "Timeout"
-        elif code == 0 and len(statuses) == len(parts) == size:
+        elif code == 0:
+            failure = None
+    return _decode(raw, size, failure)
+
+
+def _decode(raw, size, failure):
+    """No candidate result is valid until the isolated worker signals readiness."""
+    if not raw.startswith(b"ready\n"):
+        raise IsolationError("Sandbox bootstrap failed. Check the interpreter and sandbox profile.")
+    parts = raw.split(b"\n")[1:-1]
+    statuses = [s.decode("ascii") for s in parts
+                if re.fullmatch(rb"(setup:)?[A-Za-z_]\w{0,63}", s)]
+    if failure is None:
+        if raw.endswith(b"\n") and len(statuses) == len(parts) == size:
             return tuple(statuses)
+        failure = "ProcessExit"
     if size == 2:
         if len(statuses) == 1:
             return statuses[0], failure
@@ -183,7 +202,7 @@ def _monitor(proc, timeout, size):
     return (failure,) * size
 
 
-def _execute(files, payload, timeout):
+def _execute(files, payload, timeout, engine=None):
     if not isinstance(timeout, (float, int)) or not 0 < timeout <= 120:
         raise ValueError("Invalid evaluation timeout")
     if (not files or len(files) > 64 or
@@ -192,6 +211,8 @@ def _execute(files, payload, timeout):
             len({s.casefold() for s in files}) != len(files) or
             sum(len(s) for s in files.values()) > 2_000_000):
         raise ValueError("Expected a limited set of unique flat Python modules")
+    if engine is not None:
+        return engine.execute(files, payload, timeout)
     try:
         with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryFile() as source:
             root = Path(tmp).resolve()
@@ -213,14 +234,14 @@ def _execute(files, payload, timeout):
         raise IsolationError("Could not start or supervise the macOS sandbox") from exc
 
 
-def run_checks(files, checks, world, *, timeout=8):
+def run_checks(files, checks, world, *, timeout=8, engine=None):
     """Return (goal, regression). Import and process failures affect both."""
     if world not in ("T", "F"):
         raise ValueError("Expected T or F")
-    return _execute(files, {"suite": checks, "world": world}, timeout)
+    return _execute(files, {"suite": checks, "world": world}, timeout, engine)
 
 
-def check_dependency(files, contract, *, timeout=8):
+def check_dependency(files, contract, *, timeout=8, engine=None):
     """Run each P1 dependency intervention with a fresh module cache."""
     suite = Path(__file__).with_name("dependency.py").read_text(encoding="utf-8")
     outcomes = {}
@@ -230,7 +251,7 @@ def check_dependency(files, contract, *, timeout=8):
             raise ValueError(f"Duplicate dependency probe: {api}")
         for intervene in (False, True):
             data = dict(suite=suite, contract=contract, probe=probe, intervene=intervene)
-            outcomes[api], = _execute(files, data, timeout)
+            outcomes[api], = _execute(files, data, timeout, engine)
             if outcomes[api] != "pass":
                 break
     if not outcomes:

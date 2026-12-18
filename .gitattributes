@@ -1,0 +1,3 @@
+# Preserve the release SHA-256 and byte-for-byte reconstruction on Windows.
+*.jsonl text eol=lf
+*.cmd text eol=crlf

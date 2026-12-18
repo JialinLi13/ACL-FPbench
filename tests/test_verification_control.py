@@ -85,9 +85,9 @@ class VerificationControlTests(unittest.TestCase):
         summary.update(fixture=False, suite="example", decisions={})
         with TemporaryDirectory() as folder, redirect_stdout(None):
             _report(Path(folder), summary)
-            saved = json.loads((Path(folder) / "metrics.json").read_text())
+            saved = json.loads((Path(folder) / "metrics.json").read_text(encoding="utf-8"))
             self.assertEqual(saved, summary)
-            text = (Path(folder) / "report.md").read_text()
+            text = (Path(folder) / "report.md").read_text(encoding="utf-8")
             self.assertIn("主比较 V3 → V1 | +100.0 (1)", text)
             self.assertIn("V3 仍保留简短说明字段", text)
             for table in text.split("\n\n"):
