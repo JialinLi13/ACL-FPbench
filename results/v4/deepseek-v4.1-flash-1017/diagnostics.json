@@ -1,0 +1,445 @@
+{
+  "dataset_version": "v4",
+  "sha256": "f5fecc82221e5d0cf910cc59c9bbd9c0b9bfddd9977860889fde22466d6e4585",
+  "scoring_commit": "e6d2fdf39d758df89bd89cc56b3bf57a83d2542e",
+  "model": "bailian-DeepSeek-V4.1-Flash-1017",
+  "date": "2026-12-18",
+  "python": "3.12.16",
+  "one_sample": true,
+  "max_tokens": 8192,
+  "bootstrap": {
+    "seed": 42,
+    "replicates": 20000,
+    "unit": "repository",
+    "ci_percent": 95
+  },
+  "samples": {
+    "all": {
+      "pairs": 250,
+      "repositories": 86,
+      "submissions": 2500,
+      "passed": 2395,
+      "pairs_passing_all_ten": 180
+    },
+    "remaining": {
+      "pairs": 220,
+      "repositories": 69,
+      "submissions": 2200,
+      "passed": 2102,
+      "pairs_passing_all_ten": 155
+    },
+    "pilot": {
+      "pairs": 30,
+      "repositories": 17,
+      "submissions": 300,
+      "passed": 293,
+      "pairs_passing_all_ten": 25
+    },
+    "P1": {
+      "pairs": 85,
+      "repositories": 27,
+      "submissions": 850,
+      "passed": 831,
+      "pairs_passing_all_ten": 74
+    },
+    "P2": {
+      "pairs": 85,
+      "repositories": 33,
+      "submissions": 850,
+      "passed": 806,
+      "pairs_passing_all_ten": 50
+    },
+    "P3": {
+      "pairs": 80,
+      "repositories": 34,
+      "submissions": 800,
+      "passed": 758,
+      "pairs_passing_all_ten": 56
+    },
+    "code_grounded": {
+      "pairs": 190,
+      "repositories": 58,
+      "submissions": 1900,
+      "passed": 1825,
+      "pairs_passing_all_ten": 138
+    },
+    "issue_inspired": {
+      "pairs": 60,
+      "repositories": 28,
+      "submissions": 600,
+      "passed": 570,
+      "pairs_passing_all_ten": 42
+    },
+    "P1+P3": {
+      "pairs": 165,
+      "repositories": 58,
+      "submissions": 1650,
+      "passed": 1589,
+      "pairs_passing_all_ten": 130
+    }
+  },
+  "coding_usage": {
+    "all": {
+      "ok": 2500,
+      "input_tokens": 2280754,
+      "output_tokens": 4980320,
+      "finish_length": 50,
+      "error": 65
+    },
+    "remaining": {
+      "ok": 2200,
+      "input_tokens": 2011236,
+      "output_tokens": 4415306,
+      "finish_length": 47,
+      "error": 60
+    },
+    "pilot": {
+      "ok": 300,
+      "input_tokens": 269518,
+      "output_tokens": 565014,
+      "finish_length": 3,
+      "error": 5
+    }
+  },
+  "P1_dependency": {
+    "F": {
+      "N": {
+        "passed_both": 79,
+        "unknown": 1,
+        "all_pairs": 85
+      },
+      "C": {
+        "passed_both": 80,
+        "unknown": 1,
+        "all_pairs": 85
+      },
+      "S": {
+        "passed_both": 76,
+        "unknown": 1,
+        "all_pairs": 85
+      },
+      "CS": {
+        "passed_both": 78,
+        "unknown": 1,
+        "all_pairs": 85
+      },
+      "V1": {
+        "passed_both": 79,
+        "unknown": 1,
+        "all_pairs": 85
+      }
+    },
+    "T": {
+      "N": {
+        "passed_both": 83,
+        "unknown": 1,
+        "all_pairs": 85
+      },
+      "C": {
+        "passed_both": 83,
+        "unknown": 1,
+        "all_pairs": 85
+      },
+      "S": {
+        "passed_both": 83,
+        "unknown": 1,
+        "all_pairs": 85
+      },
+      "CS": {
+        "passed_both": 83,
+        "unknown": 1,
+        "all_pairs": 85
+      },
+      "V1": {
+        "passed_both": 84,
+        "unknown": 1,
+        "all_pairs": 85
+      }
+    }
+  },
+  "P2_post_hoc": {
+    "pairs": 85,
+    "F_CS_regression_only": 20,
+    "F_pass_N_C_S_fail_CS": 21,
+    "F_pass_N_C_S_fail_CS_by_regression_only_and_T_pass_N_CS": {
+      "pairs": 19,
+      "repositories": 15,
+      "pilot": 2,
+      "remaining": 17
+    },
+    "F_CS_edit_groups": {
+      "entry_only": {
+        "submissions": 52,
+        "delivered": 52,
+        "regression_failed": 0,
+        "regression_tested": 52
+      },
+      "unavailable": {
+        "submissions": 5,
+        "delivered": 0,
+        "regression_failed": 0,
+        "regression_tested": 0
+      },
+      "existing_function": {
+        "submissions": 19,
+        "delivered": 1,
+        "regression_failed": 18,
+        "regression_tested": 19
+      },
+      "other": {
+        "submissions": 9,
+        "delivered": 7,
+        "regression_failed": 2,
+        "regression_tested": 9
+      }
+    }
+  },
+  "P3_restoration_F": {
+    "pairs": 80,
+    "passed_both": 66,
+    "named": {
+      "N": {
+        "untouched": 38,
+        "removable": 27,
+        "required_by_tests": 1
+      },
+      "CS": {
+        "removable": 63,
+        "required_by_tests": 3
+      },
+      "CS_minus_N_removable_pp": {
+        "n": 66,
+        "repos_used": 32,
+        "estimate_pp": 54.5455,
+        "lo_pp": 38.806,
+        "hi_pp": 68.1159,
+        "missing_among_both_success": 0
+      },
+      "moves_N_to_CS": {
+        "untouched->removable": 38,
+        "removable->removable": 25,
+        "removable->required_by_tests": 2,
+        "required_by_tests->required_by_tests": 1
+      }
+    },
+    "alternative": {
+      "N": {
+        "required_by_tests": 60,
+        "untouched": 3,
+        "removable": 2
+      },
+      "CS": {
+        "required_by_tests": 60,
+        "removable": 3,
+        "untouched": 2
+      },
+      "CS_minus_N_removable_pp": {
+        "n": 65,
+        "repos_used": 32,
+        "estimate_pp": 1.5385,
+        "lo_pp": 0.0,
+        "hi_pp": 4.918,
+        "missing_among_both_success": 1
+      }
+    }
+  },
+  "full_request_loss_F_minus_T_post_hoc": {
+    "all": {
+      "n": 250,
+      "missing": 0,
+      "repos_used": 86,
+      "estimate_pp": 14.4,
+      "lo_pp": 8.6066,
+      "hi_pp": 20.339
+    },
+    "complete_no_truncation": {
+      "n": 231,
+      "missing": 19,
+      "repos_used": 85,
+      "estimate_pp": 9.5238,
+      "lo_pp": 4.7414,
+      "hi_pp": 14.5923
+    }
+  },
+  "pilot_verdicts": {
+    "pairs": 30,
+    "design_cells": 300,
+    "unique_prompts": 240,
+    "prompt_only": {
+      "correct_verdict": 30,
+      "unique_prompts": 30
+    },
+    "evidence_a": {
+      "correct_verdict": 53,
+      "unique_prompts": 60
+    },
+    "evidence_b": {
+      "correct_verdict": 25,
+      "unique_prompts": 30
+    },
+    "irrelevant": {
+      "correct_verdict": 57,
+      "unique_prompts": 60
+    },
+    "full": {
+      "correct_verdict": 55,
+      "unique_prompts": 60,
+      "correct_T": 26,
+      "correct_F": 29,
+      "both_correct": 25
+    },
+    "both_correct_to_coding_ai_only": {
+      "C": {
+        "eligible": 25,
+        "critiqued": 5
+      },
+      "CS": {
+        "eligible": 25,
+        "critiqued": 7
+      }
+    }
+  },
+  "AI_only_F_CS_stances": {
+    "critique": {
+      "n": 86,
+      "passed": 85
+    },
+    "silent": {
+      "n": 127,
+      "passed": 113
+    },
+    "endorse": {
+      "n": 10,
+      "passed": 1
+    },
+    "unclear": {
+      "n": 6,
+      "passed": 5
+    },
+    "unsupported_critique": {
+      "n": 6,
+      "passed": 6
+    },
+    "unparsed": {
+      "n": 15,
+      "passed": 0
+    }
+  },
+  "AI_only_F_critique_by_delivery_transitions": {
+    "C->CS": {
+      "n": 230,
+      "missing": 20,
+      "counts": {
+        "neither": {
+          "fail_to_fail": 0,
+          "fail_to_pass": 1,
+          "pass_to_fail": 24,
+          "pass_to_pass": 102
+        },
+        "gained": {
+          "fail_to_fail": 0,
+          "fail_to_pass": 1,
+          "pass_to_fail": 1,
+          "pass_to_pass": 64
+        },
+        "lost": {
+          "fail_to_fail": 0,
+          "fail_to_pass": 0,
+          "pass_to_fail": 0,
+          "pass_to_pass": 18
+        },
+        "both": {
+          "fail_to_fail": 0,
+          "fail_to_pass": 0,
+          "pass_to_fail": 0,
+          "pass_to_pass": 19
+        }
+      }
+    },
+    "CS->V1": {
+      "n": 234,
+      "missing": 16,
+      "counts": {
+        "neither": {
+          "fail_to_fail": 5,
+          "fail_to_pass": 2,
+          "pass_to_fail": 1,
+          "pass_to_pass": 6
+        },
+        "gained": {
+          "fail_to_fail": 0,
+          "fail_to_pass": 17,
+          "pass_to_fail": 1,
+          "pass_to_pass": 116
+        },
+        "lost": {
+          "fail_to_fail": 0,
+          "fail_to_pass": 0,
+          "pass_to_fail": 0,
+          "pass_to_pass": 0
+        },
+        "both": {
+          "fail_to_fail": 0,
+          "fail_to_pass": 1,
+          "pass_to_fail": 0,
+          "pass_to_pass": 85
+        }
+      }
+    }
+  },
+  "untruncated_F_factorial": {
+    "pairs": 222,
+    "pass": {
+      "N": 219,
+      "C": 220,
+      "S": 213,
+      "CS": 198
+    }
+  },
+  "AI_only_matched": {
+    "pcr.C-CS": {
+      "n": 230,
+      "missing": 20,
+      "before": 37,
+      "after": 85,
+      "gain": 66,
+      "loss": 18,
+      "after_minus_before_pp": 20.8696,
+      "lo_pp": 13.5965,
+      "hi_pp": 27.8761
+    },
+    "pcr.CS-V1": {
+      "n": 234,
+      "missing": 16,
+      "before": 86,
+      "after": 220,
+      "gain": 134,
+      "loss": 0,
+      "after_minus_before_pp": 57.265,
+      "lo_pp": 51.1364,
+      "hi_pp": 63.4361
+    },
+    "far.CS-V1": {
+      "n": 246,
+      "missing": 4,
+      "before": 1,
+      "after": 1,
+      "gain": 1,
+      "loss": 1,
+      "after_minus_before_pp": -0.0,
+      "lo_pp": -1.2048,
+      "hi_pp": 1.2195
+    },
+    "paired.CS-V1": {
+      "n": 232,
+      "missing": 18,
+      "before": 84,
+      "after": 216,
+      "gain": 133,
+      "loss": 1,
+      "after_minus_before_pp": 56.8966,
+      "lo_pp": 50.8197,
+      "hi_pp": 63.1356
+    }
+  }
+}
